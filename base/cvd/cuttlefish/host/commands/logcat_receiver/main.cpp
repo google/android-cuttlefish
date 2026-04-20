@@ -24,8 +24,8 @@
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
-#include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config_paths.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/result/expect.h"

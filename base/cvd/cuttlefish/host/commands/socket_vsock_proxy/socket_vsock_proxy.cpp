@@ -33,8 +33,8 @@
 #include "cuttlefish/host/commands/kernel_log_monitor/utils.h"
 #include "cuttlefish/host/commands/socket_vsock_proxy/client.h"
 #include "cuttlefish/host/commands/socket_vsock_proxy/server.h"
-#include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config_paths.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/result/result.h"
 
