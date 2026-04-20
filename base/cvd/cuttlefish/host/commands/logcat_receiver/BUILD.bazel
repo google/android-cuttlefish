@@ -25,8 +25,8 @@ cf_cc_binary(
     }),
     deps = [
         "//cuttlefish/common/libs/fs:fd",
-        "//cuttlefish/host/libs/config:config_instance_derived",
         "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:cuttlefish_config_paths",
         "//cuttlefish/host/libs/config:logging",
         "//cuttlefish/io:write_exact",
         "//cuttlefish/result:expect",
