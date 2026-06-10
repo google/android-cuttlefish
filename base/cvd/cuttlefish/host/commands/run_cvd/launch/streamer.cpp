@@ -48,6 +48,9 @@
 namespace cuttlefish {
 namespace {
 
+// TODO(b/522400327): Consolidate port definitions in one place.
+constexpr int kOperatorHttpsPort = 1443;
+
 SharedFD CreateUnixInputServer(const std::string& path) {
   auto server =
       SharedFD::SocketLocalServer(path.c_str(), false, SOCK_STREAM, 0666);
@@ -196,10 +199,10 @@ std::vector<std::string> WebRtcDiagnostics(
     // 1443 in the container is exposed via port forwarding. When printing
     // this message by run_cvd in the container, podcvd captures the message
     // and modify URL with proper IP address and port.
-    url = fmt::format("https://localhost:1443/devices/{}/files/client.html",
-                      instance.webrtc_device_id());
+    url = fmt::format("https://localhost:{}/devices/{}/files/client.html",
+                      kOperatorHttpsPort, instance.webrtc_device_id());
   } else {
-    url = fmt::format("https://localhost:{}", config.sig_server_proxy_port());
+    url = fmt::format("https://localhost:{}", kOperatorHttpsPort);
   }
   return {fmt::format("Point your browser to {} to interact with the device.",
                       url)};
