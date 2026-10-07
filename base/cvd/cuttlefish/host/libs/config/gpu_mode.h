@@ -28,18 +28,20 @@ namespace cuttlefish {
 enum class GpuMode {
   Auto,
   Custom,
+  DrmNctx,
   Gfxstream,
   GfxstreamGuestAngle,
   GfxstreamGuestAngleHostLavapipe,
   GfxstreamGuestAngleHostSwiftshader,
-  Venus,
   GuestLavapipe,
   GuestSwiftshader,
+  Venus,
   None,
 };
 
 inline constexpr absl::string_view kGpuModeAuto = "auto";
 inline constexpr absl::string_view kGpuModeCustom = "custom";
+inline constexpr absl::string_view kGpuModeDrmNctx = "drm_nctx";
 inline constexpr absl::string_view kGpuModeGfxstream = "gfxstream";
 inline constexpr absl::string_view kGpuModeGfxstreamGuestAngle =
     "gfxstream_guest_angle";
@@ -62,6 +64,9 @@ void AbslStringify(Sink& sink, GpuMode mode) {
     case GpuMode::Custom:
       sink.Append(kGpuModeCustom);
       break;
+    case GpuMode::DrmNctx:
+      sink.Append(kGpuModeDrmNctx);
+      break;
     case GpuMode::Gfxstream:
       sink.Append(kGpuModeGfxstream);
       break;
@@ -74,14 +79,14 @@ void AbslStringify(Sink& sink, GpuMode mode) {
     case GpuMode::GfxstreamGuestAngleHostSwiftshader:
       sink.Append(kGpuModeGfxstreamGuestAngleHostSwiftshader);
       break;
-    case GpuMode::Venus:
-      sink.Append(kGpuModeVenus);
-      break;
     case GpuMode::GuestLavapipe:
       sink.Append(kGpuModeGuestLavapipe);
       break;
     case GpuMode::GuestSwiftshader:
       sink.Append(kGpuModeGuestSwiftshader);
+      break;
+    case GpuMode::Venus:
+      sink.Append(kGpuModeVenus);
       break;
     case GpuMode::None:
       sink.Append(kGpuModeNone);

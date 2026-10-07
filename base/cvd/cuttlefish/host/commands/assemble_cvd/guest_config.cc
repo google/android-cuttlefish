@@ -154,6 +154,10 @@ Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
     guest_config.has_vulkan_venus_apex =
         graphics_config.vulkan_venus_apex_supported();
   }
+  if (graphics_config.has_vulkan_turnip_apex_supported()) {
+    guest_config.has_vulkan_turnip_apex =
+        graphics_config.vulkan_turnip_apex_supported();
+  }
   for (const auto& display : graphics_config.displays()) {
     CF_EXPECT(display.width() > 0 && display.height() > 0,
               "Guest config display width and height must be positive");
@@ -309,6 +313,8 @@ Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
       MapHasValue(info, "vulkan_swiftshader_apex", "supported");
   guest_config.has_vulkan_venus_apex =
       MapHasValue(info, "vulkan_venus_apex", "supported");
+  guest_config.has_vulkan_turnip_apex =
+      MapHasValue(info, "vulkan_turnip_apex", "supported");
 
   guest_config.mouse_supported = MapHasValue(info, "mouse", "supported");
 
