@@ -848,7 +848,8 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
 
       if (!config.virtio_mac80211_hwsim()) {
         qemu_cmd.AddParameter("-netdev");
-        qemu_cmd.AddParameter("user,id=hostnet2,net=10.0.2.1/24,dns=1.1.1.1");
+        qemu_cmd.AddParameter(
+            "user,id=hostnet2,net=10.0.2.1/24,dns=10.0.2.3,ipv6=off");
       }
       if (adb_over_nic) {
         qemu_cmd.AddParameter("-netdev");
