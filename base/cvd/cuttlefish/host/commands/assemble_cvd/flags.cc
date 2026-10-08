@@ -463,7 +463,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   if (guest_config_mac80211_hwsim.has_value()) {
     tmp_config_obj.set_virtio_mac80211_hwsim(*guest_config_mac80211_hwsim);
   } else {
-    tmp_config_obj.set_virtio_mac80211_hwsim(true);
+    tmp_config_obj.set_virtio_mac80211_hwsim(!VmManagerIsQemu(tmp_config_obj));
   }
 
   if ((FLAGS_ap_rootfs_image.empty()) != (FLAGS_ap_kernel_image.empty())) {
