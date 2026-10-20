@@ -176,6 +176,9 @@ message Virtualization {
 
   // Default RAM size in MB for the guest.
   int32 memory_mb = 3;
+
+  // OpenDICE handover configuration for the guest.
+  OpenDice open_dice = 4;
 }
 
 message Services {
@@ -198,6 +201,29 @@ enum DeviceType {
 
 // The presence of this field in the proto indicates the lights HAL is enabled.
 message Lights {}
+
+message MemoryRegion {
+  // Base guest physical address as a 0x-prefixed hexadecimal string.
+  string addr = 1;
+
+  // Size of the memory region in bytes as a 0x-prefixed hexadecimal string.
+  string size = 2;
+}
+
+message OpenDice {
+  // Guest physical memory region where the DICE handover blob is mapped.
+  MemoryRegion memory = 1;
+
+  // Firmware table describing the DICE handover region to the guest.
+  // Relative paths are resolved against system_image_dir.
+  oneof firmware_table {
+    // Path to the ACPI table (used on x86_64 guests).
+    string acpi_table = 2;
+
+    // Path to the device tree overlay (used on arm64/riscv64 guests).
+    string device_tree_overlay = 3;
+  }
+}
 
 // GuestConfigFile represents the configuration for a Cuttlefish guest device,
 // typically parsed from a cuttlefish-guest-config.txtpb file. It defines the

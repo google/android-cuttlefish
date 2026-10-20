@@ -42,6 +42,10 @@ Result<void> ValidateDiskArtifacts(
         CF_EXPECT(!disk_artifacts.vendor_boot().empty(),
                   "disk_artifacts vendor_boot build must not be empty");
       }
+      if (disk_artifacts.has_dice_handover()) {
+        CF_EXPECT(!disk_artifacts.dice_handover().empty(),
+                  "disk_artifacts dice_handover must not be empty");
+      }
     }
   }
 
