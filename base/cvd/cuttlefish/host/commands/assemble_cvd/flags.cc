@@ -58,6 +58,7 @@
 #include "cuttlefish/files/is_directory_empty.h"
 #include "cuttlefish/host/commands/assemble_cvd/alloc.h"
 #include "cuttlefish/host/commands/assemble_cvd/assemble_cvd_flags.h"
+#include "cuttlefish/host/commands/assemble_cvd/dice_handover.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk_image_flags_vectorization.h"
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/android_efi_loader.h"
@@ -664,6 +665,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_STR_VALUE(crosvm_file_backed_mapping));
   std::vector<std::string> crosvm_file_backed_mapping_base64_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(crosvm_file_backed_mapping_base64));
+  const std::vector<std::string> dice_handover_vec =
+      CF_EXPECT(GET_FLAG_STR_VALUE(dice_handover));
   std::vector<std::string> seccomp_policy_dir_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(seccomp_policy_dir));
   QemuBinaryDirFlag qemu_binary_dir_values =
@@ -910,9 +913,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const std::string cur_system_image_dir =
         system_image_dir.ForIndex(instance_index);
     // --crosvm_acpi_table accepts a bare path.
-    instance.set_crosvm_acpi_table(CF_EXPECT(
-        ResolveSystemImageDirPath(crosvm_acpi_table_vec[instance_index],
-                                  cur_system_image_dir, "crosvm_acpi_table")));
+    instance.set_crosvm_acpi_table(CF_EXPECT(ResolveSystemImageDirPath(
+        crosvm_acpi_table_vec[instance_index], cur_system_image_dir,
+        "--crosvm_acpi_table")));
     instance.set_crosvm_device_tree_overlay(
         CF_EXPECT(ResolveCrosvmDeviceTreeOverlayPath(
             crosvm_device_tree_overlay_vec[instance_index],
@@ -928,6 +931,22 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_crosvm_file_backed_mapping(
         CF_EXPECT(ResolveCrosvmFileBackedMappingPath(crosvm_file_backed_mapping,
                                                      cur_system_image_dir)));
+    const std::optional<DiceHandoverCrosvmArgs> dice_args =
+        CF_EXPECT(ResolveDiceHandoverCrosvmArgs(
+            dice_handover_vec[instance_index],
+            guest_configs[instance_index].open_dice, cur_system_image_dir,
+            crosvm_file_backed_mapping, crosvm_acpi_table_vec[instance_index],
+            crosvm_device_tree_overlay_vec[instance_index]));
+    if (dice_args.has_value()) {
+      instance.set_crosvm_file_backed_mapping(dice_args->file_backed_mapping);
+      if (dice_args->acpi_table.has_value()) {
+        instance.set_crosvm_acpi_table(*dice_args->acpi_table);
+      }
+      if (dice_args->device_tree_overlay.has_value()) {
+        instance.set_crosvm_device_tree_overlay(
+            *dice_args->device_tree_overlay);
+      }
+    }
     instance.set_seccomp_policy_dir(seccomp_policy_dir_vec[instance_index]);
     instance.set_qemu_binary_dir(
         qemu_binary_dir_values.ForIndex(instance_index));

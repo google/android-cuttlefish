@@ -294,6 +294,31 @@ cf_cc_test(
 )
 
 cf_cc_library(
+    name = "dice_handover",
+    srcs = ["dice_handover.cc"],
+    hdrs = ["dice_handover.h"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd:system_image_dir_path_resolution",
+        "//cuttlefish/result",
+        "@fmt",
+    ],
+)
+
+cf_cc_test(
+    name = "dice_handover_test",
+    srcs = ["dice_handover_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:dice_handover",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings",
+        "@android_system_libbase//:file_logging",
+    ],
+)
+
+cf_cc_library(
     name = "disk_builder",
     srcs = ["disk_builder.cpp"],
     hdrs = ["disk_builder.h"],
@@ -401,6 +426,7 @@ cf_cc_library(
         "//cuttlefish/files:is_directory_empty",
         "//cuttlefish/host/commands/assemble_cvd:alloc",
         "//cuttlefish/host/commands/assemble_cvd:assemble_cvd_flags",
+        "//cuttlefish/host/commands/assemble_cvd:dice_handover",
         "//cuttlefish/host/commands/assemble_cvd:disk_image_flags_vectorization",
         "//cuttlefish/host/commands/assemble_cvd:display",
         "//cuttlefish/host/commands/assemble_cvd:graphics_flags",

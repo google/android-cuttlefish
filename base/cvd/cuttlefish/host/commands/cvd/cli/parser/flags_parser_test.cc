@@ -441,5 +441,27 @@ TEST(DiskArtifactsValidationTest, EmptyVendorBootBuildFails) {
   EXPECT_THAT(LaunchCvdParserTester(json_configs), IsError());
 }
 
+TEST(DiskArtifactsValidationTest, EmptyDiceHandoverFails) {
+  const std::string test_string = R""""(
+{
+    "instances": [
+        {
+          "disk": {
+            "disk_artifacts": {
+              "dice_handover": ""
+            }
+          }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  EXPECT_THAT(LaunchCvdParserTester(json_configs), IsError());
+}
+
 }  // namespace
 }  // namespace cuttlefish

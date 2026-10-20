@@ -38,14 +38,15 @@ constexpr std::string_view kPathToken = "path=";
 
 Result<std::string> ResolveSystemImageDirPath(std::string_view value,
                                               std::string_view system_image_dir,
-                                              std::string_view flag_name) {
+                                              std::string_view source_name) {
   // An empty value means "not set"; an absolute value is the caller's own
   // choice and is left alone so that existing usage cannot regress.
   if (value.empty() || value.front() == '/') {
     return std::string(value);
   }
-  std::string resolved = absl::StrCat(system_image_dir, "/", value);
-  CF_EXPECTF(FileExists(resolved), "--{} file does not exist: '{}'", flag_name,
+  std::string resolved =
+      absl::StrCat(absl::StripSuffix(system_image_dir, "/"), "/", value);
+  CF_EXPECTF(FileExists(resolved), "{} file does not exist: '{}'", source_name,
              resolved);
   return resolved;
 }
@@ -72,7 +73,7 @@ Result<std::string> ResolveCrosvmDeviceTreeOverlayPath(
     return std::string(value);
   }
   std::string resolved = CF_EXPECT(ResolveSystemImageDirPath(
-      path, system_image_dir, "crosvm_device_tree_overlay"));
+      path, system_image_dir, "--crosvm_device_tree_overlay"));
   segments[0] = absl::StrCat(key, resolved);
   return absl::StrJoin(segments, ",");
 }
@@ -93,7 +94,7 @@ Result<std::string> ResolveCrosvmFileBackedMappingPath(
     }
     std::string resolved = CF_EXPECT(ResolveSystemImageDirPath(
         std::string_view(token).substr(kPathToken.size()), system_image_dir,
-        "crosvm_file_backed_mapping"));
+        "--crosvm_file_backed_mapping"));
     token = absl::StrCat(kPathToken, resolved);
     return absl::StrJoin(tokens, ",");
   }

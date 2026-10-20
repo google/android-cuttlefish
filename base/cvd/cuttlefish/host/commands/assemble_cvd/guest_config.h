@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -32,6 +33,16 @@
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+struct OpenDiceConfig {
+  uint64_t memory_addr;
+  uint64_t memory_size;
+  std::optional<std::string> acpi_table;
+  std::optional<std::string> device_tree_overlay;
+};
+
+PrettyStruct Pretty(const OpenDiceConfig&,
+                    PrettyAdlPlaceholder unused = PrettyAdlPlaceholder());
 
 struct GuestConfig {
   std::string android_version_number;
@@ -65,6 +76,7 @@ struct GuestConfig {
   std::optional<bool> enforce_mac80211_hwsim;
   std::optional<bool> use_sdcard;
   std::optional<bool> vhal_proxy_server_enabled;
+  std::optional<OpenDiceConfig> open_dice;
 };
 
 PrettyStruct Pretty(const GuestConfig&,
@@ -73,6 +85,8 @@ PrettyStruct Pretty(const GuestConfig&,
 Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
                                        GuestConfig& guest_config);
 
+Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
+                                 GuestConfig& guest_config);
 Result<std::vector<GuestConfig>> ReadGuestConfig(
     const BootImageFlag&, const KernelPathFlag& kernel_path,
     const SystemImageDirFlag& system_image_dir);
