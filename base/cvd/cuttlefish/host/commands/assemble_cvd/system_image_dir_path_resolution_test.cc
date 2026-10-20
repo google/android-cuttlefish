@@ -59,7 +59,7 @@ class SystemImageDirPathResolutionTest : public ::testing::Test {
 TEST_F(SystemImageDirPathResolutionTest,
        ResolveSystemImageDirPath_EmptyValueStaysEmpty) {
   EXPECT_THAT(
-      ResolveSystemImageDirPath("", system_image_dir_, "crosvm_acpi_table"),
+      ResolveSystemImageDirPath("", system_image_dir_, "--crosvm_acpi_table"),
       IsOkAndValue(Eq("")));
 }
 
@@ -79,9 +79,10 @@ TEST_F(SystemImageDirPathResolutionTest,
        RelativePathIsJoinedWithSystemImageDir) {
   const std::string expected = CreateImageFile("product/etc/opendice.aml");
 
-  EXPECT_THAT(ResolveSystemImageDirPath("product/etc/opendice.aml",
-                                        system_image_dir_, "crosvm_acpi_table"),
-              IsOkAndValue(Eq(expected)));
+  EXPECT_THAT(
+      ResolveSystemImageDirPath("product/etc/opendice.aml", system_image_dir_,
+                                "--crosvm_acpi_table"),
+      IsOkAndValue(Eq(expected)));
 }
 
 TEST_F(SystemImageDirPathResolutionTest, JoinInsertsExactlyOneSeparator) {
@@ -91,15 +92,24 @@ TEST_F(SystemImageDirPathResolutionTest, JoinInsertsExactlyOneSeparator) {
   CreateImageFile("opendice.aml");
 
   EXPECT_THAT(ResolveSystemImageDirPath("opendice.aml", system_image_dir_,
-                                        "crosvm_acpi_table"),
+                                        "--crosvm_acpi_table"),
               IsOkAndValue(Eq(system_image_dir_ + "/opendice.aml")));
+}
+
+TEST_F(SystemImageDirPathResolutionTest,
+       JoinNormalizesTrailingSlashInSystemImageDir) {
+  const std::string expected = CreateImageFile("opendice.aml");
+
+  EXPECT_THAT(ResolveSystemImageDirPath("opendice.aml", system_image_dir_ + "/",
+                                        "--crosvm_acpi_table"),
+              IsOkAndValue(Eq(expected)));
 }
 
 TEST_F(SystemImageDirPathResolutionTest, AbsolutePathIsNotRewritten) {
   // Deliberately a path that does not exist: an absolute value is the caller's
   // own choice, so it is neither rewritten nor newly existence-checked.
   EXPECT_THAT(ResolveSystemImageDirPath("/abs/opendice.aml", system_image_dir_,
-                                        "crosvm_acpi_table"),
+                                        "--crosvm_acpi_table"),
               IsOkAndValue(Eq("/abs/opendice.aml")));
 }
 
@@ -108,11 +118,11 @@ TEST_F(SystemImageDirPathResolutionTest,
   const std::string resolved = absl::StrCat(system_image_dir_, "/missing.aml");
 
   EXPECT_THAT(ResolveSystemImageDirPath("missing.aml", system_image_dir_,
-                                        "crosvm_acpi_table"),
+                                        "--crosvm_acpi_table"),
               IsErrorAndMessage(HasSubstr(resolved)));
   EXPECT_THAT(ResolveSystemImageDirPath("missing.aml", system_image_dir_,
-                                        "crosvm_acpi_table"),
-              IsErrorAndMessage(HasSubstr("crosvm_acpi_table")));
+                                        "--crosvm_acpi_table"),
+              IsErrorAndMessage(HasSubstr("--crosvm_acpi_table")));
 }
 
 TEST_F(SystemImageDirPathResolutionTest, DeviceTreeOverlayResolvesBarePath) {
@@ -221,6 +231,9 @@ TEST_F(SystemImageDirPathResolutionTest, DeviceTreeOverlayMissingFileFails) {
   EXPECT_THAT(ResolveCrosvmDeviceTreeOverlayPath("missing.dtbo,filter",
                                                  system_image_dir_),
               IsErrorAndMessage(HasSubstr(resolved)));
+  EXPECT_THAT(ResolveCrosvmDeviceTreeOverlayPath("missing.dtbo,filter",
+                                                 system_image_dir_),
+              IsErrorAndMessage(HasSubstr("--crosvm_device_tree_overlay")));
 }
 
 TEST_F(SystemImageDirPathResolutionTest,
@@ -289,6 +302,10 @@ TEST_F(SystemImageDirPathResolutionTest, FileBackedMappingMissingFileFails) {
       ResolveCrosvmFileBackedMappingPath(
           "path=missing.bin,addr=0x9D1C3000,size=0x10000", system_image_dir_),
       IsErrorAndMessage(HasSubstr(resolved)));
+  EXPECT_THAT(
+      ResolveCrosvmFileBackedMappingPath(
+          "path=missing.bin,addr=0x9D1C3000,size=0x10000", system_image_dir_),
+      IsErrorAndMessage(HasSubstr("--crosvm_file_backed_mapping")));
 }
 
 }  // namespace

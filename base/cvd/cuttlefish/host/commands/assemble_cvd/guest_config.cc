@@ -19,6 +19,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -83,6 +84,31 @@ const std::unordered_map<config::GpuMode, GpuMode>& GetGpuModeMap() {
   return *kGpuModeMap;
 }
 
+Result<OpenDiceConfig> BuildOpenDiceConfig(
+    uint64_t memory_addr, uint64_t memory_size,
+    std::optional<std::string> acpi_table,
+    std::optional<std::string> device_tree_overlay) {
+  CF_EXPECT(memory_size > 0,
+            "open_dice.memory.size in guest config must be > 0");
+  CF_EXPECT(acpi_table.has_value() != device_tree_overlay.has_value(),
+            "open_dice in guest config must specify exactly one of "
+            "acpi_table or device_tree_overlay");
+  if (acpi_table.has_value()) {
+    CF_EXPECT(!acpi_table->empty(),
+              "open_dice.acpi_table in guest config must not be empty");
+  }
+  if (device_tree_overlay.has_value()) {
+    CF_EXPECT(
+        !device_tree_overlay->empty(),
+        "open_dice.device_tree_overlay in guest config must not be empty");
+  }
+  return OpenDiceConfig{
+      .memory_addr = memory_addr,
+      .memory_size = memory_size,
+      .acpi_table = std::move(acpi_table),
+      .device_tree_overlay = std::move(device_tree_overlay),
+  };
+}
 }  // namespace
 
 Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
@@ -240,6 +266,34 @@ Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
               "Guest config memory_mb must be positive");
     guest_config.memory_mb = virtualization_config.memory_mb();
   }
+  if (virtualization_config.has_open_dice()) {
+    const config::OpenDice& open_dice_proto = virtualization_config.open_dice();
+    CF_EXPECT(open_dice_proto.has_memory(),
+              "virtualization.open_dice in guest config is missing memory");
+    const config::MemoryRegion& memory = open_dice_proto.memory();
+    CF_EXPECT(
+        memory.has_addr(),
+        "virtualization.open_dice.memory in guest config is missing addr");
+    CF_EXPECT(
+        memory.has_size(),
+        "virtualization.open_dice.memory in guest config is missing size");
+
+    std::optional<std::string> acpi_table;
+    std::optional<std::string> device_tree_overlay;
+    switch (open_dice_proto.firmware_table_case()) {
+      case config::OpenDice::kAcpiTable:
+        acpi_table = open_dice_proto.acpi_table();
+        break;
+      case config::OpenDice::kDeviceTreeOverlay:
+        device_tree_overlay = open_dice_proto.device_tree_overlay();
+        break;
+      case config::OpenDice::FIRMWARE_TABLE_NOT_SET:
+        break;
+    }
+    guest_config.open_dice = CF_EXPECT(
+        BuildOpenDiceConfig(memory.addr(), memory.size(), std::move(acpi_table),
+                            std::move(device_tree_overlay)));
+  }
 
   // Unlike with android-info.txt, this defaults to false if not provided in the
   // proto file.
@@ -270,6 +324,8 @@ bool MapHasValue(
   auto it = android_info.find(key);
   return it == android_info.end() ? false : it->second == expected_value;
 }
+
+}  // namespace
 
 Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
                                  GuestConfig& guest_config) {
@@ -363,10 +419,51 @@ Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
     }
   }
 
+  const Result<std::string> open_dice_addr =
+      MapGetResult(info, "open_dice_memory_addr");
+  const Result<std::string> open_dice_size =
+      MapGetResult(info, "open_dice_memory_size");
+  const Result<std::string> open_dice_acpi =
+      MapGetResult(info, "open_dice_acpi_table");
+  const Result<std::string> open_dice_dtbo =
+      MapGetResult(info, "open_dice_device_tree_overlay");
+  if (open_dice_addr.has_value() || open_dice_size.has_value() ||
+      open_dice_acpi.has_value() || open_dice_dtbo.has_value()) {
+    CF_EXPECT(open_dice_addr.has_value(),
+              "open_dice_memory_addr must be set when configuring "
+              "open_dice in android-info.txt");
+    CF_EXPECT(open_dice_size.has_value(),
+              "open_dice_memory_size must be set when configuring "
+              "open_dice in android-info.txt");
+    uint64_t memory_addr = 0;
+    CF_EXPECTF(absl::SimpleHexAtoi(*open_dice_addr, &memory_addr),
+               "Failed to parse value '{}' for open_dice_memory_addr",
+               *open_dice_addr);
+    uint64_t memory_size = 0;
+    CF_EXPECTF(absl::SimpleHexAtoi(*open_dice_size, &memory_size),
+               "Failed to parse value '{}' for open_dice_memory_size",
+               *open_dice_size);
+    std::optional<std::string> acpi_table =
+        open_dice_acpi.has_value() ? std::optional<std::string>(*open_dice_acpi)
+                                   : std::nullopt;
+    std::optional<std::string> device_tree_overlay =
+        open_dice_dtbo.has_value() ? std::optional<std::string>(*open_dice_dtbo)
+                                   : std::nullopt;
+    guest_config.open_dice = CF_EXPECT(
+        BuildOpenDiceConfig(memory_addr, memory_size, std::move(acpi_table),
+                            std::move(device_tree_overlay)));
+  }
+
   return {};
 }
 
-}  // namespace
+PrettyStruct Pretty(const OpenDiceConfig& config, PrettyAdlPlaceholder) {
+  return PrettyStruct("OpenDiceConfig")
+      .Member("memory_addr", config.memory_addr)
+      .Member("memory_size", config.memory_size)
+      .Member("acpi_table", config.acpi_table)
+      .Member("device_tree_overlay", config.device_tree_overlay);
+}
 
 PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
   return PrettyStruct("GuestConfig")
@@ -392,7 +489,8 @@ PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
       .Member("lights_server_enabled", config.lights_server_enabled)
       .Member("use_sdcard", config.use_sdcard)
       .Member("memory_mb", config.memory_mb)
-      .Member("vhal_proxy_server_enabled", config.vhal_proxy_server_enabled);
+      .Member("vhal_proxy_server_enabled", config.vhal_proxy_server_enabled)
+      .Member("open_dice", config.open_dice);
 }
 
 Result<std::vector<GuestConfig>> ReadGuestConfig(

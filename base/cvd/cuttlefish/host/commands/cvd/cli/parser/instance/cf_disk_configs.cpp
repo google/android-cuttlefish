@@ -40,6 +40,16 @@ std::string VendorBootImageFlag(const Instance& instance) {
   return "";
 }
 
+std::string DiceHandoverFlag(const Instance& instance) {
+  const std::string& dice_handover =
+      instance.disk().disk_artifacts().dice_handover();
+  if (dice_handover.starts_with(kFetchPrefix) ||
+      dice_handover.find("://") != std::string::npos) {
+    return "";
+  }
+  return dice_handover;
+}
+
 }  // namespace
 
 std::vector<std::string> GenerateDiskFlags(
@@ -72,6 +82,13 @@ std::vector<std::string> GenerateDiskFlags(
                   })) {
     flags.emplace_back(
         GenerateInstanceFlag("vendor_boot_image", config, VendorBootImageFlag));
+  }
+  if (std::any_of(config.instances().cbegin(), config.instances().cend(),
+                  [](const Instance& instance) {
+                    return !DiceHandoverFlag(instance).empty();
+                  })) {
+    flags.emplace_back(
+        GenerateInstanceFlag("dice_handover", config, DiceHandoverFlag));
   }
   return flags;
 }

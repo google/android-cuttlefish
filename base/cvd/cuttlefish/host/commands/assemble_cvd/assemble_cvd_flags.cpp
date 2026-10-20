@@ -421,6 +421,10 @@ DEFINE_vec(crosvm_file_backed_mapping_base64, "",
            "This is base64 encoded version of crosvm_file_backed_mapping. "
            "Used for multi device clusters.");
 
+DEFINE_vec(dice_handover, "",
+           "Path to the DICE handover file for the guest. Relative paths are "
+           "checked and resolved against system_image_dir.");
+
 DEFINE_vec(enable_wifi, fmt::format("{}", CF_DEFAULTS_ENABLE_WIFI),
            "Enables the guest WIFI. Mainly for Minidroid");
 
