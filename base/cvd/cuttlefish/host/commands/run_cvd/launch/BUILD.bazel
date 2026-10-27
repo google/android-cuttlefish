@@ -44,6 +44,21 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "car_audiocontrol_proxy",
+    srcs = ["car_audiocontrol_proxy.cpp"],
+    hdrs = ["car_audiocontrol_proxy.h"],
+    deps = [
+        "//cuttlefish/files:file_exists",
+        "//cuttlefish/host/commands/run_cvd/launch:grpc_socket_creator",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:known_paths",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/process:command",
+        "//cuttlefish/result",
+    ],
+)
+
+cf_cc_library(
     name = "casimir",
     srcs = ["casimir.cpp"],
     hdrs = ["casimir.h"],

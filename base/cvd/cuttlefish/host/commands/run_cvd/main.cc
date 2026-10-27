@@ -35,6 +35,7 @@
 #include "cuttlefish/host/commands/run_cvd/launch/auto_cmd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/automotive_proxy.h"
 #include "cuttlefish/host/commands/run_cvd/launch/bluetooth_connector.h"
+#include "cuttlefish/host/commands/run_cvd/launch/car_audiocontrol_proxy.h"
 #include "cuttlefish/host/commands/run_cvd/launch/casimir.h"
 #include "cuttlefish/host/commands/run_cvd/launch/casimir_control_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/console_forwarder.h"
@@ -167,6 +168,7 @@ fruit::Component<> runCvdComponent(
       .install(WmediumdServerComponent)
       .install(launchStreamerComponent)
       .install(AutoCmd<VhalProxyServer>::Component)
+      .install(AutoCmd<CarAudioControlProxy>::Component)
       .install(AutoCmd<VirtualTunerServer>::Component)
       .install(Ti50EmulatorComponent)
       .install(VhostUserMediaDevicesComponent)

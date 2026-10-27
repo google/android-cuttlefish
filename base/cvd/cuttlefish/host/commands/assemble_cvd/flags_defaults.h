@@ -195,6 +195,9 @@
 // Vhal Proxy Server default parameter
 #define CF_DEFAULTS_ENABLE_VHAL_PROXY_SERVER false
 
+// Car Audio Control Proxy default parameter
+#define CF_DEFAULTS_ENABLE_CAR_AUDIOCONTROL_PROXY "auto"
+
 // Bluetooth default parameters
 #define CF_DEFAULTS_ENABLE_HOST_BLUETOOTH true
 #define CF_DEFAULTS_ROOTCANAL_INSTANCE_NUM 0

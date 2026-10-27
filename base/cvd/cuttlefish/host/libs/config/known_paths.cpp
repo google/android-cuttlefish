@@ -38,6 +38,10 @@ std::string AvbToolBinary() {
   }
 }
 
+std::string CarAudioControlProxyBinary() {
+  return HostBinaryPath("car_audiocontrol_proxy");
+}
+
 std::string CasimirBinary() { return HostBinaryPath("casimir"); }
 
 std::string CasimirControlServerBinary() {
