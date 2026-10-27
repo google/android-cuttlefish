@@ -34,6 +34,8 @@ namespace cuttlefish {
 namespace {
 
 using ::testing::Contains;
+using ::testing::Key;
+using ::testing::Not;
 using ::testing::Pair;
 
 TEST(BootconfigArgsTest, GuestKeymintAndGatekeeperNoneDisableCuttlefishApexes) {
@@ -240,6 +242,67 @@ TEST(BootconfigArgsTest, ParseFormatAndValidateGuestNoneSecureHals) {
   EXPECT_THAT(ValidateSecureHals({SecureHal::kGuestGatekeeperNone,
                                   SecureHal::kHostGatekeeperSecure}),
               IsError());
+}
+
+TEST(BootconfigArgsTest, AudioControlServerDisabledWhenProxyDisabled) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+  mutable_instance.set_vsock_guest_cid(4);
+  mutable_instance.set_audiocontrol_server_port(9410);
+  mutable_instance.set_enable_car_audiocontrol_proxy(false);
+
+  const CuttlefishConfig& const_config = config;
+  const CuttlefishConfig::InstanceSpecific instance =
+      const_config.ForInstance(1);
+  const std::unordered_map<std::string, std::string> args =
+      CF_ASSERT(BootconfigArgsFromConfig(const_config, instance, {}));
+
+  EXPECT_THAT(
+      args, Contains(Pair("androidboot.vendor.audiocontrol.server.cid", "4")));
+  EXPECT_THAT(args, Contains(Pair("androidboot.vendor.audiocontrol.server.port",
+                                  "9410")));
+  EXPECT_THAT(
+      args,
+      Not(Contains(Key("androidboot.vendor.audiocontrol.server.enabled"))));
+}
+
+TEST(BootconfigArgsTest, AudioControlServerEnabledRequiresPortAndProxy) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+  mutable_instance.set_vsock_guest_cid(4);
+  mutable_instance.set_audiocontrol_server_port(9410);
+  mutable_instance.set_enable_car_audiocontrol_proxy(true);
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> enabled_args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(
+      enabled_args,
+      Contains(Pair("androidboot.vendor.audiocontrol.server.enabled", "true")));
+
+  mutable_instance.set_audiocontrol_server_port(0);
+  const std::unordered_map<std::string, std::string> zero_port_args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(zero_port_args,
+              Not(Contains(Key("androidboot.vendor.audiocontrol.server.cid"))));
+  EXPECT_THAT(
+      zero_port_args,
+      Not(Contains(Key("androidboot.vendor.audiocontrol.server.port"))));
+  EXPECT_THAT(
+      zero_port_args,
+      Not(Contains(Key("androidboot.vendor.audiocontrol.server.enabled"))));
 }
 
 }  // namespace

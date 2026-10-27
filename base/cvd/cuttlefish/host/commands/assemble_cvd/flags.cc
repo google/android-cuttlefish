@@ -48,6 +48,7 @@
 #include "cuttlefish/common/libs/utils/base64.h"
 #include "cuttlefish/common/libs/utils/container.h"
 #include "cuttlefish/common/libs/utils/contains.h"
+#include "cuttlefish/common/libs/utils/device_type.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
@@ -104,6 +105,7 @@
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/host_tools_version.h"
 #include "cuttlefish/host/libs/config/instance_nums.h"
+#include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
@@ -514,6 +516,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
   std::vector<bool> enable_vhal_proxy_server_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(enable_vhal_proxy_server));
+
+  std::vector<std::string> enable_car_audiocontrol_proxy_vec =
+      CF_EXPECT(GET_FLAG_STR_VALUE(enable_car_audiocontrol_proxy));
 
   std::vector<std::string> gnss_file_paths =
       CF_EXPECT(GET_FLAG_STR_VALUE(gnss_file_path));
@@ -1170,6 +1175,25 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         enable_vhal_proxy_server_vec[instance_index]);
     instance.set_vhal_proxy_server_port(
         cuttlefish::vhal_proxy_server::kDefaultEthPort + num - 1);
+    const std::string& car_audiocontrol_proxy_mode =
+        enable_car_audiocontrol_proxy_vec[instance_index];
+    bool enable_car_audiocontrol_proxy = false;
+    if (car_audiocontrol_proxy_mode == "auto") {
+      enable_car_audiocontrol_proxy =
+          guest_configs[instance_index].device_type == DeviceType::Auto &&
+          FileExists(CarAudioControlProxyBinary());
+    } else {
+      enable_car_audiocontrol_proxy = CF_EXPECT(
+          ParseBool(car_audiocontrol_proxy_mode,
+                    "enable_car_audiocontrol_proxy"),
+          "Expected true, false, or auto for --enable_car_audiocontrol_proxy");
+      if (enable_car_audiocontrol_proxy) {
+        const std::string binary = CarAudioControlProxyBinary();
+        CF_EXPECTF(FileExists(binary),
+                   "Failed to find car_audiocontrol_proxy binary: {}", binary);
+      }
+    }
+    instance.set_enable_car_audiocontrol_proxy(enable_car_audiocontrol_proxy);
     instance.set_virtual_tuner_server_port(7000 + num - 1);
 
     uint8_t ethernet_mac[6] = {};

@@ -22,6 +22,7 @@ namespace cuttlefish {
 std::string AdbConnectorBinary();
 std::string AutomotiveProxyBinary();
 std::string AvbToolBinary();
+std::string CarAudioControlProxyBinary();
 std::string CasimirBinary();
 std::string CasimirControlServerBinary();
 std::string ConsoleForwarderBinary();

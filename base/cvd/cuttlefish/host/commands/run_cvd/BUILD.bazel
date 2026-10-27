@@ -101,6 +101,7 @@ cf_cc_binary(
         "//cuttlefish/host/commands/run_cvd/launch:auto_cmd",
         "//cuttlefish/host/commands/run_cvd/launch:automotive_proxy",
         "//cuttlefish/host/commands/run_cvd/launch:bluetooth_connector",
+        "//cuttlefish/host/commands/run_cvd/launch:car_audiocontrol_proxy",
         "//cuttlefish/host/commands/run_cvd/launch:casimir",
         "//cuttlefish/host/commands/run_cvd/launch:casimir_control_server",
         "//cuttlefish/host/commands/run_cvd/launch:console_forwarder",
