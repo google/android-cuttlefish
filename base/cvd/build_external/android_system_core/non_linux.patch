@@ -1,0 +1,33 @@
+diff -ruN a/libcutils/include/private/fs_config.h b/libcutils/include/private/fs_config.h
+--- a/libcutils/include/private/fs_config.h
++++ b/libcutils/include/private/fs_config.h
+@@ -27,7 +27,29 @@
+ #include <sys/cdefs.h>
+ #include <unistd.h>
+ 
++#if __has_include(<linux/capability.h>)
+ #include <linux/capability.h>
++#else
++/*
++ * The fs_config tables and the image tools describe the target
++ * filesystem, so they need Linux's capability numbers and its
++ * security.capability xattr layout whatever the host is.
++ */
++#include <stdint.h>
++#define CAP_SETGID 6
++#define CAP_SETUID 7
++#define CAP_BLOCK_SUSPEND 36
++#define VFS_CAP_REVISION_2 0x02000000
++#define VFS_CAP_FLAGS_EFFECTIVE 0x000001
++#define VFS_CAP_U32_2 2
++struct vfs_cap_data {
++    uint32_t magic_etc;
++    struct {
++        uint32_t permitted;
++        uint32_t inheritable;
++    } data[VFS_CAP_U32_2];
++};
++#endif
+ 
+ /* Rules for directories and files has moved to system/code/libcutils/fs_config.c */
+ 
