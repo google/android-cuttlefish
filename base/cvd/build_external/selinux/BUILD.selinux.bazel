@@ -68,6 +68,7 @@ cc_library(
         "libselinux/src/selinux_internal.c",
         "libselinux/src/selinux_internal.h",
         "libselinux/src/selinux_netlink.h",
+        "libselinux/src/selinux_xattr.h",
         "libselinux/src/sestatus.c",
         "libselinux/src/setenforce.c",
         "libselinux/src/setfilecon.c",
@@ -100,7 +101,10 @@ cc_library(
         "NO_X_BACKEND",
         "PCRE2_CODE_UNIT_WIDTH=8",
         "USE_PCRE2",
-    ],
+    ] + select({
+        "@platforms//os:macos": ["HAVE_STRLCPY"],
+        "//conditions:default": [],
+    }),
     strip_include_prefix = "libselinux/include",
     deps = [
         ":libsepol_headers",
@@ -216,8 +220,10 @@ cc_library(
     ],
     local_defines = [
         "_GNU_SOURCE",
-        "HAVE_REALLOCARRAY",
-    ],
+    ] + select({
+        "@platforms//os:macos": [],
+        "//conditions:default": ["HAVE_REALLOCARRAY"],
+    }),
     deps = [
         ":libsepol_cil_headers",
         ":libsepol_cil_internal_headers",
@@ -295,12 +301,16 @@ cc_binary(
     name = "sefcontext_compile",
     srcs = [
         "libselinux/src/label_file.h",
+        "libselinux/src/selinux_xattr.h",
         "libselinux/utils/sefcontext_compile.c",
     ],
     local_defines = [
         "PCRE2_CODE_UNIT_WIDTH=8",
         "USE_PCRE2",
-    ],
+    ] + select({
+        "@platforms//os:macos": ["HAVE_STRLCPY"],
+        "//conditions:default": [],
+    }),
     deps = [
         ":libselinux",
         ":libsepol",

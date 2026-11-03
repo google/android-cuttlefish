@@ -1,0 +1,510 @@
+diff -ruN a/libselinux/src/android/android_seapp.c b/libselinux/src/android/android_seapp.c
+--- a/libselinux/src/android/android_seapp.c
++++ b/libselinux/src/android/android_seapp.c
+@@ -1,6 +1,8 @@
+ #include <ctype.h>
+ #include <limits.h>
++#if defined(__linux__)
+ #include <linux/magic.h>
++#endif
+ #include <pwd.h>
+ #include <stdbool.h>
+ #include <stdio.h>
+diff -ruN a/libselinux/src/avc_internal.c b/libselinux/src/avc_internal.c
+--- a/libselinux/src/avc_internal.c
++++ b/libselinux/src/avc_internal.c
+@@ -18,8 +18,10 @@
+ #include <poll.h>
+ #include <sys/types.h>
+ #include <sys/socket.h>
++#if defined(__linux__)
+ #include <linux/types.h>
+ #include <linux/netlink.h>
++#endif
+ #include "callbacks.h"
+ #include "selinux_netlink.h"
+ #include "avc_internal.h"
+@@ -98,6 +100,38 @@
+ /* netlink socket code */
+ static int fd = -1;
+ 
++#if !defined(__linux__)
++/* No netlink: policy change notifications are not available. */
++int avc_netlink_open(int blocking __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++void avc_netlink_close(void)
++{
++}
++
++int avc_netlink_acquire_fd(void)
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++void avc_netlink_release_fd(void)
++{
++}
++
++int avc_netlink_check_nb(void)
++{
++	return 0;
++}
++
++void avc_netlink_loop(void)
++{
++}
++#else
++
+ int avc_netlink_open(int blocking)
+ {
+ 	int len, rc = 0;
+@@ -321,3 +355,4 @@
+ {
+     avc_app_main_loop = 0;
+ }
++#endif /* __linux__ */
+diff -ruN a/libselinux/src/fgetfilecon.c b/libselinux/src/fgetfilecon.c
+--- a/libselinux/src/fgetfilecon.c
++++ b/libselinux/src/fgetfilecon.c
+@@ -4,7 +4,7 @@
+ #include <stdlib.h>
+ #include <errno.h>
+ #include <stdio.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "selinux_internal.h"
+ #include "policy.h"
+ 
+@@ -17,6 +17,7 @@
+ 	if (ret != -1 || errno != EBADF)
+ 		return ret;
+ 
++#ifdef O_PATH
+ 	/* Emulate O_PATH support */
+ 	fd_flag = fcntl(fd, F_GETFL);
+ 	if (fd_flag == -1 || (fd_flag & O_PATH) == 0) {
+@@ -30,6 +31,13 @@
+ 	if (ret < 0 && errno == ENOENT)
+ 		errno = EBADF;
+ 	return ret;
++#else
++	(void)buf;
++	(void)fd_flag;
++	(void)saved_errno;
++	errno = EBADF;
++	return -1;
++#endif
+ }
+ 
+ int fgetfilecon_raw(int fd, char ** context)
+diff -ruN a/libselinux/src/fsetfilecon.c b/libselinux/src/fsetfilecon.c
+--- a/libselinux/src/fsetfilecon.c
++++ b/libselinux/src/fsetfilecon.c
+@@ -4,7 +4,7 @@
+ #include <stdlib.h>
+ #include <errno.h>
+ #include <stdio.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "selinux_internal.h"
+ #include "policy.h"
+ 
+@@ -16,6 +16,7 @@
+ 	if (rc == 0 || errno != EBADF)
+ 		return rc;
+ 
++#ifdef O_PATH
+ 	/* Emulate O_PATH support */
+ 	fd_flag = fcntl(fd, F_GETFL);
+ 	if (fd_flag == -1 || (fd_flag & O_PATH) == 0) {
+@@ -29,6 +30,13 @@
+ 	if (rc < 0 && errno == ENOENT)
+ 		errno = EBADF;
+ 	return rc;
++#else
++	(void)buf;
++	(void)fd_flag;
++	(void)saved_errno;
++	errno = EBADF;
++	return -1;
++#endif
+ }
+ 
+ int fsetfilecon_raw(int fd, const char * context)
+diff -ruN a/libselinux/src/getfilecon.c b/libselinux/src/getfilecon.c
+--- a/libselinux/src/getfilecon.c
++++ b/libselinux/src/getfilecon.c
+@@ -4,7 +4,7 @@
+ #include "selinux_internal.h"
+ #include <stdlib.h>
+ #include <errno.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "policy.h"
+ 
+ int getfilecon_raw(const char *path, char ** context)
+diff -ruN a/libselinux/src/init.c b/libselinux/src/init.c
+--- a/libselinux/src/init.c
++++ b/libselinux/src/init.c
+@@ -5,10 +5,20 @@
+ #include <errno.h>
+ #include <ctype.h>
+ #include <stdio.h>
++#if defined(__linux__)
+ #include <stdio_ext.h>
++#else
++/* No per-stream locking control; stdio locking just stays enabled. */
++#define __fsetlocking(fp, type) ((void)0)
++#endif
+ #include <dlfcn.h>
+ #include <sys/statvfs.h>
++#if defined(__linux__)
+ #include <sys/vfs.h>
++#else
++#include <sys/param.h>
++#include <sys/mount.h>
++#endif
+ #include <stdint.h>
+ #include <limits.h>
+ 
+@@ -30,6 +40,11 @@
+ */
+ static int verify_selinuxmnt(const char *mnt)
+ {
++#if !defined(__linux__)
++	/* No selinuxfs on this host. */
++	(void)mnt;
++	return -1;
++#else
+ 	struct statfs sfbuf;
+ 	int rc;
+ 
+@@ -50,6 +65,7 @@
+ 	}
+ 
+ 	return -1;
++#endif
+ }
+ 
+ int selinuxfs_exists(void)
+diff -ruN a/libselinux/src/label_file.c b/libselinux/src/label_file.c
+--- a/libselinux/src/label_file.c
++++ b/libselinux/src/label_file.c
+@@ -1159,11 +1159,7 @@
+ {
+ 	uint8_t read_digest[SHA1_HASH_SIZE];
+ 	ssize_t read_size = getxattr(pathname, RESTORECON_PARTIAL_MATCH_DIGEST,
+-				     read_digest, SHA1_HASH_SIZE
+-#ifdef __APPLE__
+-				     , 0, 0
+-#endif /* __APPLE __ */
+-				    );
++				     read_digest, SHA1_HASH_SIZE);
+ 	uint8_t hash_digest[SHA1_HASH_SIZE];
+ 	bool status = selabel_hash_all_partial_matches(rec, pathname,
+ 						       hash_digest);
+diff -ruN a/libselinux/src/label_file.h b/libselinux/src/label_file.h
+--- a/libselinux/src/label_file.h
++++ b/libselinux/src/label_file.h
+@@ -6,7 +6,7 @@
+ #include <string.h>
+ 
+ #include <sys/stat.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ 
+ /*
+  * regex.h/c were introduced to hold all dependencies on the regular
+diff -ruN a/libselinux/src/label_internal.h b/libselinux/src/label_internal.h
+--- a/libselinux/src/label_internal.h
++++ b/libselinux/src/label_internal.h
+@@ -15,8 +15,8 @@
+ #include <selinux/label.h>
+ #include "sha1.h"
+ 
+-#if defined(ANDROID) || defined(__APPLE__)
+-// Android and Mac do not have fgets_unlocked()
++#if defined(ANDROID) || defined(__APPLE__) || defined(__OpenBSD__)
++// Android, Mac and OpenBSD do not have fgets_unlocked()
+ #define fgets_unlocked(buf, size, fp) fgets(buf, size, fp)
+ #endif
+ 
+diff -ruN a/libselinux/src/lgetfilecon.c b/libselinux/src/lgetfilecon.c
+--- a/libselinux/src/lgetfilecon.c
++++ b/libselinux/src/lgetfilecon.c
+@@ -3,7 +3,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "selinux_internal.h"
+ #include "policy.h"
+ 
+diff -ruN a/libselinux/src/load_policy.c b/libselinux/src/load_policy.c
+--- a/libselinux/src/load_policy.c
++++ b/libselinux/src/load_policy.c
+@@ -223,6 +223,11 @@
+  */
+ int selinux_init_load_policy(int *enforce)
+ {
++#if !defined(__linux__)
++	/* No SELinux kernel support to load a policy into. */
++	*enforce = 0;
++	return -1;
++#else
+ 	int rc = 0, orig_enforce = 0, seconfig = -2, secmdline = -1;
+ 	FILE *cfg;
+ 	char *buf;
+@@ -378,5 +383,6 @@
+ 	 * normally (otherwise).
+ 	 */
+ 	return -1;
++#endif
+ }
+ #endif
+diff -ruN a/libselinux/src/lsetfilecon.c b/libselinux/src/lsetfilecon.c
+--- a/libselinux/src/lsetfilecon.c
++++ b/libselinux/src/lsetfilecon.c
+@@ -3,7 +3,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "selinux_internal.h"
+ #include "policy.h"
+ 
+diff -ruN a/libselinux/src/procattr.c b/libselinux/src/procattr.c
+--- a/libselinux/src/procattr.c
++++ b/libselinux/src/procattr.c
+@@ -41,6 +41,9 @@
+ {
+ #if HAVE_GETTID
+ 	return gettid();
++#elif !defined(__linux__)
++	/* Only names a procfs path, which does not exist here. */
++	return getpid();
+ #else
+ 	return syscall(__NR_gettid);
+ #endif
+diff -ruN a/libselinux/src/selinux_internal.h b/libselinux/src/selinux_internal.h
+--- a/libselinux/src/selinux_internal.h
++++ b/libselinux/src/selinux_internal.h
+@@ -18,6 +18,14 @@
+ #pragma weak pthread_getspecific
+ 
+ /* Call handler iff the first call.  */
++#if !defined(__linux__)
++/*
++ * pthreads are part of libc, so the weak-symbol fallback below is not needed
++ * (and would not compile: PTHREAD_ONCE_INIT is a struct initializer).
++ */
++#define __selinux_once(ONCE_CONTROL, INIT_FUNCTION)	\
++	pthread_once (&(ONCE_CONTROL), (INIT_FUNCTION))
++#else
+ #define __selinux_once(ONCE_CONTROL, INIT_FUNCTION)	\
+ 	do {						\
+ 		if (pthread_once != NULL)		\
+@@ -27,6 +35,7 @@
+ 			(ONCE_CONTROL) = 2;		\
+ 		}					\
+ 	} while (0)
++#endif
+ 
+ /* Pthread key macros */
+ #define __selinux_key_create(KEY, DESTRUCTOR)			\
+diff -ruN a/libselinux/src/selinux_xattr.h b/libselinux/src/selinux_xattr.h
+--- a/libselinux/src/selinux_xattr.h
++++ b/libselinux/src/selinux_xattr.h
+@@ -0,0 +1,75 @@
++/*
++ * Extended attribute helpers. Linux provides them in <sys/xattr.h>; on hosts
++ * without extended attributes (e.g. OpenBSD) the calls fail with ENOTSUP, so
++ * the file labelling API degrades gracefully while the label file parsing used
++ * by host tools (sefcontext_compile, e2fsdroid) keeps working.
++ */
++#ifndef _SELINUX_XATTR_H_
++#define _SELINUX_XATTR_H_
++
++#if defined(__linux__)
++#include <sys/xattr.h>
++#else
++#include <errno.h>
++#include <stddef.h>
++#include <sys/types.h>
++
++static inline ssize_t getxattr(const char *path __attribute__((unused)),
++			       const char *name __attribute__((unused)),
++			       void *value __attribute__((unused)),
++			       size_t size __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++static inline ssize_t lgetxattr(const char *path __attribute__((unused)),
++				const char *name __attribute__((unused)),
++				void *value __attribute__((unused)),
++				size_t size __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++static inline ssize_t fgetxattr(int fd __attribute__((unused)),
++				const char *name __attribute__((unused)),
++				void *value __attribute__((unused)),
++				size_t size __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++static inline int setxattr(const char *path __attribute__((unused)),
++			   const char *name __attribute__((unused)),
++			   const void *value __attribute__((unused)),
++			   size_t size __attribute__((unused)),
++			   int flags __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++static inline int lsetxattr(const char *path __attribute__((unused)),
++			    const char *name __attribute__((unused)),
++			    const void *value __attribute__((unused)),
++			    size_t size __attribute__((unused)),
++			    int flags __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++
++static inline int fsetxattr(int fd __attribute__((unused)),
++			    const char *name __attribute__((unused)),
++			    const void *value __attribute__((unused)),
++			    size_t size __attribute__((unused)),
++			    int flags __attribute__((unused)))
++{
++	errno = ENOTSUP;
++	return -1;
++}
++#endif
++
++#endif /* _SELINUX_XATTR_H_ */
+diff -ruN a/libselinux/src/setfilecon.c b/libselinux/src/setfilecon.c
+--- a/libselinux/src/setfilecon.c
++++ b/libselinux/src/setfilecon.c
+@@ -3,7 +3,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#include <sys/xattr.h>
++#include "selinux_xattr.h"
+ #include "selinux_internal.h"
+ #include "policy.h"
+ 
+diff -ruN a/libsepol/cil/src/cil_internal.h b/libsepol/cil/src/cil_internal.h
+--- a/libsepol/cil/src/cil_internal.h
++++ b/libsepol/cil/src/cil_internal.h
+@@ -33,6 +33,8 @@
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <stdint.h>
++#include <sys/socket.h>
++#include <netinet/in.h>
+ #include <arpa/inet.h>
+ 
+ #include <sepol/policydb/services.h>
+diff -ruN a/libsepol/src/ibpkey_record.c b/libsepol/src/ibpkey_record.c
+--- a/libsepol/src/ibpkey_record.c
++++ b/libsepol/src/ibpkey_record.c
+@@ -1,5 +1,6 @@
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/socket.h>
+ #include <netinet/in.h>
+ #include <arpa/inet.h>
+ #include <errno.h>
+diff -ruN a/libsepol/src/kernel_to_cil.c b/libsepol/src/kernel_to_cil.c
+--- a/libsepol/src/kernel_to_cil.c
++++ b/libsepol/src/kernel_to_cil.c
+@@ -6,6 +6,7 @@
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
++#include <sys/socket.h>
+ #include <arpa/inet.h>
+ #include <errno.h>
+ #include <netinet/in.h>
+diff -ruN a/libsepol/src/kernel_to_conf.c b/libsepol/src/kernel_to_conf.c
+--- a/libsepol/src/kernel_to_conf.c
++++ b/libsepol/src/kernel_to_conf.c
+@@ -6,6 +6,7 @@
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
++#include <sys/socket.h>
+ #include <arpa/inet.h>
+ #include <netinet/in.h>
+ #ifndef IPPROTO_DCCP
+diff -ruN a/libsepol/src/module_to_cil.c b/libsepol/src/module_to_cil.c
+--- a/libsepol/src/module_to_cil.c
++++ b/libsepol/src/module_to_cil.c
+@@ -20,6 +20,7 @@
+  *  Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+  */
+ 
++#include <sys/socket.h>
+ #include <arpa/inet.h>
+ #include <ctype.h>
+ #include <errno.h>
+diff -ruN a/libsepol/src/node_record.c b/libsepol/src/node_record.c
+--- a/libsepol/src/node_record.c
++++ b/libsepol/src/node_record.c
+@@ -1,6 +1,7 @@
+ #include <stdlib.h>
+ #include <stddef.h>
+ #include <string.h>
++#include <sys/socket.h>
+ #include <netinet/in.h>
+ #include <arpa/inet.h>
+ #include <errno.h>
+diff -ruN a/libsepol/src/private.h b/libsepol/src/private.h
+--- a/libsepol/src/private.h
++++ b/libsepol/src/private.h
+@@ -8,6 +8,9 @@
+ #ifdef __APPLE__
+ #include <sys/types.h>
+ #include <machine/endian.h>
++#elif defined(__OpenBSD__)
++#include <sys/types.h>
++#include <sys/endian.h>
+ #else
+ #include <byteswap.h>
+ #include <endian.h>
+@@ -15,11 +18,17 @@
+ 
+ #include <errno.h>
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) || defined(__OpenBSD__)
+ #define __BYTE_ORDER  BYTE_ORDER
+ #define __LITTLE_ENDIAN  LITTLE_ENDIAN
+ #endif
+ 
++#ifdef __OpenBSD__
++#define bswap_16(x) swap16(x)
++#define bswap_32(x) swap32(x)
++#define bswap_64(x) swap64(x)
++#endif
++
+ #if __BYTE_ORDER == __LITTLE_ENDIAN
+ #define cpu_to_le16(x) (x)
+ #define le16_to_cpu(x) (x)

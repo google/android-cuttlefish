@@ -5,5 +5,7 @@ git_repository(
     name = "selinux",
     build_file = "@//build_external/selinux:BUILD.selinux.bazel",
     commit = "6f8f496eabd35f28dfa6b4be5fc82e325e1df620",
+    patch_strip = 1,
+    patches = ["@//build_external/selinux:non_linux.patch"],
     remote = "https://android.googlesource.com/platform/external/selinux",
 )
