@@ -4,6 +4,7 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_archive(
     name = "mtools",
     build_file = "//build_external/mtools:BUILD.mtools.bazel",
+    patch_cmds = ["touch config.h"],
     sha256 = "03c29aac8735dd7154a989fbc29eaf2b506121ae1c3a35cd0bf2a02e94d271a9",
     strip_prefix = "mtools-4.0.48",
     urls = [
