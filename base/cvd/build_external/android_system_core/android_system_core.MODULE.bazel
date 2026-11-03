@@ -4,5 +4,7 @@ git_repository(
     name = "android_system_core",
     build_file = "@//build_external/android_system_core:BUILD.android_system_core.bazel",
     commit = "a3b721a32242006b59cb12bd62c9133632af3a2d",
+    patch_args = ["-p1"],
+    patches = ["@//build_external/android_system_core:non_linux.patch"],
     remote = "https://android.googlesource.com/platform/system/core",
 )
