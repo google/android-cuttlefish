@@ -12,5 +12,10 @@ COPTS = [
     "-Werror=thread-safety-analysis",
 ]
 
-LINKOPTS = [
-]
+LINKOPTS = select({
+    Label("//:shared_libs_enabled"): [
+        "-Wl,-rpath,$ORIGIN/../lib64",
+        "-Wl,-rpath,$ORIGIN/../lib",
+    ],
+    "//conditions:default": [],
+})
