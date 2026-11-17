@@ -4,6 +4,7 @@ common --repo_env=ANDROID_HOME=
 build --incompatible_strict_action_env
 build --cxxopt=-std=c++20
 build --host_cxxopt=-std=c++20
+build --//:shared_libs
 build --@rules_python//python/config_settings:bootstrap_impl=script
 build --build_tag_filters=-clang_tidy,-clang-tidy
 build --copt=-fdiagnostics-color=always

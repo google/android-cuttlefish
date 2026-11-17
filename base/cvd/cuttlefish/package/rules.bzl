@@ -22,7 +22,9 @@ def _package_files_impl(ctx):
 
     args = ["--base_dir=" + base_dir.path]
 
-    for (dst, src) in ctx.attr.package_file_to_src.items():
+    package_file_to_src = (ctx.attr.package_file_to_src |
+                           ctx.attr.extra_package_file_to_src)
+    for (dst, src) in package_file_to_src.items():
         input_file = _file_from_label(src)
         inputs.append(input_file)
         args.append("--package_file_to_src=" + dst + "=" + input_file.path)
@@ -48,6 +50,12 @@ package_files = rule(
         "package_file_to_src": attr.string_keyed_label_dict(
             doc = "File paths within the generated package archive to the target providing the file.",
             allow_files = True),
+        "extra_package_file_to_src": attr.string_keyed_label_dict(
+            doc = """Merged into "package_file_to_src". Separate so it
+            can be a select() while "package_file_to_src" stays a plain
+            dict that buildozer can edit.""",
+            allow_files = True,
+        ),
         "package_file_symlink_to_package_file": attr.string_dict(
             doc = """File path within the generated package archive for a symlink pointing to another package file created by "package_file_to_src".""",
         ),
