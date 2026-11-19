@@ -122,6 +122,7 @@ cf_cc_library(
     hdrs = ["boot_config.h"],
     deps = [
         "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/common/libs/utils:size_utils",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/host/commands/assemble_cvd:bootconfig_args",
@@ -131,6 +132,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:kernel_args",
         "//cuttlefish/host/libs/config:mkenvimage_slim",
+        "//cuttlefish/host/libs/config:vmm_mode",
         "//cuttlefish/posix:remove",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
