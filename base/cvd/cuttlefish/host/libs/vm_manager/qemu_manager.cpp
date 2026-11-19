@@ -244,9 +244,15 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
       instance.external_network_mode() == ExternalNetworkMode::kSlirp &&
       adb_config.Modes().count(AdbMode::Tcp) > 0;
   std::string qemu_binary = instance.qemu_binary_dir();
+  bool arm32_on_aarch64 = false;
   switch (arch_) {
     case Arch::Arm:
-      qemu_binary += "/qemu-system-arm";
+      if (FileExists(qemu_binary + "/qemu-system-arm")) {
+        qemu_binary += "/qemu-system-arm";
+      } else {
+        qemu_binary += "/qemu-system-aarch64";
+        arm32_on_aarch64 = true;
+      }
       break;
     case Arch::Arm64:
       qemu_binary += "/qemu-system-aarch64";
@@ -895,7 +901,13 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
 
   if (is_x86 || is_arm) {
     qemu_cmd.AddParameter("-cpu");
-    qemu_cmd.AddParameter(uses_host_cpu_flag ? "host" : "max");
+    if (uses_host_cpu_flag) {
+      qemu_cmd.AddParameter("host");
+    } else if (arm32_on_aarch64) {
+      qemu_cmd.AddParameter("cortex-a15");
+    } else {
+      qemu_cmd.AddParameter("max");
+    }
   }
 
   // Explicitly enable the optional extensions of interest, in case the default
