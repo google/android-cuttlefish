@@ -87,6 +87,9 @@ Result<void> OutputMetrics(absl::string_view event_type_label,
     const CuttlefishLogEvent cf_log_event =
         BuildCuttlefishLogEvent(metrics_data);
     CF_EXPECT(TransmitMetrics(TransmitterPath(), cf_log_event));
+    // The transmission step is intentionally before writing the event file.
+    // This ordering allows the existence of the event file to be a positive
+    // signal all of the metrics logic was run.
     CF_EXPECT(
         WriteMetricsEvent(event_type_label, metrics_directory, cf_log_event));
   }
