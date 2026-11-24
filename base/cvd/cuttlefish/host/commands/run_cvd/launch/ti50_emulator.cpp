@@ -123,4 +123,20 @@ Ti50EmulatorComponent() {
       .addMultibinding<SetupFeature, Ti50Emulator>();
 }
 
+Result<void> ResetTi50Emulator(
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  if (instance.ti50_emulator().empty()) {
+    return {};
+  }
+
+  Command reset_cmd = Command(instance.ti50_emulator())
+                          .AddParameter("-p=", instance.instance_dir())
+                          .AddParameter("reset")
+                          .AddParameter("full")
+                          .AddParameter("--force");
+  CF_EXPECT(RunAndCaptureStdout(std::move(reset_cmd)));
+  VLOG(0) << "Reset ti50 emulator state in " << instance.instance_dir();
+  return {};
+}
+
 }  // namespace cuttlefish
