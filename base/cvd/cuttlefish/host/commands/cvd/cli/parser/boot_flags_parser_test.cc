@@ -164,5 +164,76 @@ TEST(BootFlagsParserTest, ParseNetSimArgsWhitespaceError) {
   EXPECT_THAT(serialized_data, IsError());
 }
 
+TEST(BootFlagsParserTest, ParseUseCvdallocFlagUnset) {
+  const char* test_string = R""""(
+{
+  "instances": [
+    {
+      "vm": {
+        "crosvm": {}
+      }
+    }
+  ]
+}
+  )"""";
+
+  auto json_configs = ParseJson(test_string);
+  ASSERT_THAT(json_configs, IsOk());
+  auto serialized_data = LaunchCvdParserTester(*json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  for (const std::string& flag : *serialized_data) {
+    EXPECT_EQ(flag.find("use_cvdalloc"), std::string::npos)
+        << "use_cvdalloc flag should not be set: " << flag;
+  }
+}
+
+TEST(BootFlagsParserTest, ParseUseCvdallocFlagDisabled) {
+  const char* test_string = R""""(
+{
+  "use_cvdalloc": false,
+  "instances": [
+    {
+      "vm": {
+        "crosvm": {}
+      }
+    }
+  ]
+}
+  )"""";
+
+  auto json_configs = ParseJson(test_string);
+  ASSERT_THAT(json_configs, IsOk());
+  auto serialized_data = LaunchCvdParserTester(*json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_TRUE(FindConfig(*serialized_data, "--use_cvdalloc=false"))
+      << "use_cvdalloc flag is missing or wrongly formatted";
+  EXPECT_FALSE(FindConfig(*serialized_data, "--use_cvdalloc=true"))
+      << "use_cvdalloc flag should be false";
+}
+
+TEST(BootFlagsParserTest, ParseUseCvdallocFlagEnabled) {
+  const char* test_string = R""""(
+{
+  "use_cvdalloc": true,
+  "instances": [
+    {
+      "vm": {
+        "crosvm": {}
+      }
+    }
+  ]
+}
+  )"""";
+
+  auto json_configs = ParseJson(test_string);
+  ASSERT_THAT(json_configs, IsOk());
+  auto serialized_data = LaunchCvdParserTester(*json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_TRUE(FindConfig(*serialized_data, "--use_cvdalloc=true"))
+      << "use_cvdalloc flag is missing or wrongly formatted";
+  EXPECT_FALSE(FindConfig(*serialized_data, "--use_cvdalloc=false"))
+      << "use_cvdalloc flag should be true";
+}
+
 }  // namespace
 }  // namespace cuttlefish

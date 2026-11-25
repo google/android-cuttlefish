@@ -56,6 +56,7 @@ message EnvironmentSpecification {
   repeated string netsim_args = 7;
   optional bool netsim_modem = 8;
   optional bool netsim_nfc = 9;
+  optional bool use_cvdalloc = 10;
 }
 
 // TODO: chadreynolds - when we can make breaking changes and update, use this
@@ -71,6 +72,7 @@ message EnvironmentOptions {
   repeated string netsim_args = 6;
   optional bool netsim_modem = 7;
   optional bool netsim_nfc = 8;
+  optional bool use_cvdalloc = 9;
 }
 
 message Common {

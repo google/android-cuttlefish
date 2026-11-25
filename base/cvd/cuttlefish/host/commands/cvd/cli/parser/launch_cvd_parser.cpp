@@ -70,6 +70,10 @@ Result<std::vector<std::string>> GenerateCfFlags(
     flags.emplace_back(GenerateFlag("netsim_nfc", launch.netsim_nfc()));
   }
 
+  if (launch.has_use_cvdalloc()) {
+    flags.emplace_back(GenerateFlag("use_cvdalloc", launch.use_cvdalloc()));
+  }
+
   if (!launch.netsim_args().empty()) {
     for (const auto& arg : launch.netsim_args()) {
       CF_EXPECTF(arg.find_first_of(" \t\n\v\f\r") == std::string::npos,
