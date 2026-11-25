@@ -40,16 +40,17 @@ Result<void> ShutdownIface(absl::string_view name) {
 
 Result<void> BringUpIface(absl::string_view name) {
   CF_EXPECT(Execute({"ip", "link", "set", "dev", std::string(name), "up"}) == 0,
-            "ShutdownIface");
+            "BringUpIface");
   return {};
 }
 
 Result<void> AddGateway(absl::string_view name, absl::string_view gateway,
                         absl::string_view netmask) {
-  CF_EXPECT(
-      Execute({"ip", "addr", "add", std::string(gateway) + std::string(netmask),
-               "broadcast", "+", "dev", std::string(name)}) == 0,
-      "AddGateway");
+  // "replace" succeeds if the address is already present.
+  CF_EXPECT(Execute({"ip", "addr", "replace",
+                     std::string(gateway) + std::string(netmask), "broadcast",
+                     "+", "dev", std::string(name)}) == 0,
+            "AddGateway");
   return {};
 }
 

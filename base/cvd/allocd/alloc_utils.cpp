@@ -228,7 +228,10 @@ bool SetupBridgeGateway(absl::string_view bridge_name,
   auto gateway = absl::StrFormat("%s.1", ipaddr);
   auto netmask = "/24";
 
-  if (!AddGateway(bridge_name, gateway, netmask).has_value()) {
+  if (Result<void> res = AddGateway(bridge_name, gateway, netmask);
+      !res.has_value()) {
+    LOG(ERROR) << "Failed to add gateway to bridge " << bridge_name << ": "
+               << res.error().Message();
     return false;
   }
 
@@ -307,6 +310,20 @@ bool CreateEthernetBridgeIface(absl::string_view name,
   auto exists = BridgeExists(name);
   if (exists.has_value() && *exists) {
     LOG(INFO) << "Bridge " << name << " exists already, reusing it.";
+    // A reused bridge may have been left down or without its gateway address
+    // (for example, after an interrupted setup or teardown).
+    if (Result<void> res = BringUpIface(name); !res.has_value()) {
+      LOG(ERROR) << "Failed to bring up bridge " << name << ": "
+                 << res.error().Message();
+      return false;
+    }
+    if (Result<void> res =
+            AddGateway(name, absl::StrFormat("%s.1", ipaddr), "/24");
+        !res.has_value()) {
+      LOG(ERROR) << "Failed to add gateway to bridge " << name << ": "
+                 << res.error().Message();
+      return false;
+    }
     if (DnsmasqAlive(name)) {
       return true;
     }
@@ -314,7 +331,17 @@ bool CreateEthernetBridgeIface(absl::string_view name,
     return StartBridgeDnsmasq(name, ipaddr);
   }
 
-  if (!CreateBridge(name).has_value()) {
+  if (Result<void> res = CreateBridge(name); !res.has_value()) {
+    LOG(ERROR) << "Failed to create bridge " << name << ": "
+               << res.error().Message();
+    return false;
+  }
+
+  // A bridge that is down keeps enslaved ports disabled and forwards nothing.
+  if (Result<void> res = BringUpIface(name); !res.has_value()) {
+    LOG(ERROR) << "Failed to bring up bridge " << name << ": "
+               << res.error().Message();
+    DestroyBridge(name);
     return false;
   }
 
