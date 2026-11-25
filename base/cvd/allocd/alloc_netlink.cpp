@@ -131,7 +131,9 @@ Result<void> AddGateway(absl::string_view name, absl::string_view gateway,
   std::unique_ptr<NetlinkClient> nl = factory->New(NETLINK_ROUTE);
 
   const int prefix = Prefix(netmask);
-  NetlinkRequest req(RTM_NEWADDR, NLM_F_REQUEST | NLM_F_ACK);
+  // Succeeds if the address is already present, matching "ip addr replace".
+  NetlinkRequest req(RTM_NEWADDR,
+                     NLM_F_REQUEST | NLM_F_ACK | NLM_F_CREATE | NLM_F_REPLACE);
   req.AddAddrInfo(index, prefix);
   in_addr_t inaddr = inet_addr(std::string(gateway).c_str());
   req.AddInAddr(IFA_LOCAL, &inaddr);    // NOLINT(misc-include-cleaner): netlink
