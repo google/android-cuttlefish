@@ -566,7 +566,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   std::vector<bool> use_random_serial_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(use_random_serial));
   UseCvdallocFlag use_cvdalloc_values =
-      CF_EXPECT(UseCvdallocFlag::FromGlobalGflags(defaults));
+      CF_EXPECT(UseCvdallocFlag::FromGlobalGflags(defaults, guest_configs));
   std::vector<bool> use_sdcard_vec = CF_EXPECT(GET_FLAG_BOOL_VALUE(use_sdcard));
   std::vector<bool> pause_in_bootloader_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(pause_in_bootloader));

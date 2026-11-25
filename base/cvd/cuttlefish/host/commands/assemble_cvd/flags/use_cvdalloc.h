@@ -15,11 +15,10 @@
  */
 #pragma once
 
-#include <stddef.h>
-
 #include <vector>
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
 #include "cuttlefish/result/result.h"
 
@@ -28,11 +27,13 @@ namespace cuttlefish {
 /* `--use_cvdalloc` flag */
 class UseCvdallocFlag : public FlagBase<bool> {
  public:
-  static Result<UseCvdallocFlag> FromGlobalGflags(const Defaults& defaults);
+  static Result<UseCvdallocFlag> FromGlobalGflags(
+      const Defaults& defaults, const std::vector<GuestConfig>& guest_configs);
   ~UseCvdallocFlag() override = default;
 
  private:
-  explicit UseCvdallocFlag(std::vector<bool> flag_values, bool is_default);
+  explicit UseCvdallocFlag(std::vector<bool> flag_values, bool is_default,
+                           std::vector<bool> is_default_values);
 };
 
 }  // namespace cuttlefish

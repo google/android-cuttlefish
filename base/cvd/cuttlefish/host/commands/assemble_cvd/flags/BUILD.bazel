@@ -12,7 +12,7 @@
 #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -355,10 +355,26 @@ cf_cc_library(
     srcs = ["use_cvdalloc.cc"],
     hdrs = ["use_cvdalloc.h"],
     deps = [
+        "//cuttlefish/common/libs/utils:device_type",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
         "//cuttlefish/host/libs/config/defaults",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@gflags",
+    ],
+)
+
+cf_cc_test(
+    name = "use_cvdalloc_test",
+    srcs = ["use_cvdalloc_test.cc"],
+    deps = [
+        "//cuttlefish/common/libs/utils:device_type",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:use_cvdalloc",
+        "//cuttlefish/host/libs/config/defaults",
+        "//cuttlefish/result:assert",
         "@gflags",
     ],
 )

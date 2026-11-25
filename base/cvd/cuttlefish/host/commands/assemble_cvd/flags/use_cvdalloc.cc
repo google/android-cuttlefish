@@ -20,27 +20,66 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/utils/device_type.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
 #include "cuttlefish/result/result.h"
 
 DEFINE_string(use_cvdalloc, "unset", "Acquire static resources with cvdalloc.");
 
 namespace cuttlefish {
+namespace {
 
-Result<UseCvdallocFlag> UseCvdallocFlag::FromGlobalGflags(
-    const Defaults& defaults) {
-  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie("use_cvdalloc");
-  bool flag_default = defaults.BoolValue("use_cvdalloc").value_or(false);
-  FromGflags<bool> result =
-      CF_EXPECT(BoolFromGlobalGflags(flag_info, "use_cvdalloc", flag_default));
-  return UseCvdallocFlag(std::move(result.values), result.is_default);
+constexpr char kFlagName[] = "use_cvdalloc";
+
+// TODO(b/488427106): Expand or remove this allowlist once non-phone guest
+// images (e.g. automotive VHAL/minradio and SDV Ethernet) stop hardcoding
+// legacy static host IPs.
+bool CvdallocDefaultAllowed(DeviceType device_type) {
+  switch (device_type) {
+    case DeviceType::Phone:
+      return true;
+    default:
+      return false;
+  }
 }
 
-UseCvdallocFlag::UseCvdallocFlag(std::vector<bool> flag_values, bool is_default)
-    : FlagBase<bool>(std::move(flag_values), is_default) {}
+}  // namespace
+
+Result<UseCvdallocFlag> UseCvdallocFlag::FromGlobalGflags(
+    const Defaults& defaults, const std::vector<GuestConfig>& guest_configs) {
+  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
+  const bool flag_default = defaults.BoolValue(kFlagName).value_or(false);
+  FromGflags<bool> result =
+      CF_EXPECT(BoolFromGlobalGflags(flag_info, kFlagName, flag_default));
+
+  if (guest_configs.size() > result.values.size()) {
+    result.values.resize(guest_configs.size(), result.values[0]);
+    result.is_default_values.resize(guest_configs.size(),
+                                    result.is_default_values[0]);
+  }
+  for (size_t i = 0; i < guest_configs.size(); ++i) {
+    if (result.values[i] && result.is_default_values[i] &&
+        !CvdallocDefaultAllowed(guest_configs[i].device_type)) {
+      VLOG(0) << "Disabling default cvdalloc for instance index " << i
+              << " (device_type=" << guest_configs[i].device_type
+              << "); pass --use_cvdalloc=true to override.";
+      result.values[i] = false;
+    }
+  }
+
+  return UseCvdallocFlag(std::move(result.values), result.is_default,
+                         std::move(result.is_default_values));
+}
+
+UseCvdallocFlag::UseCvdallocFlag(std::vector<bool> flag_values, bool is_default,
+                                 std::vector<bool> is_default_values)
+    : FlagBase<bool>(std::move(flag_values), is_default,
+                     std::move(is_default_values)) {}
 
 }  // namespace cuttlefish
