@@ -180,6 +180,7 @@ package_files(
         "usr/share/webrtc/assets/js/location.js": "//cuttlefish/host/frontend/webrtc/html_client:js/location.js",
         "usr/share/webrtc/assets/js/mouse.js": "//cuttlefish/host/frontend/webrtc/html_client:js/mouse.js",
         "usr/share/webrtc/assets/js/gamepad.js": "//cuttlefish/host/frontend/webrtc/html_client:js/gamepad.js",
+        "usr/share/webrtc/assets/js/radio.js": "//cuttlefish/host/frontend/webrtc/html_client:js/radio.js",
         "usr/share/webrtc/assets/js/rootcanal.js": "//cuttlefish/host/frontend/webrtc/html_client:js/rootcanal.js",
         "usr/share/webrtc/assets/js/touch.js": "//cuttlefish/host/frontend/webrtc/html_client:js/touch.js",
     },
