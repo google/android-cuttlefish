@@ -228,7 +228,7 @@ std::string CvdHelpHandler::TopLevelHelp() {
 
   help_message << "Commands (cvd help <command> for more information):\n\n";
   for (const auto& handler : handlers_.Handlers()) {
-    if (!handler->RequiresDeviceExists()) {
+    if (handler && !handler->RequiresDeviceExists()) {
       PrintHandler(help_message, *handler);
     }
   }
@@ -236,7 +236,7 @@ std::string CvdHelpHandler::TopLevelHelp() {
   help_message << "\n  Device-Specific Commands (cvd help <command> for more "
                   "information):\n\n";
   for (const auto& handler : handlers_.Handlers()) {
-    if (handler->RequiresDeviceExists()) {
+    if (handler && handler->RequiresDeviceExists()) {
       PrintHandler(help_message, *handler);
     }
   }

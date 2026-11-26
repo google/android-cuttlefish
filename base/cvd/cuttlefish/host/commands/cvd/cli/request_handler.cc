@@ -49,6 +49,9 @@ std::vector<std::string> GetPossibleCommands(
   }
 
   for (auto& handler : handlers) {
+    if (!handler) {
+      continue;
+    }
     for (const std::string& command : handler->CmdList()) {
       if (!command.empty() && command.front() == request.Subcommand().front()) {
         possibilities.push_back(command);
@@ -83,7 +86,6 @@ void SuggestAlternativeCommands(
              request.Subcommand());
   const std::vector<std::string> possible_commands =
       GetPossibleCommands(request, handlers);
-  std::string addendum;
   if (!possible_commands.empty()) {
     fmt::print(std::cerr, "\n\nDid you mean one of:\n\t{}\n",
                fmt::join(possible_commands, "\n\t"));
@@ -104,6 +106,7 @@ Result<CvdCommandHandler*> RequestHandler(const CommandRequest& request,
                                           const HandlerList& handlers) {
   std::vector<CvdCommandHandler*> compatible_handlers;
   for (auto& handler : handlers.Handlers()) {
+    CF_EXPECT(handler.get(), "Handlers() returned a nullptr");
     if (CanHandle(*handler, request)) {
       compatible_handlers.push_back(handler.get());
     }
