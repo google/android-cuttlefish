@@ -54,6 +54,7 @@
             <button id='camera_off_btn' title='Capture camera' class='material-icons'>videocam_off</button>
             <button id='record_video_btn' title='Record screen' class='material-icons'>movie_creation</button>
             <button id='mic_btn' title='Microphone' disabled='true' class='material-icons'>mic_off</button>
+            <button id='radio-modal-button' title='Radio settings' style="display:none" class='material-icons'>radio</button>
             <button id='location-modal-button' title='location console' class='material-icons'>location_on</button>
             <button id='device-details-button' title='Device Details' class='material-icons'>info</button>
             <button id='rotation-modal-button' title='Rotation sensors' class='material-icons'>more_vert</button>
@@ -310,6 +311,87 @@
           <button id='display-remove-modal-cancel' title='Cancel' class='modal-button '>Cancel</button>
         </div>
       </div>
+      <div id='radio-modal' class='modal'>
+        <div id='radio-modal-header' class='modal-header'>
+          <h2>Radio Settings</h2>
+          <div class='radio-header-actions'>
+            <button id='radio-refresh-btn' title='Refresh' class='material-icons radio-icon-btn'>refresh</button>
+            <button id='radio-modal-close' title='Close' class='material-icons modal-close'>close</button>
+          </div>
+        </div>
+        <hr>
+        <div id='radio-status-bar' class='radio-status-bar'>
+          <span id='radio-status-badge' class='radio-badge'>Idle</span>
+          <span id='radio-status-text'>Loading tuner status...</span>
+        </div>
+        <div id='radio-list-section'>
+          <div class='radio-toolbar'>
+            <div id='radio-band-filters' class='radio-band-filters'>
+              <button data-band='ALL' class='modal-button active'>All</button>
+              <button data-band='FM' class='modal-button'>FM</button>
+              <button data-band='AM' class='modal-button'>AM</button>
+              <button data-band='DAB' class='modal-button'>DAB</button>
+            </div>
+            <button id='radio-add-station-btn' title='Add Station' class='modal-button-highlight'>+ Add Station</button>
+          </div>
+          <div id='radio-station-list' class='radio-station-list'></div>
+        </div>
+        <div id='radio-form-section' style='display:none'>
+          <h3 id='radio-form-title'>Add Broadcast Station</h3>
+          <div class='radio-form-grid'>
+            <label class='radio-field'>
+              <span>Band</span>
+              <select id='radio-form-band'>
+                <option value='FM'>FM</option>
+                <option value='AM'>AM</option>
+                <option value='DAB'>DAB</option>
+              </select>
+            </label>
+            <label class='radio-field'>
+              <span id='radio-form-freq-label'>Frequency (MHz)</span>
+              <input type='number' step='0.1' id='radio-form-freq' value='96.5'>
+            </label>
+            <label class='radio-field'>
+              <span>HD Subchannel</span>
+              <select id='radio-form-hd'>
+                <option value=''>Analog</option>
+                <option value='0'>HD1 (MPS)</option>
+                <option value='1'>HD2 (SPS1)</option>
+                <option value='2'>HD3 (SPS2)</option>
+                <option value='3'>HD4 (SPS3)</option>
+                <option value='4'>HD5 (SPS4)</option>
+                <option value='5'>HD6 (SPS5)</option>
+                <option value='6'>HD7 (SPS6)</option>
+                <option value='7'>HD8 (SPS7)</option>
+              </select>
+            </label>
+          </div>
+          <div class='radio-form-grid two-col'>
+            <label class='radio-field'>
+              <span>Station Name (PS)</span>
+              <input type='text' id='radio-form-name' placeholder='e.g. KQED Public'>
+            </label>
+            <label class='radio-field'>
+              <span>Artist</span>
+              <input type='text' id='radio-form-artist' placeholder='Song artist'>
+            </label>
+          </div>
+          <div class='radio-form-grid two-col'>
+            <label class='radio-field'>
+              <span>Song Title</span>
+              <input type='text' id='radio-form-title-input' placeholder='Song title'>
+            </label>
+            <label class='radio-field'>
+              <span>RadioText (RT)</span>
+              <input type='text' id='radio-form-rt' placeholder='RDS scrolling text'>
+            </label>
+          </div>
+          <div class='radio-form-buttons'>
+            <button id='radio-form-cancel' title='Cancel' class='modal-button'>Cancel</button>
+            <button id='radio-form-save' title='Save Station' class='modal-button-highlight'>Save Station</button>
+          </div>
+        </div>
+      </div>
       <script src="js/adb.js"></script>
       <script src="js/location.js"></script>
       <script src="js/keyboard.js"></script>
@@ -319,6 +401,7 @@
       <script src="js/touch.js"></script>
       <script src="js/mouse.js"></script>
       <script src="js/gamepad.js"></script>
+      <script src="js/radio.js"></script>
       <script src="js/app.js"></script>
       <template id="display-template">
         <div class="device-display">
