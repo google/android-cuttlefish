@@ -28,6 +28,9 @@ namespace cuttlefish {
 class RequestContext : public HandlerList {
  public:
   explicit RequestContext(InstanceManager& instance_manager);
+  // request_handlers_ holds pointers back to the RequestContext
+  RequestContext(RequestContext&&) = delete;
+  RequestContext& operator=(RequestContext&&) = delete;
 
   const std::vector<std::unique_ptr<CvdCommandHandler>>& Handlers()
       const override;
