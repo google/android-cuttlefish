@@ -17,10 +17,14 @@
 
 #include <string>
 
+#include "android-base/file.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
 #include "cuttlefish/common/libs/utils/environment.h"
+#include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/files/write_new_file.h"
+#include "cuttlefish/posix/remove.h"
 #include "cuttlefish/result/result_matchers.h"
 
 namespace cuttlefish {
@@ -60,6 +64,31 @@ TEST(HostToolManager, KnownBins) {
       << "start_bin was " << *start_bin;
   ASSERT_TRUE(*stop_bin == "cvd_internal_stop" || *stop_bin == "stop_cvd")
       << "stop_bin was " << *stop_bin;
+}
+
+TEST(HostToolTarget, HostBugreportBinFallback) {
+  TemporaryDir temp_dir;
+  const std::string bin_dir = std::string(temp_dir.path) + "/bin";
+  HostToolTarget target(temp_dir.path);
+
+  EXPECT_THAT(target.GetHostBugreportBinName(), IsError());
+
+  ASSERT_THAT(EnsureDirectoryExists(bin_dir), IsOk());
+  EXPECT_THAT(target.GetHostBugreportBinName(), IsError());
+
+  const std::string legacy_bin = bin_dir + "/cvd_host_bugreport";
+  ASSERT_THAT(WriteNewFile(legacy_bin, ""), IsOk());
+  EXPECT_THAT(target.GetHostBugreportBinName(),
+              IsOkAndValue("cvd_host_bugreport"));
+
+  const std::string internal_bin = bin_dir + "/cvd_internal_host_bugreport";
+  ASSERT_THAT(WriteNewFile(internal_bin, ""), IsOk());
+  EXPECT_THAT(target.GetHostBugreportBinName(),
+              IsOkAndValue("cvd_internal_host_bugreport"));
+
+  ASSERT_THAT(RemoveFile(legacy_bin), IsOk());
+  EXPECT_THAT(target.GetHostBugreportBinName(),
+              IsOkAndValue("cvd_internal_host_bugreport"));
 }
 
 }  // namespace cuttlefish
