@@ -34,6 +34,7 @@
 #include "cuttlefish/flag_parser/flag.h"
 #include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
+#include "cuttlefish/host/commands/cvd/cli/commands/host_tool_target.h"
 #include "cuttlefish/host/commands/cvd/cli/selector/selector.h"
 #include "cuttlefish/host/commands/cvd/cli/utils.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_manager.h"
@@ -108,22 +109,28 @@ Result<void> CvdBugreportCommandHandler::Handle(const CommandRequest& request) {
   std::string home = instance_group.HomeDir();
   env["HOME"] = home;
   env[kAndroidHostOut] = android_host_out;
-  const std::string bin_path =
-      absl::StrCat(android_host_out, "/bin/", kHostBugreportBin);
+  const Result<std::string> bin_name =
+      HostToolTarget(android_host_out).GetHostBugreportBinName();
+  if (bin_name.has_value()) {
+    const std::string bin_path =
+        absl::StrCat(android_host_out, "/bin/", *bin_name);
 
-  ConstructCommandParam construct_cmd_param{.bin_path = bin_path,
-                                            .home = home,
-                                            .args = cmd_args,
-                                            .envs = env,
-                                            .working_dir = CurrentDirectory(),
-                                            .command_name = kHostBugreportBin};
-  Command command = CF_EXPECT(ConstructCommand(construct_cmd_param));
+    ConstructCommandParam construct_cmd_param{.bin_path = bin_path,
+                                              .home = home,
+                                              .args = cmd_args,
+                                              .envs = env,
+                                              .working_dir = CurrentDirectory(),
+                                              .command_name = *bin_name};
+    Command command = CF_EXPECT(ConstructCommand(construct_cmd_param));
 
-  // Wait for the command to finish but ignore the result. The command will fail
-  // for reasons like the device failing to initialize the home directory or
-  // errors during fetch, which are still debuggable states that require a
-  // report.
-  (void)command.Start().Wait();
+    // Wait for the command to finish but ignore the result. The command will
+    // fail for reasons like the device failing to initialize the home directory
+    // or errors during fetch, which are still debuggable states that require a
+    // report.
+    (void)command.Start().Wait();
+  } else {
+    LOG(ERROR) << "Failed to find host bugreport binary: " << bin_name.error();
+  }
 
   auto result = AddFetchLogIfPresent(instance_group, output_file);
   if (!result.has_value()) {
