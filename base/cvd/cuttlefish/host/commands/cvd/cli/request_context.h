@@ -21,16 +21,20 @@
 
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
 #include "cuttlefish/host/commands/cvd/cli/commands/command_handler.h"
+#include "cuttlefish/host/commands/cvd/cli/handler_list.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_manager.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-class RequestContext {
+class RequestContext : public HandlerList {
  public:
   explicit RequestContext(InstanceManager& instance_manager);
 
   Result<CvdCommandHandler*> Handler(const CommandRequest& request);
+
+  const std::vector<std::unique_ptr<CvdCommandHandler>>& Handlers()
+      const override;
 
  private:
   std::vector<std::unique_ptr<CvdCommandHandler>> request_handlers_;
