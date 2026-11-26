@@ -16,6 +16,7 @@ exports_files([
     "js/keyboard.js",
     "js/location.js",
     "js/mouse.js",
+    "js/radio.js",
     "js/rootcanal.js",
     "js/touch.js",
 ])
