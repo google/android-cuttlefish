@@ -18,15 +18,27 @@
 
 #include <grpcpp/server_context.h>
 #include <grpcpp/support/status.h>
+#include <grpcpp/support/sync_stream.h>
+
+#include <chrono>
+#include <cstdint>
+#include <optional>
+#include <utility>
+#include <vector>
 
 #include "cuttlefish/host/commands/virtual_tuner_daemon/VirtualTuner.pb.h"
 #include "cuttlefish/host/commands/virtual_tuner_daemon/tuner_state.h"
 
 namespace cuttlefish {
 namespace virtualtuner {
+namespace {
+
+constexpr std::chrono::milliseconds kWatchPollInterval{200};
+
+}  // namespace
 
 VirtualTunerServiceImpl::VirtualTunerServiceImpl(TunerState& tuner_state)
-    : handler_(tuner_state) {}
+    : tuner_state_(tuner_state), handler_(tuner_state) {}
 
 ::grpc::Status VirtualTunerServiceImpl::Tune(::grpc::ServerContext*,
                                              const TuneRequest* request,
@@ -50,6 +62,31 @@ VirtualTunerServiceImpl::VirtualTunerServiceImpl(TunerState& tuner_state)
     ::grpc::ServerContext*, const GetStationsRequest* request,
     GetStationsResponse* response) {
   return handler_.GetStations(*request, *response);
+}
+
+::grpc::Status VirtualTunerServiceImpl::WatchStations(
+    ::grpc::ServerContext* context, const WatchStationsRequest* request,
+    ::grpc::ServerWriter<GetStationsResponse>* writer) {
+  std::optional<RadioBand> band;
+  if (request->has_band()) {
+    band = request->band();
+  }
+  uint64_t seen_version = 0;
+  while (!context->IsCancelled() && !tuner_state_.IsShuttingDown()) {
+    std::optional<std::vector<StationProgram>> stations =
+        tuner_state_.WaitForStations(band, kWatchPollInterval, seen_version);
+    if (!stations.has_value()) {
+      continue;
+    }
+    GetStationsResponse response;
+    for (StationProgram& station : *stations) {
+      *response.add_stations() = std::move(station);
+    }
+    if (!writer->Write(response)) {
+      break;
+    }
+  }
+  return ::grpc::Status::OK;
 }
 
 ::grpc::Status VirtualTunerServiceImpl::Seek(::grpc::ServerContext*,

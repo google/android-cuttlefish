@@ -18,9 +18,11 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <thread>
 #include <vector>
 
 #include "cuttlefish/host/commands/virtual_tuner_daemon/VirtualTuner.pb.h"
@@ -147,6 +149,43 @@ TEST(TunerStateTest, StopResetsState) {
   EXPECT_FALSE(snapshot.is_playing);
   EXPECT_EQ(snapshot.frequency_hz, 0u);
   EXPECT_FALSE(state.IsPlaying());
+}
+
+TEST(TunerStateTest, WaitForStationsStreamsUpdatesAndShutdownUnblocks) {
+  TunerState state;
+  uint64_t seen_version = 0;
+
+  std::optional<std::vector<StationProgram>> initial = state.WaitForStations(
+      RadioBand::FM, std::chrono::milliseconds{100}, seen_version);
+  ASSERT_TRUE(initial.has_value());
+  EXPECT_EQ(initial->size(), 12u);
+  EXPECT_GT(seen_version, 0u);
+
+  EXPECT_FALSE(state
+                   .WaitForStations(RadioBand::FM,
+                                    std::chrono::milliseconds{10}, seen_version)
+                   .has_value());
+
+  std::thread updater([&state]() {
+    StationProgram added;
+    added.set_band(RadioBand::FM);
+    added.set_frequency_hz(88900000);
+    added.set_program_name("Live Added FM");
+    state.UpsertStation(added);
+  });
+  std::optional<std::vector<StationProgram>> updated = state.WaitForStations(
+      RadioBand::FM, std::chrono::seconds{5}, seen_version);
+  updater.join();
+  ASSERT_TRUE(updated.has_value());
+  EXPECT_EQ(updated->size(), 13u);
+
+  std::thread stopper([&state]() { state.Shutdown(); });
+  std::optional<std::vector<StationProgram>> after_shutdown =
+      state.WaitForStations(RadioBand::FM, std::chrono::seconds{5},
+                            seen_version);
+  stopper.join();
+  EXPECT_FALSE(after_shutdown.has_value());
+  EXPECT_TRUE(state.IsShuttingDown());
 }
 
 }  // namespace

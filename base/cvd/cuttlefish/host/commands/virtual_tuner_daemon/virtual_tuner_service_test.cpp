@@ -19,10 +19,12 @@
 #include <grpcpp/grpcpp.h>
 #include <grpcpp/support/channel_arguments.h>
 #include <grpcpp/support/status.h>
+#include <grpcpp/support/sync_stream.h>
 #include <gtest/gtest.h>
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -334,6 +336,115 @@ TEST(VirtualTunerServiceTest,
   ::unlink(link_path.c_str());
   ::unlink(wav_path.c_str());
   ::rmdir(dir_template.c_str());
+
+  control_server->Shutdown();
+  guest_server->Shutdown();
+}
+
+TEST(VirtualTunerServiceTest,
+     WatchStationsStreamsInitialSnapshotAndControlEdits) {
+  TunerState state;
+  VirtualTunerServiceImpl guest_service(state);
+  VirtualTunerControlServiceImpl control_service(state);
+
+  ::grpc::ServerBuilder guest_builder;
+  guest_builder.RegisterService(&guest_service);
+  std::unique_ptr<::grpc::Server> guest_server(guest_builder.BuildAndStart());
+  ASSERT_NE(guest_server, nullptr);
+
+  ::grpc::ServerBuilder control_builder;
+  control_builder.RegisterService(&control_service);
+  std::unique_ptr<::grpc::Server> control_server(
+      control_builder.BuildAndStart());
+  ASSERT_NE(control_server, nullptr);
+
+  std::unique_ptr<VirtualTuner::Stub> guest_stub = VirtualTuner::NewStub(
+      guest_server->InProcessChannel(::grpc::ChannelArguments()));
+  std::unique_ptr<VirtualTunerControlService::Stub> control_stub =
+      VirtualTunerControlService::NewStub(
+          control_server->InProcessChannel(::grpc::ChannelArguments()));
+
+  ::grpc::ClientContext watch_ctx;
+  WatchStationsRequest watch_req;
+  watch_req.set_band(RadioBand::FM);
+  std::unique_ptr<::grpc::ClientReader<GetStationsResponse>> reader =
+      guest_stub->WatchStations(&watch_ctx, watch_req);
+
+  GetStationsResponse initial_resp;
+  ASSERT_TRUE(reader->Read(&initial_resp));
+  EXPECT_EQ(initial_resp.stations_size(), 12);
+
+  // Editing an existing FM station on VirtualTunerControlService pushes an
+  // updated snapshot to the guest stream immediately.
+  {
+    ::grpc::ClientContext upsert_ctx;
+    UpsertStationRequest upsert_req;
+    upsert_req.mutable_station()->set_band(RadioBand::FM);
+    upsert_req.mutable_station()->set_frequency_hz(94900000);
+    upsert_req.mutable_station()->set_program_name("Wild 94.9 Live");
+    upsert_req.mutable_station()->set_rds_ps("WildLive");
+    UpsertStationResponse upsert_resp;
+    ASSERT_TRUE(
+        control_stub->UpsertStation(&upsert_ctx, upsert_req, &upsert_resp)
+            .ok());
+  }
+
+  GetStationsResponse after_upsert;
+  ASSERT_TRUE(reader->Read(&after_upsert));
+  auto updated_it = std::find_if(
+      after_upsert.stations().begin(), after_upsert.stations().end(),
+      [](const StationProgram& s) { return s.frequency_hz() == 94900000u; });
+  ASSERT_NE(updated_it, after_upsert.stations().end());
+  EXPECT_EQ(updated_it->program_name(), "Wild 94.9 Live");
+  EXPECT_EQ(updated_it->rds_ps(), "WildLive");
+
+  // Removing a station pushes a snapshot without that station.
+  {
+    ::grpc::ClientContext remove_ctx;
+    RemoveStationRequest remove_req;
+    remove_req.set_band(RadioBand::FM);
+    remove_req.set_frequency_hz(94900000);
+    RemoveStationResponse remove_resp;
+    ASSERT_TRUE(
+        control_stub->RemoveStation(&remove_ctx, remove_req, &remove_resp)
+            .ok());
+    EXPECT_TRUE(remove_resp.removed());
+  }
+
+  GetStationsResponse after_remove;
+  ASSERT_TRUE(reader->Read(&after_remove));
+  EXPECT_EQ(after_remove.stations_size(), 11);
+  EXPECT_EQ(std::find_if(after_remove.stations().begin(),
+                         after_remove.stations().end(),
+                         [](const StationProgram& s) {
+                           return s.frequency_hz() == 94900000u;
+                         }),
+            after_remove.stations().end());
+
+  // Shutdown unblocks the open stream cleanly.
+  state.Shutdown();
+  GetStationsResponse eof_resp;
+  EXPECT_FALSE(reader->Read(&eof_resp));
+  EXPECT_TRUE(reader->Finish().ok());
+
+  // A second stream cancelled by the client before Shutdown also exits cleanly.
+  TunerState cancel_state;
+  VirtualTunerServiceImpl cancel_service(cancel_state);
+  ::grpc::ServerBuilder cancel_builder;
+  cancel_builder.RegisterService(&cancel_service);
+  std::unique_ptr<::grpc::Server> cancel_server(cancel_builder.BuildAndStart());
+  ASSERT_NE(cancel_server, nullptr);
+  std::unique_ptr<VirtualTuner::Stub> cancel_stub = VirtualTuner::NewStub(
+      cancel_server->InProcessChannel(::grpc::ChannelArguments()));
+
+  ::grpc::ClientContext cancel_ctx;
+  WatchStationsRequest cancel_req;
+  std::unique_ptr<::grpc::ClientReader<GetStationsResponse>> cancel_reader =
+      cancel_stub->WatchStations(&cancel_ctx, cancel_req);
+  GetStationsResponse cancel_initial;
+  ASSERT_TRUE(cancel_reader->Read(&cancel_initial));
+  cancel_ctx.TryCancel();
+  cancel_server->Shutdown();
 
   control_server->Shutdown();
   guest_server->Shutdown();

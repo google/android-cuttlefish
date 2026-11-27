@@ -48,6 +48,10 @@ class VirtualTunerServiceImpl final : public VirtualTuner::Service {
                              const GetStationsRequest* request,
                              GetStationsResponse* response) override;
 
+  ::grpc::Status WatchStations(
+      ::grpc::ServerContext* context, const WatchStationsRequest* request,
+      ::grpc::ServerWriter<GetStationsResponse>* writer) override;
+
   ::grpc::Status Seek(::grpc::ServerContext* context,
                       const SeekRequest* request,
                       SeekResponse* response) override;
@@ -61,6 +65,7 @@ class VirtualTunerServiceImpl final : public VirtualTuner::Service {
                                RemoveStationResponse* response) override;
 
  private:
+  TunerState& tuner_state_;
   VirtualTunerHandler handler_;
 };
 
