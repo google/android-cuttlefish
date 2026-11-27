@@ -17,6 +17,8 @@
 #include "cuttlefish/host/commands/virtual_tuner_daemon/tuner_state.h"
 
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -202,14 +204,35 @@ void TunerState::SetStationWavPath(RadioBand band, uint32_t frequency_hz,
 std::vector<StationProgram> TunerState::GetStations(
     std::optional<RadioBand> band) const {
   std::lock_guard<std::mutex> lock(mutex_);
-  std::vector<StationProgram> result;
-  for (const auto& [key, station] : stations_) {
-    if (band.has_value() && station.band() != *band) {
-      continue;
-    }
-    result.push_back(station);
+  return GetStationsLocked(band);
+}
+
+std::optional<std::vector<StationProgram>> TunerState::WaitForStations(
+    std::optional<RadioBand> band, std::chrono::milliseconds timeout,
+    uint64_t& seen_version) const {
+  std::unique_lock<std::mutex> lock(mutex_);
+  const bool ready =
+      stations_cv_.wait_for(lock, timeout, [this, seen_version]() {
+        return shutting_down_ || stations_version_ != seen_version;
+      });
+  if (!ready || shutting_down_) {
+    return std::nullopt;
   }
-  return result;
+  seen_version = stations_version_;
+  return GetStationsLocked(band);
+}
+
+void TunerState::Shutdown() {
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    shutting_down_ = true;
+  }
+  stations_cv_.notify_all();
+}
+
+bool TunerState::IsShuttingDown() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return shutting_down_;
 }
 
 std::optional<StationProgram> TunerState::FindStation(
@@ -292,6 +315,8 @@ std::optional<StationProgram> TunerState::UpsertStation(
     current_station_ = station;
     state_.station_present = true;
   }
+  ++stations_version_;
+  stations_cv_.notify_all();
   return station;
 }
 
@@ -330,7 +355,23 @@ bool TunerState::RemoveStation(RadioBand band, uint32_t frequency_hz,
                                          state_.hd_subchannel);
     state_.station_present = current_station_.has_value();
   }
+  if (removed) {
+    ++stations_version_;
+    stations_cv_.notify_all();
+  }
   return removed;
+}
+
+std::vector<StationProgram> TunerState::GetStationsLocked(
+    std::optional<RadioBand> band) const {
+  std::vector<StationProgram> result;
+  for (const auto& [key, station] : stations_) {
+    if (band.has_value() && station.band() != *band) {
+      continue;
+    }
+    result.push_back(station);
+  }
+  return result;
 }
 
 std::optional<StationProgram> TunerState::FindStationLocked(

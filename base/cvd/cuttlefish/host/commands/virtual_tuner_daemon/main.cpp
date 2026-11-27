@@ -142,6 +142,7 @@ Result<void> VirtualTunerDaemonMain(int argc, char** argv) {
 
   VLOG(0) << "Virtual Tuner Daemon is fully initialized and running.";
   guest_server->Wait();
+  tuner_state.Shutdown();
   if (control_server != nullptr) {
     control_server->Shutdown();
     ::unlink(flag_values.grpc_uds_path.c_str());

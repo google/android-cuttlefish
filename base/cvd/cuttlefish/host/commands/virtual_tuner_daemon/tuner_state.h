@@ -16,7 +16,9 @@
 
 #pragma once
 
+#include <chrono>
 #include <compare>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -53,6 +55,15 @@ class TunerState {
                          uint32_t hd_subchannel, std::string wav_path);
 
   std::vector<StationProgram> GetStations(std::optional<RadioBand> band) const;
+  // Blocks up to `timeout` until the station table changes from `seen_version`
+  // (always satisfied on initial call when `seen_version == 0`) or `Shutdown()`
+  // is called. Updates `seen_version` and returns matching stations on change,
+  // or returns `std::nullopt` on timeout or after `Shutdown()`.
+  std::optional<std::vector<StationProgram>> WaitForStations(
+      std::optional<RadioBand> band, std::chrono::milliseconds timeout,
+      uint64_t& seen_version) const;
+  void Shutdown();
+  bool IsShuttingDown() const;
   std::optional<StationProgram> FindStation(RadioBand band,
                                             uint32_t frequency_hz,
                                             uint32_t hd_subchannel) const;
@@ -84,12 +95,17 @@ class TunerState {
     auto operator<=>(const StationKey&) const = default;
   };
 
+  std::vector<StationProgram> GetStationsLocked(
+      std::optional<RadioBand> band) const;
   std::optional<StationProgram> FindStationLocked(RadioBand band,
                                                   uint32_t frequency_hz,
                                                   uint32_t hd_subchannel) const;
   void RecomputeSubchannelBitmaskLocked(RadioBand band, uint32_t frequency_hz);
 
   mutable std::mutex mutex_;
+  mutable std::condition_variable stations_cv_;
+  uint64_t stations_version_ = 1;
+  bool shutting_down_ = false;
   TunerStateSnapshot state_;
   std::optional<StationProgram> current_station_;
   std::map<StationKey, StationProgram> stations_;
