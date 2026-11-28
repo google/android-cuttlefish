@@ -25,7 +25,7 @@ namespace cuttlefish {
 
 fruit::Component<fruit::Required<const CuttlefishConfig, LogTeeCreator,
                                  const CuttlefishConfig::InstanceSpecific>>
-Ti50EmulatorComponent();
+Ti50EmulatorComponent(const CuttlefishConfig::InstanceSpecific* instance);
 
 Result<void> ResetTi50Emulator(
     const CuttlefishConfig::InstanceSpecific& instance);

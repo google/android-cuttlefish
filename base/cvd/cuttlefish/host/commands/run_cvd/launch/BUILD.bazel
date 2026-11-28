@@ -501,9 +501,9 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "ti50_emulator",
-    srcs = ["ti50_emulator.cpp"],
-    hdrs = ["ti50_emulator.h"],
+    name = "ti50_current",
+    srcs = ["ti50_current.cc"],
+    hdrs = ["ti50_current.h"],
     deps = [
         "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
@@ -517,6 +517,48 @@ cf_cc_library(
         "@abseil-cpp//absl/log",
         "@fruit",
         "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "ti50_emulator",
+    srcs = ["ti50_module.cc"],
+    hdrs = ["ti50_emulator.h"],
+    deps = [
+        "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
+        "//cuttlefish/host/commands/run_cvd/launch:ti50_current",
+        "//cuttlefish/host/commands/run_cvd/launch:ti50_emulator_legacy",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:ti50_emulator",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/io:native_filesystem",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:managed_stdio",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@fruit",
+    ],
+)
+
+cf_cc_library(
+    name = "ti50_emulator_legacy",
+    srcs = ["ti50_emulator_legacy.cc"],
+    hdrs = ["ti50_emulator_legacy.h"],
+    deps = [
+        "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/common/libs/utils:wait_for_unix_socket",
+        "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/io:read_exact",
+        "//cuttlefish/io:write_exact",
+        "//cuttlefish/process:command",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings:string_view",
+        "@fruit",
     ],
 )
 

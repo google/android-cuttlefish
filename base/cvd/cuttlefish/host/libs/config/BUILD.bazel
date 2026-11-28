@@ -470,6 +470,17 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "ti50_emulator",
+    srcs = ["ti50_emulator.cc"],
+    hdrs = ["ti50_emulator.h"],
+    deps = [
+        "//cuttlefish/io:filesystem",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "touchpad",
     srcs = ["touchpad.cpp"],
     hdrs = ["touchpad.h"],
@@ -521,6 +532,16 @@ cf_cc_test(
         ":cuttlefish_config",
         ":media",
         "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+    ],
+)
+
+cf_cc_test(
+    name = "ti50_emulator_test",
+    srcs = ["ti50_emulator_test.cc"],
+    deps = [
+        "//cuttlefish/host/libs/config:ti50_emulator",
+        "//cuttlefish/io:in_memory_fs",
         "//cuttlefish/result:result_matchers",
     ],
 )

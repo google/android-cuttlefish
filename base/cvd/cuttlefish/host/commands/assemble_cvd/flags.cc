@@ -108,10 +108,12 @@
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/vhal_proxy_server/vhal_proxy_server_eth_addr.h"
 #include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/posix/can_access.h"
 #include "cuttlefish/result/result.h"
 
@@ -436,7 +438,10 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   tmp_config_obj.set_ap_vm_manager(ToString(vm_manager_flag.Mode()) +
                                    "_openwrt");
 
-  if (guest_configs[0].ti50_emulator.empty()) {
+  NativeFilesystem fs;
+  if (guest_configs[0].ti50_emulator.empty() ||
+      IsLegacyTi50Emulator(
+          DefaultHostArtifactsPath(guest_configs[0].ti50_emulator), fs)) {
     static constexpr char kDefaultSecure[] =
         "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure";
     SetCommandLineOptionWithMode("secure_hals", kDefaultSecure,
