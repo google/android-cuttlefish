@@ -168,7 +168,7 @@ fruit::Component<> runCvdComponent(
       .install(launchStreamerComponent)
       .install(AutoCmd<VhalProxyServer>::Component)
       .install(AutoCmd<VirtualTunerServer>::Component)
-      .install(Ti50EmulatorComponent)
+      .install(Ti50EmulatorComponent, instance)
       .install(VhostUserMediaDevicesComponent)
 #endif
       .install(CvdallocComponent)
