@@ -18,7 +18,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
+#include <fstream>
+#include <ios>
 #include <string>
 #include <utility>
 
@@ -102,6 +105,51 @@ TEST_F(ZipFileTest, AddFileAtFollowsSymlinkToRegularFile) {
   EXPECT_THAT(readable.EntryName(0), IsOkAndValue(Eq("logs/assemble_cvd.log")));
   SeekableZipSource entry = CF_ASSERT(readable.GetFile(0));
   EXPECT_THAT(ReadToString(entry), IsOkAndValue(Eq("log contents")));
+}
+
+TEST_F(ZipFileTest, AddFileAtPinsInodeAcrossReplacement) {
+  const std::string file = dir_ + "/assemble_cvd.log";
+  ASSERT_THAT(WriteNewFile(file, "original log contents"), IsOk());
+  const std::string zip_path = dir_ + "/out.zip";
+
+  WritableZip zip = CF_ASSERT(ZipOpenReadWrite(zip_path));
+  ASSERT_THAT(AddFileAt(zip, file, "logs/assemble_cvd.log"), IsOk());
+
+  // Replace the path with a FIFO before Finalize; the pinned fd must still
+  // read the original regular file without blocking or failing.
+  ASSERT_EQ(unlink(file.c_str()), 0);
+  ASSERT_EQ(mkfifo(file.c_str(), 0600), 0);
+
+  ASSERT_THAT(WritableZip::Finalize(std::move(zip)), IsOk());
+
+  ReadableZip readable = CF_ASSERT(ZipOpenRead(zip_path));
+  EXPECT_THAT(readable.NumEntries(), IsOkAndValue(Eq(uint64_t{1})));
+  SeekableZipSource entry = CF_ASSERT(readable.GetFile(0));
+  EXPECT_THAT(ReadToString(entry), IsOkAndValue(Eq("original log contents")));
+}
+
+TEST_F(ZipFileTest, AddFileAtHandlesLiveGrowingAndTruncatedFiles) {
+  const std::string growing = dir_ + "/growing.log";
+  ASSERT_THAT(WriteNewFile(growing, ""), IsOk());
+  const std::string shrinking = dir_ + "/shrinking.log";
+  ASSERT_THAT(WriteNewFile(shrinking, "initial longer content"), IsOk());
+  const std::string zip_path = dir_ + "/out.zip";
+
+  WritableZip zip = CF_ASSERT(ZipOpenReadWrite(zip_path));
+  ASSERT_THAT(AddFileAt(zip, growing, "growing.log"), IsOk());
+  ASSERT_THAT(AddFileAt(zip, shrinking, "shrinking.log"), IsOk());
+
+  std::ofstream(growing, std::ios::app) << "appended lines";
+  ASSERT_EQ(truncate(shrinking.c_str(), 7), 0);
+
+  ASSERT_THAT(WritableZip::Finalize(std::move(zip)), IsOk());
+
+  ReadableZip readable = CF_ASSERT(ZipOpenRead(zip_path));
+  EXPECT_THAT(readable.NumEntries(), IsOkAndValue(Eq(uint64_t{2})));
+  SeekableZipSource growing_entry = CF_ASSERT(readable.GetFile(0));
+  EXPECT_THAT(ReadToString(growing_entry), IsOkAndValue(Eq("appended lines")));
+  SeekableZipSource shrinking_entry = CF_ASSERT(readable.GetFile(1));
+  EXPECT_THAT(ReadToString(shrinking_entry), IsOkAndValue(Eq("initial")));
 }
 
 }  // namespace
