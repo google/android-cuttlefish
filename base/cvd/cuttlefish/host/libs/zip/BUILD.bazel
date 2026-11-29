@@ -80,6 +80,7 @@ cf_cc_library(
         "//cuttlefish/io:native_filesystem",
         "//cuttlefish/io:reader_seeker",
         "//cuttlefish/io:writer_seeker",
+        "//cuttlefish/posix:stat",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings:string_view",
@@ -90,9 +91,13 @@ cf_cc_test(
     name = "zip_file_test",
     srcs = ["zip_file_test.cc"],
     deps = [
+        "//cuttlefish/files:write_new_file",
         "//cuttlefish/host/libs/zip:zip_file",
+        "//cuttlefish/host/libs/zip:zip_string",
         "//cuttlefish/host/libs/zip/libzip_cc:archive",
-        "//cuttlefish/result",
+        "//cuttlefish/host/libs/zip/libzip_cc:seekable_source",
+        "//cuttlefish/posix:symlink",
+        "//cuttlefish/result:assert",
         "//cuttlefish/result:result_matchers",
     ],
 )
