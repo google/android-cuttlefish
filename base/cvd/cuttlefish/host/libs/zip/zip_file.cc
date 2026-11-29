@@ -31,6 +31,7 @@
 #include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/io/reader_seeker.h"
 #include "cuttlefish/io/writer_seeker.h"
+#include "cuttlefish/posix/stat.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/result/result.h"
 
@@ -57,9 +58,7 @@ Result<void> AddFileAt(WritableZip& zip, const std::string& fs_path,
   // directory fails with EISDIR and a FIFO can block indefinitely. libzip then
   // rolls back and discards the *entire* archive, so reject anything that is
   // not a regular file here, where the error can only lose this one entry.
-  struct stat file_stat;
-  CF_EXPECTF(stat(fs_path.c_str(), &file_stat) == 0,
-             "No file in the filesystem at '{}'", fs_path);
+  const struct stat file_stat = CF_EXPECT(Stat(fs_path));
   CF_EXPECTF(S_ISREG(file_stat.st_mode), "'{}' is not a regular file", fs_path);
   ReadableZipSource source = CF_EXPECT(WritableZipSource::FromFile(fs_path));
   CF_EXPECT(zip.AddFile(zip_path, std::move(source)));
