@@ -74,7 +74,10 @@ impl<T: Send + 'static> PausableChannel<T> {
     /// Removes all elements sent through the channel but not yet received by a peer.
     pub fn drain(&self) -> VecDeque<T> {
         let receiving = self.single_consumer_enforcer.swap(true, Ordering::SeqCst);
-        assert!(!receiving, "Drained channel while receiving in another thread");
+        assert!(
+            !receiving,
+            "Drained channel while receiving in another thread"
+        );
         let ret = std::mem::take(&mut self.inner.lock().unwrap().queue);
         self.single_consumer_enforcer.store(false, Ordering::SeqCst);
         ret
@@ -108,8 +111,6 @@ impl<T: Send + 'static> PausableChannel<T> {
         };
 
         loop {
-            // TODO(jemoreira): Use a true sleep-until api. This one can sleep too much if the
-            // thread is preempted between calculating sleep_duration and calling wait_timeout.
             let sleep_duration = period_end.saturating_duration_since(Instant::now());
             if sleep_duration > Duration::ZERO {
                 guard = self.condvar.wait_timeout(guard, sleep_duration).unwrap().0;
