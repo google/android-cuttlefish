@@ -16,13 +16,6 @@
 
 #include "cuttlefish/host/libs/vm_manager/gem5_manager.h"
 
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
 #include <fstream>
 #include <string>
 #include <unordered_map>
@@ -30,13 +23,15 @@
 #include <vector>
 
 #include "absl/log/log.h"
-#include "vulkan/vulkan.h"
+#include "vulkan/vulkan.h"  // IWYU pragma: keep
 
 #include "cuttlefish/common/libs/utils/environment.h"
+#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -248,6 +243,7 @@ Gem5Manager::ConfigureGraphics(
   if (instance.gpu_mode() == GpuMode::GuestLavapipe) {
     VLOG(0) << "We are in Lavapipe mode";
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_1)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", "ranchu"},
@@ -260,6 +256,7 @@ Gem5Manager::ConfigureGraphics(
   } else if (instance.gpu_mode() == GpuMode::GuestSwiftshader) {
     VLOG(0) << "We are in SwiftShader mode";
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_1)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", "ranchu"},

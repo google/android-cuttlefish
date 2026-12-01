@@ -113,6 +113,26 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "gem5_manager",
+    srcs = ["gem5_manager.cpp"],
+    hdrs = ["gem5_manager.h"],
+    deps = [
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/utils:environment",
+        "//cuttlefish/common/libs/utils:host_info",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:gpu_mode",
+        "//cuttlefish/host/libs/config/adb",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
+        "//cuttlefish/process:command",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_library(
     name = "host_configuration",
     srcs = ["host_configuration.cpp"],
     hdrs = ["host_configuration.h"],
@@ -202,11 +222,9 @@ cf_cc_library(
     name = "vm_manager",
     srcs = [
         "create_vm_manager.cc",
-        "gem5_manager.cpp",
     ],
     hdrs = [
         "create_vm_manager.h",
-        "gem5_manager.h",
     ],
     depend_on_what_you_use_enabled = False,
     include_cleaner_enabled = False,
@@ -243,6 +261,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
         "//cuttlefish/host/libs/vm_manager:crosvm_manager",
+        "//cuttlefish/host/libs/vm_manager:gem5_manager",
         "//cuttlefish/host/libs/vm_manager:qemu_manager",
         "//cuttlefish/host/libs/vm_manager:vhost_user",
         "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
