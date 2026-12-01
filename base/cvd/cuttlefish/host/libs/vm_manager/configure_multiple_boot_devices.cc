@@ -17,6 +17,8 @@
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 
 #include <iomanip>
+#include <ios>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 

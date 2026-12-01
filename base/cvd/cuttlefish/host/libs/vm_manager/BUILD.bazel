@@ -7,6 +7,16 @@ package(
 cf_build_test(name = "vm_manager_build_test")
 
 cf_cc_library(
+    name = "configure_multiple_boot_devices",
+    srcs = ["configure_multiple_boot_devices.cc"],
+    hdrs = ["configure_multiple_boot_devices.h"],
+    deps = [
+        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
+        "//cuttlefish/result",
+    ],
+)
+
+cf_cc_library(
     name = "crosvm_builder",
     srcs = ["crosvm_builder.cpp"],
     hdrs = ["crosvm_builder.h"],
@@ -80,7 +90,6 @@ cf_cc_library(
 cf_cc_library(
     name = "vm_manager",
     srcs = [
-        "configure_multiple_boot_devices.cc",
         "create_vm_manager.cc",
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
@@ -89,7 +98,6 @@ cf_cc_library(
         "vhost_user_net.cpp",
     ],
     hdrs = [
-        "configure_multiple_boot_devices.h",
         "create_vm_manager.h",
         "crosvm_manager.h",
         "gem5_manager.h",
@@ -127,6 +135,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/feature:inject",
+        "//cuttlefish/host/libs/vm_manager:configure_multiple_boot_devices",
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
         "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
