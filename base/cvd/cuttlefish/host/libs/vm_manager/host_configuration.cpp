@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/libs/vm_manager/host_configuration.h"
 
+#include <stdlib.h>
+#include <string.h>
 #include <sys/utsname.h>
 
 #include <optional>
@@ -26,6 +28,7 @@
 #include "cuttlefish/common/libs/utils/container.h"
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
 #include "cuttlefish/common/libs/utils/users.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace vm_manager {
