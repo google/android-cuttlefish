@@ -17,6 +17,28 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "create_vm_manager",
+    srcs = ["create_vm_manager.cc"],
+    hdrs = ["create_vm_manager.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:host_info",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:vmm_mode",
+        "//cuttlefish/host/libs/config/adb",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/feature:inject",
+        "//cuttlefish/host/libs/vm_manager:crosvm_manager",
+        "//cuttlefish/host/libs/vm_manager:gem5_manager",
+        "//cuttlefish/host/libs/vm_manager:qemu_manager",
+        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/log:check",
+        "@fruit",
+    ],
+)
+
+cf_cc_library(
     name = "crosvm_builder",
     srcs = ["crosvm_builder.cpp"],
     hdrs = ["crosvm_builder.h"],
@@ -215,28 +237,6 @@ cf_cc_library(
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:str_format",
         "@fmt",
-    ],
-)
-
-cf_cc_library(
-    name = "vm_manager",
-    srcs = ["create_vm_manager.cc"],
-    hdrs = ["create_vm_manager.h"],
-    deps = [
-        "//cuttlefish/common/libs/utils:host_info",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/host/libs/config:vmm_mode",
-        "//cuttlefish/host/libs/config/adb",
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/host/libs/feature:inject",
-        "//cuttlefish/host/libs/vm_manager:crosvm_manager",
-        "//cuttlefish/host/libs/vm_manager:gem5_manager",
-        "//cuttlefish/host/libs/vm_manager:qemu_manager",
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
-        "//cuttlefish/result",
-        "@abseil-cpp//absl/log",
-        "@abseil-cpp//absl/log:check",
-        "@fruit",
     ],
 )
 

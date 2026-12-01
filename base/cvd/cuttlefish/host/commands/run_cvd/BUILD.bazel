@@ -144,7 +144,7 @@ cf_cc_binary(
         "//cuttlefish/host/libs/feature:inject",
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/host/libs/version",
-        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/host/libs/vm_manager:create_vm_manager",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@fruit",
