@@ -7,6 +7,27 @@ package(
 cf_build_test(name = "vm_manager_build_test")
 
 cf_cc_library(
+    name = "crosvm_builder",
+    srcs = ["crosvm_builder.cpp"],
+    hdrs = ["crosvm_builder.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:host_info",
+        "//cuttlefish/common/libs/utils:json",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:known_paths",
+        "//cuttlefish/host/libs/config:mte",
+        "//cuttlefish/host/libs/vm_manager:crosvm_cpu",
+        "//cuttlefish/host/libs/vm_manager:pci",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:subprocess",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings",
+        "@fmt",
+        "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
     name = "crosvm_cpu",
     srcs = ["crosvm_cpu.cpp"],
     hdrs = ["crosvm_cpu.h"],
@@ -34,7 +55,6 @@ cf_cc_library(
     name = "vm_manager",
     srcs = [
         "create_vm_manager.cc",
-        "crosvm_builder.cpp",
         "crosvm_display_controller.cpp",
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
@@ -45,7 +65,6 @@ cf_cc_library(
     ],
     hdrs = [
         "create_vm_manager.h",
-        "crosvm_builder.h",
         "crosvm_display_controller.h",
         "crosvm_manager.h",
         "gem5_manager.h",
@@ -85,8 +104,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/feature:inject",
-        "//cuttlefish/host/libs/vm_manager:crosvm_cpu",
-        "//cuttlefish/host/libs/vm_manager:pci",
+        "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/posix:remove",
         "//cuttlefish/posix:remove_file_if_exists",
         "//cuttlefish/posix:strerror",

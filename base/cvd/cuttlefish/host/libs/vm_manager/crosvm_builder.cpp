@@ -15,20 +15,26 @@
 
 #include "cuttlefish/host/libs/vm_manager/crosvm_builder.h"
 
+#include <stddef.h>
+
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "absl/strings/str_join.h"
 #include "absl/strings/string_view.h"
+#include "fmt/format.h"
 
+#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/json.h"
-#include "cuttlefish/common/libs/utils/network.h"
-#include "cuttlefish/host/libs/command_util/snapshot_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_cpu.h"
+#include "cuttlefish/host/libs/vm_manager/pci.h"
 #include "cuttlefish/process/command.h"
+#include "cuttlefish/process/subprocess.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
