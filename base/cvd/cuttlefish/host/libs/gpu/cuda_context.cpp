@@ -18,13 +18,15 @@
 
 #include <utility>
 
+#include "absl/base/attributes.h"
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/libs/gpu/cuda_loader.h"
 
 namespace cuttlefish {
 
-std::shared_ptr<CudaContext> CudaContext::Get(int device_id) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::shared_ptr<CudaContext> CudaContext::Get(
+    int device_id) {
   static std::mutex mutex;
   static std::map<int, std::weak_ptr<CudaContext>> instances;
 
@@ -98,7 +100,7 @@ CudaContext::CudaContext(CUcontext ctx, int device_id,
                          const CudaFunctions* cuda)
     : ctx_(ctx), device_id_(device_id), cuda_(cuda) {}
 
-CudaContext::~CudaContext() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI CudaContext::~CudaContext() {
   if (ctx_ && cuda_) {
     CUdevice device;
     CUresult res = cuda_->cuDeviceGet(&device, device_id_);
@@ -111,8 +113,8 @@ CudaContext::~CudaContext() {
 ScopedCudaContext::ScopedCudaContext(const CudaContext& context)
     : ScopedCudaContext(context.get(), context.cuda(), &context.mutex()) {}
 
-ScopedCudaContext::ScopedCudaContext(CUcontext ctx, const CudaFunctions* cuda,
-                                     std::recursive_mutex* mutex)
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI ScopedCudaContext::ScopedCudaContext(
+    CUcontext ctx, const CudaFunctions* cuda, std::recursive_mutex* mutex)
     : cuda_(cuda), push_succeeded_(false) {
   if (ctx == nullptr || cuda == nullptr) {
     LOG(ERROR) << "ScopedCudaContext: null context or CUDA functions";
@@ -142,7 +144,7 @@ ScopedCudaContext::ScopedCudaContext(ScopedCudaContext&& other)
   other.push_succeeded_ = false;
 }
 
-ScopedCudaContext::~ScopedCudaContext() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI ScopedCudaContext::~ScopedCudaContext() {
   if (push_succeeded_ && cuda_) {
     CUcontext popped_ctx;
     CUresult res = cuda_->cuCtxPopCurrent(&popped_ctx);

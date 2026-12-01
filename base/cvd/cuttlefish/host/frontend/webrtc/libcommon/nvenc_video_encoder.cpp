@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "absl/base/attributes.h"
 #include "absl/log/log.h"
 #include "api/video/render_resolution.h"
 #include "api/video/video_bitrate_allocation.h"
@@ -34,7 +35,8 @@
 
 namespace cuttlefish {
 
-void NvencEncoderDeleter::operator()(void* encoder) const {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void NvencEncoderDeleter::operator()(
+    void* encoder) const {
   if (encoder && funcs) {
     funcs->nvEncDestroyEncoder(encoder);
   }
@@ -44,7 +46,8 @@ namespace {
 
 constexpr int kGpuDeviceId = 0;
 
-std::string GetCudaErrorStr(const CudaFunctions* cuda, CUresult err) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::string GetCudaErrorStr(
+    const CudaFunctions* cuda, CUresult err) {
   const char* str = nullptr;
   cuda->cuGetErrorString(err, &str);
   return str ? str : "unknown";
@@ -66,7 +69,7 @@ int32_t NvencVideoEncoder::Release() {
   return WEBRTC_VIDEO_CODEC_OK;
 }
 
-void NvencVideoEncoder::DestroyEncoder() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void NvencVideoEncoder::DestroyEncoder() {
   if (shared_context_ && cuda_) {
     ScopedCudaContext scope(*shared_context_);
     if (!scope.ok()) {
@@ -172,7 +175,7 @@ int NvencVideoEncoder::InitEncode(
   return WEBRTC_VIDEO_CODEC_OK;
 }
 
-Result<void> NvencVideoEncoder::InitCuda() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitCuda() {
   cuda_ = CF_EXPECT(TryLoadCuda(), "CUDA not available");
 
   shared_context_ = CudaContext::Get(kGpuDeviceId);
@@ -196,7 +199,7 @@ Result<void> NvencVideoEncoder::InitCuda() {
   return {};
 }
 
-Result<void> NvencVideoEncoder::InitNvenc() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitNvenc() {
   nvenc_funcs_ = CF_EXPECT(TryLoadNvenc(), "NVENC not available");
 
   ScopedCudaContext scope(*shared_context_);
@@ -275,7 +278,8 @@ Result<void> NvencVideoEncoder::InitNvenc() {
   return {};
 }
 
-Result<void> NvencVideoEncoder::RegisterInputResource(uint32_t pixel_format) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void>
+NvencVideoEncoder::RegisterInputResource(uint32_t pixel_format) {
   NV_ENC_BUFFER_FORMAT nvenc_fmt;
 
   if (pixel_format == DRM_FORMAT_ARGB8888 ||
@@ -343,7 +347,8 @@ void NvencVideoEncoder::SetRates(const RateControlParameters& parameters) {
   }
 }
 
-void NvencVideoEncoder::Reconfigure(const RateControlParameters& parameters) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void NvencVideoEncoder::Reconfigure(
+    const RateControlParameters& parameters) {
   if (!encoder_ || !shared_context_) {
     LOG(WARNING) << "Reconfigure called but encoder not initialized";
     return;
@@ -397,7 +402,7 @@ int32_t NvencVideoEncoder::Encode(
   return WEBRTC_VIDEO_CODEC_OK;
 }
 
-Result<void> NvencVideoEncoder::EncodeInner(
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::EncodeInner(
     const webrtc::VideoFrame& frame,
     const std::vector<webrtc::VideoFrameType>* frame_types) {
   if (frame_types && !frame_types->empty() &&

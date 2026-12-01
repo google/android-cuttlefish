@@ -26,6 +26,8 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/attributes.h"
+
 #include "cuttlefish/host/graphics_detector/egl.h"
 #include "cuttlefish/host/graphics_detector/expected.h"
 #include "cuttlefish/host/graphics_detector/gles_funcs.h"
@@ -75,7 +77,8 @@ static void GL_APIENTRY GlDebugCallback(GLenum, GLenum, GLuint, GLenum, GLsizei,
   return std::move(gles);
 }
 
-/*static*/ gfxstream::expected<Gles, std::string> Gles::LoadFromEgl(Egl* egl) {
+/*static*/ ABSL_ATTRIBUTE_NO_SANITIZE_CFI gfxstream::expected<Gles, std::string>
+Gles::LoadFromEgl(Egl* egl) {
   Gles gles;
 
 #define LOAD_GLES_FUNCTION_POINTER_FROM_EGL(return_type, function_name, \
@@ -90,7 +93,7 @@ static void GL_APIENTRY GlDebugCallback(GLenum, GLenum, GLuint, GLenum, GLsizei,
   return std::move(gles);
 }
 
-void Gles::Init() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void Gles::Init() {
   const GLubyte* glesVendor = glGetString(GL_VENDOR);
   if (glesVendor == nullptr) {
     return;
@@ -115,8 +118,8 @@ void Gles::Init() {
   glDebugMessageCallback(&GlDebugCallback, nullptr);
 }
 
-std::optional<GLuint> Gles::CreateShader(GLenum shader_type,
-                                         const std::string& shader_source) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::optional<GLuint> Gles::CreateShader(
+    GLenum shader_type, const std::string& shader_source) {
   GLuint shader = glCreateShader(shader_type);
 
   const char* const shader_source_cstr = shader_source.c_str();
@@ -140,7 +143,7 @@ std::optional<GLuint> Gles::CreateShader(GLenum shader_type,
   return shader;
 }
 
-std::optional<GLuint> Gles::CreateProgram(
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::optional<GLuint> Gles::CreateProgram(
     const std::string& vert_shader_source,
     const std::string& frag_shader_source) {
   auto vert_shader_opt = CreateShader(GL_VERTEX_SHADER, vert_shader_source);

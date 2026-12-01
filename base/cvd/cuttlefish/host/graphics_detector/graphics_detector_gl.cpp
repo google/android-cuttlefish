@@ -28,6 +28,8 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/attributes.h"
+
 #include "cuttlefish/host/graphics_detector/egl.h"
 #include "cuttlefish/host/graphics_detector/expected.h"
 #include "cuttlefish/host/graphics_detector/gles.h"
@@ -56,6 +58,13 @@ enum class GlesLoadMethod {
   VIA_GLESV2,
 };
 
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void DestroyEglContext(Egl& egl,
+                                                      EGLDisplay display,
+                                                      EGLContext context) {
+  egl.eglDestroyContext(display, context);
+}
+
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI
 gfxstream::expected<GlesContextAvailability, std::string>
 GetGlesContextAvailability(Egl& egl, EGLDisplay eglDisplay, EGLConfig eglConfig,
                            EGLint contextVersion, GlesLoadMethod loadMethod) {
@@ -73,7 +82,7 @@ GetGlesContextAvailability(Egl& egl, EGLDisplay eglDisplay, EGLConfig eglConfig,
   if (context == EGL_NO_CONTEXT) {
     return gfxstream::unexpected("Failed to create context.");
   }
-  Closer contextCloser([&]() { egl.eglDestroyContext(eglDisplay, context); });
+  Closer contextCloser([&]() { DestroyEglContext(egl, eglDisplay, context); });
 
   if (egl.eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, context) !=
       EGL_TRUE) {
@@ -117,7 +126,8 @@ GetGlesContextAvailability(Egl& egl, EGLDisplay eglDisplay, EGLConfig eglConfig,
 
 }  // namespace
 
-gfxstream::expected<Ok, std::string> PopulateEglAndGlesAvailability(
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI gfxstream::expected<Ok, std::string>
+PopulateEglAndGlesAvailability(
     ::gfxstream::proto::GraphicsAvailability* availability) {
   auto egl = GFXSTREAM_EXPECT(Egl::Load());
 
