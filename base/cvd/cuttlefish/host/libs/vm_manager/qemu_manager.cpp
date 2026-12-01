@@ -16,12 +16,9 @@
 
 #include "cuttlefish/host/libs/vm_manager/qemu_manager.h"
 
+#include <stdint.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
 #include <sys/types.h>
-#include <sys/un.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include <cstdlib>
@@ -34,8 +31,9 @@
 #include "absl/log/log.h"
 #include "absl/strings/str_split.h"
 #include "fmt/format.h"
-#include "vulkan/vulkan.h"
+#include "vulkan/vulkan.h"  // IWYU pragma: keep
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
@@ -45,6 +43,7 @@
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
+#include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
@@ -52,9 +51,11 @@
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/vhost_user.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/remove_file_if_exists.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
+#include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/result/result.h"
 
 // This is the QEMU default, but set it explicitly just in case it
@@ -146,6 +147,7 @@ QemuManager::ConfigureGraphics(
   const GpuMode gpu_mode = instance.gpu_mode();
   if (gpu_mode == GpuMode::GuestLavapipe) {
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_4)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", instance.hwcomposer()},
@@ -157,6 +159,7 @@ QemuManager::ConfigureGraphics(
     };
   } else if (gpu_mode == GpuMode::GuestSwiftshader) {
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_2)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", instance.hwcomposer()},
