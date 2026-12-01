@@ -18,21 +18,25 @@
 
 #include <poll.h>
 #include <signal.h>
-#include <sys/stat.h>
-#include <sys/types.h>
+#include <stddef.h>
+#include <sys/wait.h>  // IWYU pragma: keep
+#include <unistd.h>
 
 #include <cassert>
-#include <map>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
 #include "android-base/file.h"
-#include "json/json.h"
-#include "vulkan/vulkan.h"
+#include "fmt/format.h"
+#include "json/value.h"
+#include "json/writer.h"
+#include "vulkan/vulkan.h"  // IWYU pragma: keep
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
@@ -41,7 +45,6 @@
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
 #include "cuttlefish/common/libs/utils/json.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
-#include "cuttlefish/common/libs/utils/network.h"
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
@@ -49,20 +52,23 @@
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
+#include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
-#include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_builder.h"
-#include "cuttlefish/host/libs/vm_manager/qemu_manager.h"
+#include "cuttlefish/host/libs/vm_manager/pci.h"
 #include "cuttlefish/host/libs/vm_manager/vhost_user.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/execute.h"
+#include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/process/subprocess_options.h"
 #include "cuttlefish/result/result.h"
 
@@ -88,6 +94,7 @@ CrosvmManager::ConfigureGraphics(
 
   if (instance.gpu_mode() == GpuMode::GuestLavapipe) {
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_4)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", instance.hwcomposer()},
@@ -99,6 +106,7 @@ CrosvmManager::ConfigureGraphics(
     };
   } else if (instance.gpu_mode() == GpuMode::GuestSwiftshader) {
     bootconfig_args = {
+        // NOLINTNEXTLINE(misc-include-cleaner): "vulkan/vulkan.h"
         {"androidboot.cpuvulkan.version", std::to_string(VK_API_VERSION_1_3)},
         {"androidboot.hardware.gralloc", "minigbm"},
         {"androidboot.hardware.hwcomposer", instance.hwcomposer()},
@@ -1124,6 +1132,7 @@ Result<bool> CrosvmManager::WaitForRestoreComplete(SharedFD stop_fd) const {
   // startup sequence, but the process may not even have been exec'd by CF at
   // this point.
   while (!FileExists(instance.CrosvmSocketPath())) {
+    // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
     std::vector<PollSharedFd> poll = {{.fd = stop_fd, .events = POLLIN}};
     const int result = SharedFD::Poll(poll, 50 /* ms */);
     // Check for errors.
@@ -1144,10 +1153,10 @@ Result<bool> CrosvmManager::WaitForRestoreComplete(SharedFD stop_fd) const {
           instance.CrosvmSocketPath(),
           "--full",
       },
-      SubprocessOptions(), WEXITED));
+      SubprocessOptions(), WEXITED));  // NOLINT(misc-include-cleaner): wait.h
   CF_EXPECT_EQ(infop.si_code, CLD_EXITED);
-  CF_EXPECTF(infop.si_status == 0, "crosvm resume returns non zero code {}",
-             infop.si_status);
+  // NOLINTNEXTLINE(misc-include-cleaner): <signal.h>
+  CF_EXPECT_EQ(infop.si_status, 0, "crosvm resume returns non zero code");
   return true;
 }
 
