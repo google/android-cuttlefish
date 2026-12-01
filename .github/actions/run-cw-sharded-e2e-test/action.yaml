@@ -18,6 +18,8 @@ runs:
         github-token: ${{ github.token }}
     - name: Upgrade crun
       uses: ./.github/actions/upgrade-crun
+      with:
+        reuse-from: crun-amd64
     - name: Run tests
       shell: bash
       env:

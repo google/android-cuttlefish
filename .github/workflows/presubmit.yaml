@@ -363,6 +363,8 @@ jobs:
         github-token: ${{ github.token }}
     - name: Upgrade crun
       uses: ./.github/actions/upgrade-crun
+      with:
+        share-as: crun-amd64
     - name: Build image
       run: |
         tar -xvf debs_amd64.tar
@@ -432,6 +434,8 @@ jobs:
         github-token: ${{ github.token }}
     - name: Upgrade crun
       uses: ./.github/actions/upgrade-crun
+      with:
+        reuse-from: crun-amd64
     - name: Run tests
       run: |
         sudo podman info
