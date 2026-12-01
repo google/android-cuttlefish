@@ -18,7 +18,7 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <sys/types.h>
+#include <sys/types.h>  // IWYU pragma: keep
 #include <unistd.h>
 
 #include <cstdlib>
@@ -82,7 +82,7 @@ StopperResult Stop() {
     return StopperResult::kFailure;
   }
   char msg[] = "{\"execute\":\"qmp_capabilities\"}{\"execute\":\"quit\"}";
-  ssize_t len = sizeof(msg) - 1;
+  ssize_t len = sizeof(msg) - 1;  // NOLINT(misc-include-cleaner)
   while (len > 0) {
     Result<uint64_t> tmp = monitor_sock->Write(msg, len);
     if (!tmp.has_value()) {

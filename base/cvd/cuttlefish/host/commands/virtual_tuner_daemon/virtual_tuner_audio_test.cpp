@@ -17,7 +17,7 @@
 #include <gtest/gtest.h>
 #include <stdlib.h>
 #include <sys/stat.h>
-#include <sys/types.h>
+#include <sys/types.h>  // IWYU pragma: keep
 #include <unistd.h>
 
 #include <algorithm>
@@ -48,7 +48,7 @@ namespace {
 bool ReadExactly(const SharedFD& fd, std::span<uint8_t> buffer) {
   return cuttlefish::ReadExact(fd, reinterpret_cast<char*>(buffer.data()),
                                buffer.size()) ==
-         static_cast<ssize_t>(buffer.size());
+         static_cast<ssize_t>(buffer.size());  // NOLINT(misc-include-cleaner)
 }
 
 constexpr int16_t kNoiseAmplitude = 4000;
@@ -385,6 +385,7 @@ TEST_F(WavFileTest, RejectsFileOverSizeLimit) {
   const std::vector<int16_t> samples = {1000, -1000, 2000, -2000};
   const std::string wav_path = WriteValidWav("oversized.wav", samples);
   ASSERT_EQ(
+      // NOLINTNEXTLINE(misc-include-cleaner)
       ::truncate(wav_path.c_str(), static_cast<off_t>(kMaxWavFileBytes + 1)),
       0);
 
