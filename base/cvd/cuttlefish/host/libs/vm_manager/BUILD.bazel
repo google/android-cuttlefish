@@ -7,6 +7,16 @@ package(
 cf_build_test(name = "vm_manager_build_test")
 
 cf_cc_library(
+    name = "pci",
+    srcs = ["pci.cpp"],
+    hdrs = ["pci.h"],
+    deps = [
+        "@abseil-cpp//absl/log",
+        "@fmt",
+    ],
+)
+
+cf_cc_library(
     name = "vm_manager",
     srcs = [
         "create_vm_manager.cc",
@@ -16,7 +26,6 @@ cf_cc_library(
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
         "host_configuration.cpp",
-        "pci.cpp",
         "qemu_manager.cpp",
         "vhost_user_block.cpp",
         "vhost_user_net.cpp",
@@ -29,7 +38,6 @@ cf_cc_library(
         "crosvm_manager.h",
         "gem5_manager.h",
         "host_configuration.h",
-        "pci.h",
         "qemu_manager.h",
         "vhost_user.h",
         "vm_manager.h",
@@ -65,6 +73,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/feature:inject",
+        "//cuttlefish/host/libs/vm_manager:pci",
         "//cuttlefish/posix:remove",
         "//cuttlefish/posix:remove_file_if_exists",
         "//cuttlefish/posix:strerror",
