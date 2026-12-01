@@ -21,6 +21,7 @@
 
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/process/command.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace vm_manager {
