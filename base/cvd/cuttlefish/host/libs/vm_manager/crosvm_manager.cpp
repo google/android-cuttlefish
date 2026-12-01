@@ -64,6 +64,8 @@
 #include "cuttlefish/host/libs/vm_manager/crosvm_builder.h"
 #include "cuttlefish/host/libs/vm_manager/pci.h"
 #include "cuttlefish/host/libs/vm_manager/vhost_user.h"
+#include "cuttlefish/host/libs/vm_manager/vhost_user_block.h"
+#include "cuttlefish/host/libs/vm_manager/vhost_user_net.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"

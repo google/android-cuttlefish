@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include "cuttlefish/host/libs/vm_manager/vhost_user_block.h"
+
 #include <signal.h>
 
 #include <string>
