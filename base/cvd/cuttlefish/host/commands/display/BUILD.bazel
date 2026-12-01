@@ -17,7 +17,7 @@ cf_cc_binary(
         "//cuttlefish/host/libs/command_util:libcuttlefish_run_cvd_proto",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:display",
-        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
         "//cuttlefish/result",
         "@abseil-cpp//absl/base:no_destructor",
         "@abseil-cpp//absl/strings:string_view",
