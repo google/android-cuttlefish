@@ -42,6 +42,20 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "crosvm_display_controller",
+    srcs = ["crosvm_display_controller.cpp"],
+    hdrs = ["crosvm_display_controller.h"],
+    deps = [
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:managed_stdio",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+    ],
+)
+
+cf_cc_library(
     name = "pci",
     srcs = ["pci.cpp"],
     hdrs = ["pci.h"],
@@ -55,7 +69,6 @@ cf_cc_library(
     name = "vm_manager",
     srcs = [
         "create_vm_manager.cc",
-        "crosvm_display_controller.cpp",
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
         "host_configuration.cpp",
@@ -65,7 +78,6 @@ cf_cc_library(
     ],
     hdrs = [
         "create_vm_manager.h",
-        "crosvm_display_controller.h",
         "crosvm_manager.h",
         "gem5_manager.h",
         "host_configuration.h",
@@ -105,6 +117,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/feature:inject",
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
+        "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
         "//cuttlefish/posix:remove",
         "//cuttlefish/posix:remove_file_if_exists",
         "//cuttlefish/posix:strerror",

@@ -207,7 +207,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:config_utils",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/input_connector",
-        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
