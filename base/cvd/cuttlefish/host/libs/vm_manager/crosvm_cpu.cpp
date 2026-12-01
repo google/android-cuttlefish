@@ -15,7 +15,12 @@
  */
 #include "cuttlefish/host/libs/vm_manager/crosvm_cpu.h"
 
+#include <stddef.h>
+
+#include <map>
+#include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_join.h"
@@ -23,6 +28,7 @@
 #include "json/value.h"
 
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
