@@ -11,7 +11,7 @@ cf_cc_library(
     srcs = ["configure_multiple_boot_devices.cc"],
     hdrs = ["configure_multiple_boot_devices.h"],
     deps = [
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
+        "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/result",
     ],
 )
@@ -27,10 +27,10 @@ cf_cc_library(
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/feature:inject",
+        "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/host/libs/vm_manager:crosvm_manager",
         "//cuttlefish/host/libs/vm_manager:gem5_manager",
         "//cuttlefish/host/libs/vm_manager:qemu_manager",
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
@@ -114,11 +114,11 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:mte",
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/host/libs/vm_manager:configure_multiple_boot_devices",
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/host/libs/vm_manager:pci",
         "//cuttlefish/host/libs/vm_manager:vhost_user",
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/process:command",
         "//cuttlefish/process:execute",
@@ -146,7 +146,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:gpu_mode",
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
+        "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
@@ -197,9 +197,9 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:mte",
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/host/libs/vm_manager:configure_multiple_boot_devices",
         "//cuttlefish/host/libs/vm_manager:vhost_user",
-        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
         "//cuttlefish/posix:remove_file_if_exists",
         "//cuttlefish/process:command",
         "//cuttlefish/process:managed_stdio",
@@ -241,7 +241,7 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "vm_manager_interface",
+    name = "vm_manager",
     hdrs = ["vm_manager.h"],
     deps = [
         "//cuttlefish/host/libs/config:cuttlefish_config",
