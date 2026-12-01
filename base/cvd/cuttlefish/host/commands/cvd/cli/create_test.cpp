@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <sys/socket.h>  // IWYU pragma: keep
 #include <sys/stat.h>
-#include <sys/types.h>
+#include <sys/types.h>  // IWYU pragma: keep
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -444,7 +444,7 @@ TEST(CvdCreateReuseTest, ConcurrentMultiProcessCreatesPreserveAllGroups) {
         CF_ASSERT(ws.MakeArtifactsDir(absl::StrCat("concurrent_slot_", i))));
   }
 
-  std::vector<pid_t> pids;
+  std::vector<pid_t> pids;  // NOLINT(misc-include-cleaner)
   pids.reserve(kNumProcs);
   for (int i = 1; i <= kNumProcs; ++i) {
     pid_t pid = fork();

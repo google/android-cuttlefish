@@ -26,7 +26,7 @@
 
 #include "lz4.h"
 
-#include "cuttlefish/common/libs/utils/cf_endian.h"
+#include "cuttlefish/common/libs/utils/cf_endian.h"  // IWYU pragma: keep
 #include "cuttlefish/io/io.h"
 #include "cuttlefish/io/read_exact.h"
 #include "cuttlefish/io/reader.h"
@@ -56,7 +56,7 @@ class Lz4LegacyReaderImpl : public Reader {
       }
       // Now we know it's not an EOF, we need the other 3 bytes.
       CF_EXPECT(ReadExact(*source_, reinterpret_cast<char*>(&length) + 1, 3));
-      length = le32toh(length);
+      length = le32toh(length);  // NOLINT(misc-include-cleaner)
       if (length == 0) {
         return 0;
       }
@@ -106,7 +106,8 @@ class Lz4LegacyWriterImpl : public Writer {
       CF_EXPECTVF(compressed_size > 0, EINVAL,
                   "LZ4 compression of {} bytes failed", to_write);
 
-      CF_EXPECT(WriteExactBinary<uint32_t>(*sink_, htole32(compressed_size)));
+      CF_EXPECT(WriteExactBinary<uint32_t>(
+          *sink_, htole32(compressed_size)));  // NOLINT(misc-include-cleaner)
       CF_EXPECT(WriteExact(*sink_, compressed_.data(), compressed_size));
     }
 
