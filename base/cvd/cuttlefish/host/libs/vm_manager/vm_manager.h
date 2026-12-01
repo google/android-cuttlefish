@@ -15,17 +15,12 @@
  */
 #pragma once
 
-#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "fruit/fruit.h"
-
-#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/result/result.h"
 
@@ -121,20 +116,6 @@ class VmManager {
     return CF_ERR("not implemented");
   }
 };
-
-fruit::Component<
-    fruit::Required<const CuttlefishConfig,
-                    const CuttlefishConfig::InstanceSpecific, const AdbConfig>,
-    VmManager>
-VmManagerComponent();
-
-std::unique_ptr<VmManager> GetVmManager(VmmMode vmm, Arch arch);
-
-// Formats androidboot.boot_devices property to include the disks at a range of
-// PCI slots.
-Result<std::unordered_map<std::string, std::string>>
-ConfigureMultipleBootDevices(const std::string& pci_path, int disk_pci_offset,
-                             int num_disks);
 
 }  // namespace vm_manager
 }  // namespace cuttlefish

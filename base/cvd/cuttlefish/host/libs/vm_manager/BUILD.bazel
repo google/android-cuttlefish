@@ -9,6 +9,7 @@ cf_build_test(name = "vm_manager_build_test")
 cf_cc_library(
     name = "vm_manager",
     srcs = [
+        "create_vm_manager.cc",
         "crosvm_builder.cpp",
         "crosvm_cpu.cpp",
         "crosvm_display_controller.cpp",
@@ -19,9 +20,9 @@ cf_cc_library(
         "qemu_manager.cpp",
         "vhost_user_block.cpp",
         "vhost_user_net.cpp",
-        "vm_manager.cpp",
     ],
     hdrs = [
+        "create_vm_manager.h",
         "crosvm_builder.h",
         "crosvm_cpu.h",
         "crosvm_display_controller.h",
