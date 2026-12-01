@@ -1,10 +1,28 @@
 name: 'Upgrade crun'
 description: 'Upgrade crun to latest version to avoid OCI compatibility issues'
+inputs:
+  share-as:
+    description: 'Name to share the verified crun binary under for downstream jobs'
+    required: false
+    default: ''
+  reuse-from:
+    description: 'Name of a shared crun binary from an upstream job to reuse'
+    required: false
+    default: ''
 runs:
   using: "composite"
   steps:
+    - name: Fetch shared crun binary
+      if: inputs.reuse-from != ''
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      with:
+        name: ${{ inputs.reuse-from }}
+        path: ${{ runner.temp }}/shared-crun
     - name: Upgrade crun
       shell: bash
+      env:
+        REUSE_FROM: ${{ inputs.reuse-from }}
+        SHARE_AS: ${{ inputs.share-as }}
       run: |
         TARGET_VERSION="1.28"
         EXPECTED_HASH="2aa6b7024a9c9f153895c0d11ae233d3758f54844011c3a039e3e89048d01d42"
@@ -14,16 +32,34 @@ runs:
           echo "Current crun version:"
           $CRUN_PATH --version
         fi
-        
+
         TEMP_CRUN=$(mktemp)
-        echo "Downloading crun $TARGET_VERSION..."
-        curl -L -o "$TEMP_CRUN" https://github.com/containers/crun/releases/download/${TARGET_VERSION}/crun-${TARGET_VERSION}-linux-amd64
-        
+        trap 'rm -f "$TEMP_CRUN"' EXIT
+        if [ -n "$REUSE_FROM" ]; then
+          echo "Reusing shared crun binary '$REUSE_FROM'..."
+          cp "$RUNNER_TEMP/shared-crun/crun" "$TEMP_CRUN"
+        else
+          echo "Downloading crun $TARGET_VERSION..."
+          curl -fsSL --retry 7 --retry-all-errors --connect-timeout 15 --max-time 60 -o "$TEMP_CRUN" \
+            "https://github.com/containers/crun/releases/download/${TARGET_VERSION}/crun-${TARGET_VERSION}-linux-amd64"
+        fi
+
         echo "Verifying hash..."
         echo "$EXPECTED_HASH  $TEMP_CRUN" | sha256sum --check
-        
+
+        if [ -n "$SHARE_AS" ]; then
+          cp -f "$TEMP_CRUN" "$RUNNER_TEMP/crun"
+        fi
+
         echo "Installing crun..."
-        sudo mv "$TEMP_CRUN" "$CRUN_PATH"
-        sudo chmod +x "$CRUN_PATH"
+        sudo install -o root -g root -m 0755 "$TEMP_CRUN" "$CRUN_PATH"
         echo "Upgraded crun version:"
         $CRUN_PATH --version
+    - name: Share crun binary with downstream jobs
+      if: inputs.share-as != ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      with:
+        name: ${{ inputs.share-as }}
+        path: ${{ runner.temp }}/crun
+        if-no-files-found: error
+        overwrite: true
