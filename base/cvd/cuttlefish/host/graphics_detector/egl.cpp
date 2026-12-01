@@ -23,6 +23,8 @@
 #include <string>
 #include <utility>
 
+#include "absl/base/attributes.h"
+
 #include "cuttlefish/host/graphics_detector/egl_funcs.h"
 #include "cuttlefish/host/graphics_detector/expected.h"
 #include "cuttlefish/host/graphics_detector/lib.h"
@@ -46,7 +48,8 @@ gfxstream::expected<Lib, std::string> LoadEglLib() {
 }  // namespace
 
 /*static*/
-gfxstream::expected<Egl, std::string> Egl::Load() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI gfxstream::expected<Egl, std::string>
+Egl::Load() {
   Egl egl;
   egl.mLib = GFXSTREAM_EXPECT(LoadEglLib());
 
@@ -65,7 +68,8 @@ gfxstream::expected<Egl, std::string> Egl::Load() {
   return std::move(egl);
 }
 
-gfxstream::expected<Ok, std::string> Egl::Init() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI gfxstream::expected<Ok, std::string>
+Egl::Init() {
   EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   if (display == EGL_NO_DISPLAY) {
     return gfxstream::unexpected("Failed to get default display");

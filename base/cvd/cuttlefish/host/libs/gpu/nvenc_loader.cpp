@@ -18,6 +18,8 @@
 
 #include <dlfcn.h>
 
+#include "absl/base/attributes.h"
+
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -29,7 +31,7 @@ struct NvencLibrary {
   NV_ENCODE_API_FUNCTION_LIST funcs{};
 };
 
-Result<NvencLibrary> LoadNvenc() {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<NvencLibrary> LoadNvenc() {
   NvencLibrary lib;
   lib.handle = dlopen("libnvidia-encode.so.1", RTLD_LAZY);
   CF_EXPECT_NE(lib.handle, nullptr,

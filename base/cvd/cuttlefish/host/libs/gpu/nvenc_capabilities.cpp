@@ -22,6 +22,7 @@
 #include <memory>
 #include <vector>
 
+#include "absl/base/attributes.h"
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/libs/gpu/cuda_context.h"
@@ -31,7 +32,15 @@
 namespace cuttlefish {
 namespace {
 
-std::vector<GUID> LoadSupportedCodecGuids(int device_id) {
+struct EncoderDeleter {
+  const NV_ENCODE_API_FUNCTION_LIST* funcs;
+  ABSL_ATTRIBUTE_NO_SANITIZE_CFI void operator()(void* e) const {
+    funcs->nvEncDestroyEncoder(e);
+  }
+};
+
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::vector<GUID> LoadSupportedCodecGuids(
+    int device_id) {
   Result<const NV_ENCODE_API_FUNCTION_LIST*> funcs_result = TryLoadNvenc();
   if (!funcs_result.has_value()) {
     LOG(WARNING) << "NVENC capabilities: NVENC not available";
@@ -67,8 +76,8 @@ std::vector<GUID> LoadSupportedCodecGuids(int device_id) {
     return {};
   }
 
-  auto deleter = [funcs](void* e) { funcs->nvEncDestroyEncoder(e); };
-  std::unique_ptr<void, decltype(deleter)> encoder(raw_encoder, deleter);
+  std::unique_ptr<void, EncoderDeleter> encoder(raw_encoder,
+                                                EncoderDeleter{funcs});
 
   uint32_t guid_count = 0;
   status = funcs->nvEncGetEncodeGUIDCount(encoder.get(), &guid_count);

@@ -128,6 +128,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/gpu:cuda_loader",
         "//cuttlefish/host/libs/gpu:nvenc_loader",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@cuda//:cudart_headers",
         "@libdrm//:libdrm_fourcc",

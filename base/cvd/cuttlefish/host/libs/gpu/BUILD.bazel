@@ -24,6 +24,7 @@ cf_cc_library(
     linkopts = ["-ldl"],
     deps = [
         "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
         "@nv_codec_headers//:nv_headers",
     ],
 )
@@ -36,6 +37,7 @@ cf_cc_library(
     deps = [
         ":cuda_loader",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@cuda//:cudart_headers",
     ],
@@ -50,6 +52,7 @@ cf_cc_library(
         ":cuda_context",
         ":cuda_loader",
         ":nvenc_loader",
+        "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@nv_codec_headers//:nv_headers",
     ],
