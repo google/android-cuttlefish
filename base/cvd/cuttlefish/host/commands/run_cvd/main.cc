@@ -82,7 +82,7 @@
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
 #include "cuttlefish/host/libs/version/version.h"
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {

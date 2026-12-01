@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
 
 #include <iomanip>
 #include <memory>
@@ -34,6 +34,7 @@
 #include "cuttlefish/host/libs/vm_manager/crosvm_manager.h"
 #include "cuttlefish/host/libs/vm_manager/gem5_manager.h"
 #include "cuttlefish/host/libs/vm_manager/qemu_manager.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
