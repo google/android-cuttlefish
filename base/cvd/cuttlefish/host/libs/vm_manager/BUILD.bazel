@@ -95,7 +95,6 @@ cf_cc_library(
         "gem5_manager.h",
         "qemu_manager.h",
         "vhost_user.h",
-        "vm_manager.h",
     ],
     depend_on_what_you_use_enabled = False,
     include_cleaner_enabled = False,
@@ -130,6 +129,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature:inject",
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/host/libs/vm_manager:crosvm_display_controller",
+        "//cuttlefish/host/libs/vm_manager:vm_manager_interface",
         "//cuttlefish/posix:remove",
         "//cuttlefish/posix:remove_file_if_exists",
         "//cuttlefish/posix:strerror",
@@ -149,5 +149,16 @@ cf_cc_library(
         "@jsoncpp",
         "@vulkan_headers",
         "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_library(
+    name = "vm_manager_interface",
+    hdrs = ["vm_manager.h"],
+    deps = [
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config/adb",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/result",
     ],
 )
