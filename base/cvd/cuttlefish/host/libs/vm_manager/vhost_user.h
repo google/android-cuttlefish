@@ -17,11 +17,7 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
-
-#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/process/command.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace vm_manager {
@@ -31,14 +27,6 @@ struct VhostUserDeviceCommands {
   Command device_logs_cmd;
   std::string socket_path;
 };
-
-Result<VhostUserDeviceCommands> VhostUserBlockDevice(
-    const CuttlefishConfig& config, int num, absl::string_view disk_path);
-
-Result<VhostUserDeviceCommands> VhostUserNetDevice(
-    const CuttlefishConfig& config, const std::string& name,
-    const std::string& ipaddr, int prefixlen, const std::string& gateway,
-    const std::string& dns);
 
 }  // namespace vm_manager
 }  // namespace cuttlefish
