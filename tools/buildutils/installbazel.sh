@@ -37,11 +37,13 @@ else
   exit 1
 fi
 
-apt install -y build-essential file unzip wget zip
+apt install -y build-essential ca-certificates curl file unzip wget zip
 tmpdir="$(mktemp -t -d bazel_installer_XXXXXX)"
 trap "rm -rf $tmpdir" EXIT
 pushd "${tmpdir}"
-wget "https://github.com/bazelbuild/bazelisk/releases/download/${BAZELISK_VERSION}/bazelisk-${ARCH}.deb"
+curl -fsSL --retry 7 --retry-all-errors --connect-timeout 15 --max-time 60 \
+  -o "bazelisk-${ARCH}.deb" \
+  "https://github.com/bazelbuild/bazelisk/releases/download/${BAZELISK_VERSION}/bazelisk-${ARCH}.deb"
 echo "${SHA256}  bazelisk-${ARCH}.deb" | sha256sum -c -
 apt install -y "./bazelisk-${ARCH}.deb"
 popd

@@ -96,8 +96,8 @@ if [ ! -x "${filename_abs}" ] ; then
   url_a="${BASEURL_MIRROR}/${VERSION}/${filename}"
   url_b="${BASEURL}/${VERSION}/${filename}"
   echo "Downloading bazel, will try URLs: ${url_a} ${url_b}" >&2
-  curl --fail -L --output "${filename_abs}" "${url_a}" \
-    || curl --fail -L --output "${filename_abs}" "${url_b}"
+  curl --fail -L --connect-timeout 15 --max-time 300 --output "${filename_abs}" "${url_a}" \
+    || curl --fail -L --retry 7 --retry-all-errors --connect-timeout 15 --max-time 300 --output "${filename_abs}" "${url_b}"
   chmod a+x "${filename_abs}"
 fi
 
