@@ -56,6 +56,18 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "host_configuration",
+    srcs = ["host_configuration.cpp"],
+    hdrs = ["host_configuration.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:container",
+        "//cuttlefish/common/libs/utils:in_sandbox",
+        "//cuttlefish/common/libs/utils:users",
+        "//cuttlefish/result",
+    ],
+)
+
+cf_cc_library(
     name = "pci",
     srcs = ["pci.cpp"],
     hdrs = ["pci.h"],
@@ -71,7 +83,6 @@ cf_cc_library(
         "create_vm_manager.cc",
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
-        "host_configuration.cpp",
         "qemu_manager.cpp",
         "vhost_user_block.cpp",
         "vhost_user_net.cpp",
@@ -80,7 +91,6 @@ cf_cc_library(
         "create_vm_manager.h",
         "crosvm_manager.h",
         "gem5_manager.h",
-        "host_configuration.h",
         "qemu_manager.h",
         "vhost_user.h",
         "vm_manager.h",

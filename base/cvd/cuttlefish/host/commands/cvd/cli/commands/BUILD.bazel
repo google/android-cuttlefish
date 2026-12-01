@@ -489,7 +489,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/cvd/cli:command_request",
         "//cuttlefish/host/commands/cvd/cli:help_format",
         "//cuttlefish/host/commands/cvd/cli/commands:command_handler",
-        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/host/libs/vm_manager:host_configuration",
         "//cuttlefish/process:execute",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
