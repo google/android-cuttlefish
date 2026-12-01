@@ -80,6 +80,7 @@ cf_cc_library(
 cf_cc_library(
     name = "vm_manager",
     srcs = [
+        "configure_multiple_boot_devices.cc",
         "create_vm_manager.cc",
         "crosvm_manager.cpp",
         "gem5_manager.cpp",
@@ -88,6 +89,7 @@ cf_cc_library(
         "vhost_user_net.cpp",
     ],
     hdrs = [
+        "configure_multiple_boot_devices.h",
         "create_vm_manager.h",
         "crosvm_manager.h",
         "gem5_manager.h",

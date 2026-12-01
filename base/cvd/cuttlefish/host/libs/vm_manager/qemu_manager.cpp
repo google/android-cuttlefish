@@ -50,7 +50,7 @@
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
+#include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/vhost_user.h"
 #include "cuttlefish/posix/remove_file_if_exists.h"
 #include "cuttlefish/process/command.h"

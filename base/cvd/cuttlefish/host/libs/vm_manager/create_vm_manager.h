@@ -16,8 +16,6 @@
 #pragma once
 
 #include <memory>
-#include <string>
-#include <unordered_map>
 
 #include "fruit/component.h"
 
@@ -26,7 +24,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace vm_manager {
@@ -38,12 +35,6 @@ fruit::Component<
 VmManagerComponent();
 
 std::unique_ptr<VmManager> GetVmManager(VmmMode vmm, Arch arch);
-
-// Formats androidboot.boot_devices property to include the disks at a range of
-// PCI slots.
-Result<std::unordered_map<std::string, std::string>>
-ConfigureMultipleBootDevices(const std::string& pci_path, int disk_pci_offset,
-                             int num_disks);
 
 }  // namespace vm_manager
 }  // namespace cuttlefish
