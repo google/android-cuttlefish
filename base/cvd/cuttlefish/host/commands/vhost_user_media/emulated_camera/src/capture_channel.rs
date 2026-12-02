@@ -13,10 +13,11 @@
 // limitations under the License.
 
 use anyhow::{Context, Result as AnyhowResult};
+use nix::time::{ClockId, clock_gettime};
 use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::device::FrameSource;
 use crate::format::Yuv420m;
@@ -49,7 +50,15 @@ pub struct CaptureCompletedEvent {
     pub qbuf_serial: u32,
     pub buffer_id: usize,
     pub sequence: u32,
+    pub timestamp: Duration,
     pub error: Option<CaptureError>,
+}
+
+/// Returns the current `CLOCK_MONOTONIC` time.
+fn monotonic_now() -> Duration {
+    clock_gettime(ClockId::CLOCK_MONOTONIC)
+        .expect("CLOCK_MONOTONIC is always available")
+        .into()
 }
 
 /// Control commands sent to the capture channel worker thread.
@@ -98,15 +107,15 @@ pub enum ChannelCmd {
 #[derive(Debug)]
 pub struct CaptureClock {
     interval: Duration,
-    stream_start: Instant,
-    next_tick: Instant,
+    stream_start: Duration,
+    next_tick: Duration,
     ticks_count: u64,
 }
 
 impl CaptureClock {
     /// Creates a new capture clock configured with the specified tick interval.
     pub fn new(interval: Duration) -> Self {
-        let now = Instant::now();
+        let now = monotonic_now();
         Self {
             interval,
             stream_start: now,
@@ -120,40 +129,40 @@ impl CaptureClock {
         Self::new(Duration::from_nanos(1_000_000_000 / fps as u64))
     }
 
-    /// Starts the timeline from the current instant.
+    /// Starts the timeline from the current time.
     pub fn start(&mut self) {
-        let now = Instant::now();
+        let now = monotonic_now();
         self.stream_start = now;
         self.ticks_count = 1;
         self.next_tick = now + self.interval;
+    }
+
+    /// Returns the time the current tick was meant to fire.
+    pub fn tick_target(&self) -> Duration {
+        self.stream_start
+            + Duration::from_nanos(
+                self.ticks_count
+                    .saturating_mul(self.interval.as_nanos() as u64),
+            )
     }
 
     /// Returns the exact duration remaining until the next scheduled tick.
     ///
     /// If the scheduled tick deadline has already passed, returns `Duration::ZERO`.
     pub fn time_until_next_tick(&self) -> Duration {
-        let now = Instant::now();
-        if now >= self.next_tick {
-            Duration::ZERO
-        } else {
-            self.next_tick - now
-        }
+        self.next_tick.saturating_sub(monotonic_now())
     }
 
     /// Advances the clock to the next periodic tick deadline, detecting and compensating for overruns.
     ///
     /// Returns the number of dropped ticks if execution was delayed longer than an entire interval
     pub fn advance(&mut self) -> u64 {
-        let now = Instant::now();
-        let target = self.stream_start
-            + Duration::from_nanos(
-                self.ticks_count
-                    .saturating_mul(self.interval.as_nanos() as u64),
-            );
+        let now = monotonic_now();
+        let target = self.tick_target();
 
         let mut dropped = 0;
         if now > target + self.interval {
-            let elapsed = now.duration_since(self.stream_start);
+            let elapsed = now - self.stream_start;
             let expected_ticks_count = (elapsed.as_nanos() / self.interval.as_nanos()) as u64;
             assert!(
                 expected_ticks_count >= self.ticks_count,
@@ -165,11 +174,7 @@ impl CaptureClock {
         }
 
         self.ticks_count += 1;
-        self.next_tick = self.stream_start
-            + Duration::from_nanos(
-                self.ticks_count
-                    .saturating_mul(self.interval.as_nanos() as u64),
-            );
+        self.next_tick = self.tick_target();
 
         dropped
     }
@@ -286,6 +291,7 @@ impl CaptureProcessor {
                 qbuf_serial: req.qbuf_serial,
                 buffer_id: req.buffer_id,
                 sequence: seq,
+                timestamp: self.clock.tick_target(),
                 error: self.render(seq as u64, req.sink.as_mut()).err(),
             });
         } else {

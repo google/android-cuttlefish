@@ -16,6 +16,7 @@ use anyhow::{Context, Result as AnyhowResult};
 use std::io::Result as IoResult;
 use std::os::fd::BorrowedFd;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::capture_channel::CaptureChannel;
 use crate::control::ControlSet;
@@ -97,6 +98,8 @@ enum BufferState {
     Outgoing {
         /// Sequence of the generated frame.
         sequence: u32,
+        /// Capture time of the frame.
+        timestamp: Duration,
         /// Whether generating the frame failed.
         failed: bool,
     },
@@ -171,7 +174,11 @@ impl<A> Buffer<A> {
                 flags.insert(BufferFlags::QUEUED);
                 flags.remove(BufferFlags::ERROR);
             }
-            BufferState::Outgoing { sequence, failed } => {
+            BufferState::Outgoing {
+                sequence,
+                timestamp,
+                failed,
+            } => {
                 if failed {
                     self.set_bytes_used_to_zero();
                 } else {
@@ -179,17 +186,9 @@ impl<A> Buffer<A> {
                 }
                 flags.set(BufferFlags::ERROR, failed);
                 self.v4l2_buffer.set_sequence(sequence);
-                let mut ts = libc::timespec {
-                    tv_sec: 0,
-                    tv_nsec: 0,
-                };
-                // SAFETY: clock_gettime is a standard POSIX libc call with a valid pointer.
-                unsafe {
-                    libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut ts);
-                }
                 self.v4l2_buffer.set_timestamp(bindings::timeval {
-                    tv_sec: ts.tv_sec as bindings::__time_t,
-                    tv_usec: (ts.tv_nsec / 1000) as bindings::__time_t,
+                    tv_sec: timestamp.as_secs() as bindings::__time_t,
+                    tv_usec: timestamp.subsec_micros() as bindings::__time_t,
                 });
                 flags.remove(BufferFlags::QUEUED);
             }
@@ -378,6 +377,7 @@ where
                             }
                             buf.set_state(BufferState::Outgoing {
                                 sequence: ev.sequence,
+                                timestamp: ev.timestamp,
                                 failed: ev.error.is_some(),
                             });
                             let v4l2_buf = buf.v4l2_buffer.clone();
