@@ -131,11 +131,17 @@ arch_specific_flags=""
 if [[ "${nvidia_arch}" = "x86_64" ]]; then
   arch_specific_flags="--no-install-compat32-libs"
 fi
-NVIDIA-Linux-${nvidia_arch}-${nvidia_version}/nvidia-installer \
-  ${arch_specific_flags} \
-  --silent \
-  --no-backup \
-  --no-wine-files \
-  --install-libglvnd \
-  --dkms \
-  -k "${kmodver}"
+# nvidia-installer looks up bundled files (e.g. kernel-open) relative to $PWD.
+(
+  cd "${nvidia_installer_dir}"
+  ./nvidia-installer \
+    ${arch_specific_flags} \
+    --silent \
+    --no-backup \
+    --no-wine-files \
+    --install-libglvnd \
+    --dkms \
+    -k "${kmodver}"
+)
+
+rm -rf "${nvidia_installer_dir}" "${nvidia_installer_dir}.run"
