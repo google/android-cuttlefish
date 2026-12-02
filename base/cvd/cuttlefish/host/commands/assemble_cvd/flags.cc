@@ -443,7 +443,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       IsLegacyTi50Emulator(
           DefaultHostArtifactsPath(guest_configs[0].ti50_emulator), fs)) {
     static constexpr char kDefaultSecure[] =
-        "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure";
+        "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure,weaver";
     SetCommandLineOptionWithMode("secure_hals", kDefaultSecure,
                                  google::FlagSettingMode::SET_FLAGS_DEFAULT);
   } else {
