@@ -25,7 +25,7 @@
 namespace cuttlefish {
 
 // On Intel hosts advertising FSRM (CPUID.(EAX=7,ECX=0):EDX[4]) launching an
-// Android 12 (S) or 13 (T) guest with crosvm, injects `clearcpuid=580`
+// Android 12 (S) or 13 (T) x86_64 guest with crosvm, injects `clearcpuid=580`
 // (X86_FEATURE_FSRM) into `--extra_kernel_cmdline` in `subcmd_args` (merging
 // into the last `clearcpuid=` token if present). Works around the pre-6.4 Linux
 // memmove_64.S crash when legacy crosvm leaves
