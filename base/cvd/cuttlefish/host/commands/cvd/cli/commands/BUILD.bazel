@@ -491,14 +491,19 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/flag_parser",
+        "//cuttlefish/host/commands/assemble_cvd/boot_image",
         "//cuttlefish/host/commands/cvd/instances",
         "//cuttlefish/host/libs/avb:android_version",
         "//cuttlefish/io:filesystem",
+        "//cuttlefish/io:read_exact",
+        "//cuttlefish/io:read_window_view",
+        "//cuttlefish/io:reader_seeker",
         "//cuttlefish/result:expect",
         "//cuttlefish/result:result_type",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+        "@mkbootimg//:bootimg_header",
     ],
 )
 
