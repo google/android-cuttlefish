@@ -24,10 +24,10 @@
 #include "absl/strings/str_join.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
+#include "json/value.h"
 
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/json.h"
-#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_cpu.h"

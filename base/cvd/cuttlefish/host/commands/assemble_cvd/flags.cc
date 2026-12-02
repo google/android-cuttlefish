@@ -111,8 +111,6 @@
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/vhal_proxy_server/vhal_proxy_server_eth_addr.h"
 #include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
-#include "cuttlefish/host/libs/vm_manager/gem5_manager.h"
-#include "cuttlefish/host/libs/vm_manager/qemu_manager.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/can_access.h"
 #include "cuttlefish/result/result.h"
@@ -129,9 +127,7 @@
 
 namespace cuttlefish {
 
-using vm_manager::Gem5Manager;
 using vm_manager::GetVmManager;
-using vm_manager::QemuManager;
 
 namespace {
 
