@@ -401,6 +401,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/cvd/cli:utils",
         "//cuttlefish/host/commands/cvd/cli/commands:command_handler",
         "//cuttlefish/host/commands/cvd/cli/commands:host_tool_target",
+        "//cuttlefish/host/commands/cvd/cli/commands:x86_fsrm_workaround",
         "//cuttlefish/host/commands/cvd/cli/selector",
         "//cuttlefish/host/commands/cvd/fetch:substitute",
         "//cuttlefish/host/commands/cvd/instances",
@@ -412,6 +413,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:config_constants",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/log_names",
+        "//cuttlefish/io:native_filesystem",
         "//cuttlefish/io:string",
         "//cuttlefish/metrics:device_metrics_orchestration",
         "//cuttlefish/posix:remove",
@@ -479,6 +481,24 @@ cf_cc_library(
         "//cuttlefish/result",
         "@fmt",
         "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "x86_fsrm_workaround",
+    srcs = ["x86_fsrm_workaround.cc"],
+    hdrs = ["x86_fsrm_workaround.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:contains",
+        "//cuttlefish/flag_parser",
+        "//cuttlefish/host/commands/cvd/instances",
+        "//cuttlefish/host/libs/avb:android_version",
+        "//cuttlefish/io:filesystem",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 
