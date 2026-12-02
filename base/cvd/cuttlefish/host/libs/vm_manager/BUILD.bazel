@@ -45,7 +45,6 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/common/libs/utils:json",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/config:mte",
         "//cuttlefish/host/libs/vm_manager:crosvm_cpu",
@@ -141,7 +140,6 @@ cf_cc_library(
     srcs = ["gem5_manager.cpp"],
     hdrs = ["gem5_manager.h"],
     deps = [
-        "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/utils:environment",
         "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/host/libs/config:cuttlefish_config",
@@ -248,6 +246,7 @@ cf_cc_library(
     srcs = ["vhost_user_net.cpp"],
     hdrs = ["vhost_user_net.h"],
     deps = [
+        "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:file_exists",
@@ -267,6 +266,7 @@ cf_cc_library(
     name = "vm_manager",
     hdrs = ["vm_manager.h"],
     deps = [
+        "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
