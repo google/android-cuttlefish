@@ -59,7 +59,7 @@ namespace cuttlefish {
 Result<std::string> AvbParser::LookupProperty(absl::string_view key) const {
   const char* property = avb_property_lookup(vbmeta_.data(), vbmeta_.size(),
                                              key.data(), key.size(), nullptr);
-  CF_EXPECT_NE(property, nullptr);
+  CF_EXPECT(property != nullptr, "Property not found: " << key);
   return property;
 }
 
