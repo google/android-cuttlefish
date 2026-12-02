@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "cuttlefish/host/commands/cvd/cli/parser/cf_configs_common.h"
@@ -30,6 +31,9 @@ namespace {
 
 using cvd::config::EnvironmentSpecification;
 using cvd::config::Instance;
+
+inline constexpr std::string_view kFetchedDiceHandoverFilename =
+    "dice_handover";
 
 std::string VendorBootImageFlag(const Instance& instance) {
   const std::string& vendor_boot =
@@ -45,7 +49,7 @@ std::string DiceHandoverFlag(const Instance& instance) {
       instance.disk().disk_artifacts().dice_handover();
   if (dice_handover.starts_with(kFetchPrefix) ||
       dice_handover.find("://") != std::string::npos) {
-    return "";
+    return std::string(kFetchedDiceHandoverFilename);
   }
   return dice_handover;
 }
