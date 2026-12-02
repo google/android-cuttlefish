@@ -43,15 +43,16 @@
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
 #include "cuttlefish/files/file_exists.h"
-#include "cuttlefish/host/commands/assemble_cvd/boot_image_utils.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/kernel_path.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
+#include "cuttlefish/host/libs/avb/android_version.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/display.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
+#include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/pretty/optional.h"  // IWYU pragma: keep: overloads
 #include "cuttlefish/pretty/pretty.h"
 #include "cuttlefish/pretty/string.h"  // IWYU pragma: keep: overloads
@@ -401,6 +402,7 @@ Result<std::vector<GuestConfig>> ReadGuestConfig(
 
   const std::string env_path = fmt::format(
       "PATH={}:{}", StringFromEnv("PATH", ""), DefaultHostArtifactsPath("bin"));
+  NativeFilesystem fs;
   for (int instance_index = 0; instance_index < system_image_dirs.Size();
        instance_index++) {
     // extract-ikconfig can be called directly on the boot image since it looks
@@ -418,7 +420,7 @@ Result<std::vector<GuestConfig>> ReadGuestConfig(
 
     GuestConfig guest_config;
     guest_config.android_version_number =
-        CF_EXPECT(ReadAndroidVersionFromBootImage(cur_boot_image),
+        CF_EXPECT(ReadAndroidVersion(fs, cur_boot_image),
                   "Failed to read guest's android version");
 
     if (InSandbox()) {

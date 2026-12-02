@@ -5,6 +5,22 @@ package(
 )
 
 cf_cc_library(
+    name = "android_version",
+    srcs = ["android_version.cc"],
+    hdrs = ["android_version.h"],
+    deps = [
+        "//cuttlefish/host/libs/avb:parser",
+        "//cuttlefish/io:filesystem",
+        "//cuttlefish/io:reader_seeker",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "avb",
     srcs = ["avb.cpp"],
     hdrs = ["avb.h"],

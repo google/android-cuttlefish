@@ -30,7 +30,8 @@ cf_cc_library(
     srcs = ["guest_metrics.cc"],
     hdrs = ["guest_metrics.h"],
     deps = [
-        "//cuttlefish/host/commands/assemble_cvd:boot_image_utils",
+        "//cuttlefish/host/libs/avb:android_version",
+        "//cuttlefish/io:native_filesystem",
         "//cuttlefish/metrics/guest:device_event_type",
         "//cuttlefish/metrics/guest:flag_metrics",
         "//cuttlefish/metrics/guest:parsed_flags",
