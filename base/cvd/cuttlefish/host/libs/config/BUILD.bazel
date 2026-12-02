@@ -515,6 +515,17 @@ cf_cc_test(
 )
 
 cf_cc_test(
+    name = "data_image_test",
+    srcs = ["data_image_test.cpp"],
+    deps = [
+        ":cuttlefish_config",
+        ":data_image",
+        ":data_image_policy",
+        "//cuttlefish/result:result_matchers",
+    ],
+)
+
+cf_cc_test(
     name = "media_test",
     srcs = ["media_test.cpp"],
     deps = [
