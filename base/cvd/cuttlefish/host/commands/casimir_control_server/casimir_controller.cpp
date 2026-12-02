@@ -16,7 +16,6 @@
 
 #include "cuttlefish/host/commands/casimir_control_server/casimir_controller.h"
 
-#include <endian.h>
 #include <fcntl.h>
 #include <math.h>
 #include <poll.h>
@@ -33,6 +32,7 @@
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "cuttlefish/host/commands/casimir_control_server/crc.h"
 #include "cuttlefish/host/commands/casimir_control_server/packet_runtime.h"
 #include "cuttlefish/host/commands/casimir_control_server/rf_packets.h"
