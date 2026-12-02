@@ -359,7 +359,7 @@ TEST(BootFlagsParserTest, DiceHandoverTwoInstancesPartial) {
       FindConfig(serialized_data, "--dice_handover=,dice_handover_instance1"));
 }
 
-TEST(BootFlagsParserTest, DiceHandoverRemoteBuildSkipped) {
+TEST(BootFlagsParserTest, DiceHandoverRemoteBuildEmitsFetchedFilename) {
   const char* test_string = R""""(
 {
     "instances" :
@@ -389,7 +389,8 @@ TEST(BootFlagsParserTest, DiceHandoverRemoteBuildSkipped) {
       << "Invalid Json string";
   const std::vector<std::string> serialized_data =
       CF_ASSERT(LaunchCvdParserTester(json_configs));
-  EXPECT_FALSE(FindConfig(serialized_data, "--dice_handover="));
+  EXPECT_TRUE(FindConfig(serialized_data,
+                         "--dice_handover=dice_handover,dice_handover"));
 }
 
 }  // namespace cuttlefish

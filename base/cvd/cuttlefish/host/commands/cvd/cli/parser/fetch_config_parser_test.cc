@@ -463,4 +463,53 @@ TEST(FetchConfigParserTests, EnableCachingOmittedWhenUnsetSuccess) {
   }
 }
 
+TEST(FetchConfigParserTests, DiceHandoverBuildOnlySuccess) {
+  const char* test_string = R""""(
+{
+    "instances": [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "@ab/branch/target{dice_handover_instance1}"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+  ASSERT_TRUE(ParseJsonString(json_text, json_configs));
+
+  const std::vector<std::string> flags =
+      CF_ASSERT(FetchCvdParserTester(json_configs));
+  EXPECT_TRUE(FindConfig(flags,
+                         "--dice_handover_build=branch/"
+                         "target{dice_handover_instance1}"));
+}
+
+TEST(FetchConfigParserTests, LocalDiceHandoverProducesNoFetchFlagsSuccess) {
+  const char* test_string = R""""(
+{
+    "instances": [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "/path/to/dice_handover"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+  ASSERT_TRUE(ParseJsonString(json_text, json_configs));
+
+  EXPECT_THAT(FetchCvdParserTester(json_configs),
+              IsOkAndValue(std::vector<std::string>()));
+}
+
 }  // namespace cuttlefish
