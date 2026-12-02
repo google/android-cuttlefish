@@ -21,7 +21,8 @@
 
 #include "fmt/format.h"
 
-#include "cuttlefish/host/commands/assemble_cvd/boot_image_utils.h"
+#include "cuttlefish/host/libs/avb/android_version.h"
+#include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/metrics/guest/flag_metrics.h"
 #include "cuttlefish/result/result.h"
 
@@ -31,6 +32,7 @@ Result<std::vector<GuestMetrics>> GetGuestMetrics(const Guests& guests) {
   std::vector<GuestMetrics> result;
   result.reserve(guests.guest_infos.size());
 
+  NativeFilesystem fs;
   for (int i = 0; i < guests.guest_infos.size(); i++) {
     const std::string boot_image_path =
         fmt::format("{}/boot.img", guests.guest_infos[i].product_out);
@@ -38,7 +40,7 @@ Result<std::vector<GuestMetrics>> GetGuestMetrics(const Guests& guests) {
     // device group is created
     // for example, in `cvd create --config_file` cases
     std::string os_version =
-        ReadAndroidVersionFromBootImage(boot_image_path).value_or("");
+        ReadAndroidVersion(fs, boot_image_path).value_or("");
 
     result.emplace_back(GuestMetrics{
         .instance_id = guests.guest_infos[i].instance_id,

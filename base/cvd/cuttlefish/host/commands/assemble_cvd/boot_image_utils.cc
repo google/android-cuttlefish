@@ -26,7 +26,6 @@
 #include <ios>
 #include <memory>
 #include <optional>
-#include <regex>
 #include <string>
 #include <utility>
 
@@ -45,7 +44,6 @@
 #include "cuttlefish/host/commands/assemble_cvd/boot_image/vendor_boot_image_builder.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk/generate_persistent_bootconfig.h"
 #include "cuttlefish/host/libs/avb/avb.h"
-#include "cuttlefish/host/libs/avb/parser.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/io/chroot.h"
@@ -454,30 +452,5 @@ Result<void> RepackGem5BootImage(
   final_rd.close();
 
   return {};
-}
-
-Result<std::string> ReadAndroidVersionFromBootImage(
-    const std::string& boot_image_path) {
-  NativeFilesystem fs;
-  std::unique_ptr<ReaderSeeker> boot_image =
-      CF_EXPECT(fs.OpenReadOnly(boot_image_path));
-  CF_EXPECT(boot_image.get());
-
-  AvbParser avb_parser = CF_EXPECT(AvbParser::Parse(*boot_image));
-
-  Result<std::string> os_version =
-      avb_parser.LookupProperty("com.android.build.boot.os_version");
-  // if the OS version is "None", or the prop does not exist, it wasn't set
-  // when the boot image was made.
-  if (!os_version.has_value() || *os_version == "None") {
-    LOG(INFO) << "Could not extract os version from " << boot_image_path
-              << ". Defaulting to 0.0.0.";
-    return "0.0.0";
-  }
-
-  std::regex re("[1-9][0-9]*([.][0-9]+)*");
-  CF_EXPECTF(std::regex_match(*os_version, re),
-             "Version string is not a valid version: '{}'", *os_version);
-  return os_version;
 }
 }  // namespace cuttlefish

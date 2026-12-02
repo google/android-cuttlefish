@@ -46,8 +46,6 @@ Result<void> RepackGem5BootImage(const std::string& initrd_path,
                                  const std::optional<BootConfigPartition>&,
                                  const std::string& unpack_dir,
                                  const std::string& input_ramdisk_path);
-Result<std::string> ReadAndroidVersionFromBootImage(
-    const std::string& boot_image_path);
 
 Result<void> UnpackRamdisk(const std::string& original_ramdisk_path,
                            const std::string& ramdisk_stage_dir);
