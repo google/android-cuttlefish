@@ -1,4 +1,5 @@
 src/operator/operator /usr/lib/cuttlefish-common/bin/
 src/host_orchestrator/host_orchestrator /usr/lib/cuttlefish-common/bin/
-src/operator/webui/dist/static /usr/share/cuttlefish-common/operator/
+src/operator/webui/dist/webui/3rdpartylicenses.txt /usr/share/cuttlefish-common/operator/static/
+src/operator/webui/dist/webui/browser/* /usr/share/cuttlefish-common/operator/static/
 src/operator/intercept /usr/share/cuttlefish-common/operator/
