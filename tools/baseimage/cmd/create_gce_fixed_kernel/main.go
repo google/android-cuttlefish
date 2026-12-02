@@ -18,6 +18,8 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"regexp"
+	"strings"
 
 	"github.com/google/android-cuttlefish/tools/baseimage/pkg/cli"
 	"github.com/google/android-cuttlefish/tools/baseimage/pkg/gce"
@@ -26,6 +28,8 @@ import (
 
 // Cuttlefish base images are based on debian images.
 const debianSourceImageProject = "debian-cloud"
+
+var linuxImageDebRe = regexp.MustCompile(`^linux-image-[0-9]+\.[0-9]+\.[0-9]+[a-z0-9.+-]*$`)
 
 // Flags
 var (
@@ -44,6 +48,25 @@ func init() {
 	flag.IntVar(&debianVersion, "debian-version", 13, "Debian version: https://www.debian.org/releases")
 	flag.StringVar(&linuxImageDeb, "linux-image-deb", "", "linux-image-* package name. E.g. linux-image-6.1.0-40-cloud-amd64. Defaults to the newest kernel, backports included, that the NVIDIA driver builds against")
 	flag.StringVar(&imageName, "image-name", "", "output GCE image name")
+}
+
+func validateLinuxImageDeb(pkg string, targetArch gce.Arch) error {
+	if !linuxImageDebRe.MatchString(pkg) {
+		return fmt.Errorf("invalid `-linux-image-deb` %q: expected a concrete kernel package like linux-image-6.12.118+deb13-cloud-amd64", pkg)
+	}
+	var wantSuffix string
+	switch targetArch {
+	case gce.ArchX86:
+		wantSuffix = "-amd64"
+	case gce.ArchArm:
+		wantSuffix = "-arm64"
+	default:
+		return fmt.Errorf("unsupported arch: %v", targetArch)
+	}
+	if !strings.HasSuffix(pkg, wantSuffix) {
+		return fmt.Errorf("`-linux-image-deb` %q must end with %q", pkg, wantSuffix)
+	}
+	return nil
 }
 
 func main() {
@@ -65,6 +88,11 @@ func main() {
 	sourceImageFamily, err := gce.DebianImageFamily(debianVersion, arch.GceArch())
 	if err != nil {
 		log.Fatal(err)
+	}
+	if linuxImageDeb != "" {
+		if err := validateLinuxImageDeb(linuxImageDeb, arch.GceArch()); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	h, err := gce.NewGceHelper(project, zone)
