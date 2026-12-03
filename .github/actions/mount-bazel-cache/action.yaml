@@ -5,17 +5,25 @@ inputs:
   writable:
     required: false
     default: "false"
+  include-os-release:
+    required: false
+    default: "false"
 runs:
   using: "composite"
   steps:
   - name: Generate cache key prefix
     id: cache-key
-    # Cache is keyed by action definition and target branch. Release branches
+    # Cache is keyed by action definition, target branch, and optionally host OS
+    # release (for actions that link against host libraries). Release branches
     # (version-*) never fall back to main's cache.
     run: |
       JOB_HASH=$(yq . .github/actions/${INPUTS_ACTION_NAME}/action.yaml | sha256sum | cut -d' ' -f1)
       BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME}}"
-      PREFIX="${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${INPUTS_ACTION_NAME}-${JOB_HASH}"
+      OS_SUFFIX=""
+      if [[ "${INPUTS_INCLUDE_OS_RELEASE}" == "true" && -r /etc/os-release ]]; then
+        OS_SUFFIX="-$(. /etc/os-release && echo "${ID}-${VERSION_ID:-${VERSION_CODENAME:-unknown}}")"
+      fi
+      PREFIX="${{ runner.os }}-${{ runner.arch }}${OS_SUFFIX}-bazel-disk-cache-${INPUTS_ACTION_NAME}-${JOB_HASH}"
       echo "CACHE_KEY_PREFIX=${PREFIX}-${BRANCH}" >> "$GITHUB_OUTPUT"
       if [[ "${BRANCH}" != version-* ]]; then
         echo "FALLBACK_CACHE_KEY_PREFIX=${PREFIX}-main" >> "$GITHUB_OUTPUT"
@@ -23,6 +31,7 @@ runs:
     shell: bash
     env:
       INPUTS_ACTION_NAME: ${{ inputs.action-name }}
+      INPUTS_INCLUDE_OS_RELEASE: ${{ inputs.include-os-release }}
   - name: Restore cache
     if: inputs.writable != 'true'
     uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4

@@ -206,7 +206,7 @@ jobs:
           popd
         done
   run-cvd-unit-tests:
-    runs-on: ubuntu-24.04-64core
+    runs-on: ubuntu-22.04-64core
     steps:
     - name: Checkout repository
       uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
@@ -216,6 +216,7 @@ jobs:
       uses: ./.github/actions/mount-bazel-cache
       with:
         action-name: "run-cvd-unit-tests"
+        include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
     - name: Run cvd unit tests
