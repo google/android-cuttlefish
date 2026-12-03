@@ -78,6 +78,8 @@ jobs:
       run: |
         brew install qemu dosfstools lz4
         qemu-system-x86_64 --version
+        echo "::notice title=displays::$(qemu-system-x86_64 -display help \
+          | tr '\n' ' ')"
         brew list dosfstools
       shell: bash
     - name: Package the macOS host tools
@@ -182,6 +184,9 @@ jobs:
         EOF
         # A screenshot is not worth failing the job over.
         shoot() {
+          # Fails without the Screen Recording permission.
+          screencapture -x "$CF/logs/desktop-$1.png" \
+            || echo "::warning::screencapture $1 failed"
           python3 "$CF/screendump.py" \
             /tmp/cf_avd_*/cvd-1/internal/qemu_monitor.sock \
             "$CF/logs/screen-$1.png" || true
@@ -223,6 +228,8 @@ jobs:
         cvd fleet || true
         ps -axo pid,ppid,etime,command | grep -E 'cf/|qemu-system' \
           | grep -v grep | cut -c1-200 || true
+        echo "::notice title=screenshots::$(sips -g pixelWidth \
+          -g pixelHeight "$CF"/logs/*.png | tr '\n' ' ')"
         exit $rc
       shell: bash
     - name: Logs
