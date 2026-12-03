@@ -40,6 +40,7 @@
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/io/read_exact.h"
@@ -162,7 +163,7 @@ Result<std::vector<MonitorCommand>> LegacyTi50Emulator::Commands() {
   command.AddParameter("-s");
   command.AddParameter("--control_socket=",
                        instance_.PerInstancePath(kControlSocketName));
-  command.AddParameter("-p=", instance_.instance_dir());
+  command.AddParameter("-p=", PerInstanceTi50Path(instance_));
 
   std::vector<MonitorCommand> commands;
   commands.emplace_back(CF_EXPECT(log_tee_.CreateFullLogTee(command, "ti50")));
@@ -192,8 +193,8 @@ Result<void> LegacyTi50Emulator::WaitForAvailability() {
   CF_EXPECT_EQ(absl::string_view(buf, sizeof(buf)), kExpectedReady,
                "Ti50 emulator should return 'READY'");
 
-  CF_EXPECT(ResetGpio(instance_.PerInstancePath("gpioPltRst")));
-  CF_EXPECT(InitializeTpm(instance_.PerInstancePath("direct_tpm_fifo")));
+  CF_EXPECT(ResetGpio(PerInstanceTi50Path(instance_, "gpioPltRst")));
+  CF_EXPECT(InitializeTpm(PerInstanceTi50Path(instance_, "direct_tpm_fifo")));
   return {};
 }
 

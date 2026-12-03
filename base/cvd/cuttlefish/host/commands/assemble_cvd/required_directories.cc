@@ -23,6 +23,7 @@
 
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 
 namespace cuttlefish {
 namespace {
@@ -48,6 +49,7 @@ std::vector<std::string> RequiredDirectories(
       instance.instance_uds_dir(),                                   //
       instance.instance_internal_uds_dir(),                          //
       instance.PerInstanceGrpcSocketPath(""),                        //
+      PerInstanceTi50Path(instance),                                 //
   };
 }
 

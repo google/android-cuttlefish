@@ -15,8 +15,11 @@
 
 #pragma once
 
+#include <string>
+
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/io/filesystem.h"
 
 namespace cuttlefish {
@@ -30,5 +33,11 @@ namespace cuttlefish {
 // (`cuttlefish-guest-config.txtpb`), added when the first such feature lands.
 bool IsLegacyTi50Emulator(absl::string_view ti50_emulator_path,
                           ReadFilesystem& fs);
+
+// Returns the per-instance Ti50 emulator directory under `instance_dir`, or a
+// path inside it when `file_name` is non-empty.
+std::string PerInstanceTi50Path(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    absl::string_view file_name = "");
 
 }  // namespace cuttlefish
