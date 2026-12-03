@@ -15,6 +15,7 @@ cf_cc_binary(
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/utils:tee_logging",
         "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:runner_defs",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
