@@ -141,6 +141,8 @@ jobs:
           --bootloader_build=15108624/u-boot_qemu_x86_64 \
           --target_directory="$CF/fetch" --host_substitutions=only
         ls -l "$CF/fetch" "$CF/fetch/bin"
+        printf '\nsupports_bgra_framebuffers=true\n' \
+          >> "$CF/fetch/android-info.txt"
         df -h /tmp
       shell: bash
     - name: cvd create
@@ -230,6 +232,9 @@ jobs:
           | grep -v grep | cut -c1-200 || true
         echo "::notice title=screenshots::$(sips -g pixelWidth \
           -g pixelHeight "$CF"/logs/*.png | tr '\n' ' ')"
+        echo "::notice title=format::$(grep -aoh \
+          'display_framebuffer_format=[a-z]*' \
+          "$HOME"/cuttlefish/instances/*/logs/launcher.log | sort | uniq -c)"
         exit $rc
       shell: bash
     - name: Logs
