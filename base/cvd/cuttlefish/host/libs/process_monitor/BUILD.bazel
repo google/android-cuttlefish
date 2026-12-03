@@ -17,7 +17,7 @@ cf_cc_library(
         "//cuttlefish/common/libs/transport:channel",
         "//cuttlefish/common/libs/transport:channel_sharedfd",
         "//cuttlefish/common/libs/utils:contains",
-        "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/posix:strerror",
