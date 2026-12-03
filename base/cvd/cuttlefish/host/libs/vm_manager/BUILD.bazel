@@ -101,7 +101,7 @@ cf_cc_library(
         "//cuttlefish/common/libs/utils:wait_for_unix_socket",
         "//cuttlefish/files:directory_exists",
         "//cuttlefish/files:file_exists",
-        "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:snapshot_utils",
         "//cuttlefish/host/libs/config:config_constants",
         "//cuttlefish/host/libs/config:config_instance_derived",
         "//cuttlefish/host/libs/config:config_utils",
