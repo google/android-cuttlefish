@@ -424,6 +424,9 @@ class DeviceControlApp {
 
     this.#updateDeviceHardwareDetails(
         this.#deviceConnection.description.hardware);
+    if (typeof initRadioControls === 'function') {
+      initRadioControls(this.#deviceConnection.description);
+    }
 
     // Show the error message and disable buttons when the WebRTC connection
     // fails.
