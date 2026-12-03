@@ -6,6 +6,12 @@ package(
     default_visibility = ["//:android_cuttlefish"],
 )
 
+cf_cc_library(
+    name = "runner_defs",
+    srcs = ["runner/defs.cc"],
+    hdrs = ["runner/defs.h"],
+)
+
 proto_library(
     name = "run_cvd_proto",
     srcs = ["runner/run_cvd.proto"],
@@ -19,12 +25,10 @@ cc_proto_library(
 cf_cc_library(
     name = "command_util",
     srcs = [
-        "runner/defs.cc",
         "snapshot_utils.cc",
         "util.cc",
     ],
     hdrs = [
-        "runner/defs.h",
         "snapshot_utils.h",
         "util.h",
     ],
@@ -38,6 +42,7 @@ cf_cc_library(
         "//cuttlefish/files:directory_contents",
         "//cuttlefish/files:directory_exists",
         "//cuttlefish/files:file_exists",
+        "//cuttlefish/host/libs/command_util:runner_defs",
         "//cuttlefish/host/libs/config:config_instance_derived",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/io:write_exact",
