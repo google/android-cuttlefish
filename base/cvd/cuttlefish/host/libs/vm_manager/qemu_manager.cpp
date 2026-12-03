@@ -482,6 +482,10 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
       IsGfxstreamMode(gpu_mode)) {
     qemu_cmd.AddParameter("-vnc");
     qemu_cmd.AddParameter("127.0.0.1:", instance.qemu_vnc_server_port());
+#ifdef __APPLE__
+    qemu_cmd.AddParameter("-display");
+    qemu_cmd.AddParameter("cocoa");
+#endif
   } else {
     qemu_cmd.AddParameter("-display");
     qemu_cmd.AddParameter("none");
