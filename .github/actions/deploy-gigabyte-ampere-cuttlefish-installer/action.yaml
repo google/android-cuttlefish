@@ -15,31 +15,37 @@ runs:
       version: '>= 363.0.0'
   - name: Deploy installer image into Artifact Registry
     run: |
-      REPO=gigabyte-ampere-server-installer
-      pushd ${INPUTS_PATH}
-      ISO=$(find . -name '*.iso.xz')
-      gcloud artifacts generic upload \
-        --location=us \
-        --package="debian-installer" \
-        --project="android-cuttlefish-artifacts" \
-        --repository="${REPO}" \
-        --version="${INPUTS_IMAGE_VERSION}" \
-        --skip-existing \
-        --source="${ISO}"
-      gcloud artifacts versions delete ${INPUTS_DEPLOY_CHANNEL} \
-        --location=us \
-        --package="debian-installer" \
-        --project="android-cuttlefish-artifacts" \
-        --quiet \
-        --repository="${REPO}" || true
-      gcloud artifacts generic upload \
-        --location=us \
-        --package="debian-installer" \
-        --project="android-cuttlefish-artifacts" \
-        --repository="${REPO}" \
-        --version="${INPUTS_DEPLOY_CHANNEL}" \
-        --source="${ISO}"
-      popd
+      set -euo pipefail
+      : "${INPUTS_IMAGE_VERSION:?image-version must be non-empty}"
+      : "${INPUTS_DEPLOY_CHANNEL:?deploy-channel must be non-empty}"
+      COMMON_ARGS=(
+        --location=us
+        --project="android-cuttlefish-artifacts"
+        --repository="gigabyte-ampere-server-installer"
+        --package="debian-installer"
+      )
+
+      EXISTING=$(gcloud artifacts files list "${COMMON_ARGS[@]}" \
+        --version="${INPUTS_IMAGE_VERSION}" --format="value(name)")
+
+      if [[ -n "${EXISTING}" ]]; then
+        TMPDIR=$(mktemp -d)
+        trap 'rm -rf "${TMPDIR}"' EXIT
+        gcloud artifacts generic download "${COMMON_ARGS[@]}" \
+          --version="${INPUTS_IMAGE_VERSION}" --destination="${TMPDIR}"
+        ISO=$(find "${TMPDIR}" -type f -name '*.iso.xz')
+      else
+        ISO=$(find "${INPUTS_PATH}" -type f -name '*.iso.xz')
+        test -f "${ISO}"
+        gcloud artifacts generic upload "${COMMON_ARGS[@]}" \
+          --version="${INPUTS_IMAGE_VERSION}" --source="${ISO}"
+      fi
+      test -f "${ISO}"
+
+      gcloud artifacts versions delete "${INPUTS_DEPLOY_CHANNEL}" \
+        "${COMMON_ARGS[@]}" --quiet || true
+      gcloud artifacts generic upload "${COMMON_ARGS[@]}" \
+        --version="${INPUTS_DEPLOY_CHANNEL}" --source="${ISO}"
     shell: bash
     env:
       INPUTS_DEPLOY_CHANNEL: ${{ inputs.deploy-channel }}
