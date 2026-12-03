@@ -68,6 +68,8 @@ RUN [ "${INCLUDE_METRICS}" = "false" ] || apt install -y --no-install-recommends
 FROM runner-base AS runner-prod
 
 ARG REPO
+ARG DEBIAN_VERSION=
+ARG DEBIAN_VERSION_SUFFIX=${DEBIAN_VERSION:+=${DEBIAN_VERSION}}
 ARG INCLUDE_METRICS=false
 RUN install -m 0755 -d /etc/apt/keyrings
 RUN curl -fsSL https://us-apt.pkg.dev/doc/repo-signing-key.gpg -o /etc/apt/keyrings/android-cuttlefish-artifacts.asc
@@ -76,11 +78,11 @@ RUN echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/and
     | tee /etc/apt/sources.list.d/android-cuttlefish-artifacts.list > /dev/null
 RUN apt update
 RUN apt install -y --no-install-recommends \
-    cuttlefish-base \
-    cuttlefish-user \
-    cuttlefish-orchestration
+    "cuttlefish-base${DEBIAN_VERSION_SUFFIX}" \
+    "cuttlefish-user${DEBIAN_VERSION_SUFFIX}" \
+    "cuttlefish-orchestration${DEBIAN_VERSION_SUFFIX}"
 RUN [ "${INCLUDE_METRICS}" = "false" ] || apt install -y --no-install-recommends \
-    cuttlefish-metrics
+    "cuttlefish-metrics${DEBIAN_VERSION_SUFFIX}"
 
 
 FROM runner-${BUILD_OPTION} AS runner
