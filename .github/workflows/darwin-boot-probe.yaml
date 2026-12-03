@@ -1,6 +1,7 @@
 name: Darwin boot probe
 
 on:
+  pull_request:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
