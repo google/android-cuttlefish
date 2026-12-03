@@ -319,6 +319,10 @@ Result<std::set<std::string>> PreservingOnResume(
   preserving.insert("persistent_vbmeta.img");
   preserving.insert("oemlock_secure");
   preserving.insert("oemlock_insecure");
+  preserving.insert("flash_bank0");
+  preserving.insert("flash_bank1");
+  preserving.insert("pmu_init_state");
+  preserving.insert("apfwbootmode");
   // Preserve logs if restoring from a snapshot.
   if (!snapshot_path.empty()) {
     preserving.insert(kLogNameKernel);
