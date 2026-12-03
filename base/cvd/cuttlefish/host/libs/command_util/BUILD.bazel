@@ -23,22 +23,6 @@ cc_proto_library(
 )
 
 cf_cc_library(
-    name = "command_util",
-    srcs = ["util.cc"],
-    hdrs = ["util.h"],
-    deps = [
-        ":libcuttlefish_run_cvd_proto",
-        "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/command_util:runner_defs",
-        "//cuttlefish/host/libs/config:config_instance_derived",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/io:write_exact",
-        "//cuttlefish/posix:strerror",
-        "//cuttlefish/result",
-    ],
-)
-
-cf_cc_library(
     name = "snapshot_utils",
     srcs = ["snapshot_utils.cc"],
     hdrs = ["snapshot_utils.h"],
@@ -61,5 +45,21 @@ cf_cc_library(
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "util",
+    srcs = ["util.cc"],
+    hdrs = ["util.h"],
+    deps = [
+        ":libcuttlefish_run_cvd_proto",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/host/libs/command_util:runner_defs",
+        "//cuttlefish/host/libs/config:config_instance_derived",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/io:write_exact",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/result",
     ],
 )
