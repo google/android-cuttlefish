@@ -659,7 +659,7 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   // /dev/hvc16 = Ti50 TPM FIFO
   if (!instance.ti50_emulator().empty()) {
     // TODO
-    // add_hvc_socket(instance.PerInstancePath("direct_tpm_fifo"));
+    // add_hvc_socket(PerInstanceTi50Path(instance, "direct_tpm_fifo"));
     add_hvc_sink();
   } else {
     add_hvc_sink();

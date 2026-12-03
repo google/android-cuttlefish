@@ -111,6 +111,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:guest_hwui_renderer",
         "//cuttlefish/host/libs/config:guest_renderer_preload",
         "//cuttlefish/host/libs/config:mte",
+        "//cuttlefish/host/libs/config:ti50_emulator",
         "//cuttlefish/host/libs/config/adb",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/vm_manager",

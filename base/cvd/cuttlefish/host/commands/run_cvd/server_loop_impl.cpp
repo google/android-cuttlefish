@@ -39,8 +39,9 @@
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/files/directory_exists.h"
+#include "cuttlefish/files/recursively_remove_directory.h"
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
-#include "cuttlefish/host/commands/run_cvd/launch/ti50_emulator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/command_util/runner/run_cvd.pb.h"
@@ -49,6 +50,7 @@
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/data_image.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/image_aggregator/disk_image.h"
@@ -427,9 +429,16 @@ bool ServerLoopImpl::PowerwashFiles() {
 
   // TODO(schuffelen): Clean up duplication with assemble_cvd
   unlink(instance_.PerInstancePath("NVChip").c_str());
-  Result<void> ti50_reset_res = ResetTi50Emulator(instance_);
-  if (!ti50_reset_res.has_value()) {
-    LOG(ERROR) << "ResetTi50Emulator failed: " << ti50_reset_res.error();
+  const std::string ti50_dir = PerInstanceTi50Path(instance_);
+  if (DirectoryExists(ti50_dir, /* follow_symlinks */ false)) {
+    const Result<void> rm_res = RecursivelyRemoveDirectory(ti50_dir);
+    if (!rm_res.has_value()) {
+      LOG(ERROR) << "Failed to remove ti50 directory: " << rm_res.error();
+    }
+  }
+  const Result<void> mkdir_res = EnsureDirectoryExists(ti50_dir);
+  if (!mkdir_res.has_value()) {
+    LOG(ERROR) << "Failed to recreate ti50 directory: " << mkdir_res.error();
   }
 
   const std::string kregistry_path = AccessKregistryPath(instance_);

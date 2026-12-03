@@ -17,9 +17,13 @@
 
 #include <stddef.h>
 
+#include <string>
+
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/host/libs/config/config_constants.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/io/filesystem.h"
 
 namespace cuttlefish {
@@ -47,6 +51,15 @@ bool IsLegacyTi50Emulator(absl::string_view ti50_emulator_path,
     return false;
   }
   return fs.OpenReadOnly(absl::StrCat(dir, "ti50-emulator-kernel")).has_value();
+}
+
+std::string PerInstanceTi50Path(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    absl::string_view file_name) {
+  if (file_name.empty()) {
+    return instance.PerInstancePath(kTi50DirName);
+  }
+  return instance.PerInstancePath(absl::StrCat(kTi50DirName, "/", file_name));
 }
 
 }  // namespace cuttlefish

@@ -693,6 +693,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/host/libs/config:config_constants",
         "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:ti50_emulator",
         "@abseil-cpp//absl/strings",
     ],
 )
