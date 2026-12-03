@@ -17,6 +17,7 @@ cf_cc_binary(
         "//cuttlefish/files:recursively_remove_directory",
         "//cuttlefish/flag_parser",
         "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:runner_defs",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/result",
