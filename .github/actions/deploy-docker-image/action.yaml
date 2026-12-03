@@ -10,13 +10,32 @@ inputs:
 runs:
   using: "composite"
   steps:
+  - name: Set up Cloud SDK
+    uses: 'google-github-actions/setup-gcloud@26f734c2779b00b7dda794207734c511110a4368'  # v3.0.0
+    with:
+      version: '>= 363.0.0'
   - name: Deploy docker image into Artifact Registry
     run: |
-      TAG=${INPUTS_IMAGE_VERSION}-${INPUTS_ARCH}
-      REMOTE_IMAGE_TAG=us-docker.pkg.dev/android-cuttlefish-artifacts/cuttlefish-orchestration/${INPUTS_IMAGE_NAME}:${TAG}
+      set -euo pipefail
+      if [[ -z "${INPUTS_IMAGE_VERSION}" ]]; then
+        echo "image-version must be non-empty" >&2
+        exit 1
+      fi
+      TAG="${INPUTS_IMAGE_VERSION}-${INPUTS_ARCH}"
+      REMOTE_IMAGE_TAG="us-docker.pkg.dev/android-cuttlefish-artifacts/cuttlefish-orchestration/${INPUTS_IMAGE_NAME}:${TAG}"
 
-      docker tag ${INPUTS_IMAGE_NAME} ${REMOTE_IMAGE_TAG}
-      docker push ${REMOTE_IMAGE_TAG}
+      EXISTING=$(gcloud artifacts tags list \
+        --location=us --project="android-cuttlefish-artifacts" \
+        --repository="cuttlefish-orchestration" --package="${INPUTS_IMAGE_NAME}" \
+        --filter="name=\"projects/android-cuttlefish-artifacts/locations/us/repositories/cuttlefish-orchestration/packages/${INPUTS_IMAGE_NAME}/tags/${TAG}\"" \
+        --format="value(version.basename())")
+      if [[ -n "${EXISTING}" ]]; then
+        echo "${REMOTE_IMAGE_TAG} already exists (${EXISTING}); skipping push."
+        exit 0
+      fi
+
+      docker tag "${INPUTS_IMAGE_NAME}" "${REMOTE_IMAGE_TAG}"
+      docker push "${REMOTE_IMAGE_TAG}"
     shell: bash
     env:
       INPUTS_ARCH: ${{ inputs.arch }}
