@@ -18,14 +18,19 @@ runs:
       REPO=gigabyte-ampere-server-installer
       pushd ${INPUTS_PATH}
       ISO=$(find . -name '*.iso.xz')
-      gcloud artifacts generic upload \
+      if ! gcloud artifacts versions describe "${INPUTS_IMAGE_VERSION}" \
         --location=us \
         --package="debian-installer" \
         --project="android-cuttlefish-artifacts" \
-        --repository="${REPO}" \
-        --version="${INPUTS_IMAGE_VERSION}" \
-        --skip-existing \
-        --source="${ISO}"
+        --repository="${REPO}" >/dev/null 2>&1; then
+        gcloud artifacts generic upload \
+          --location=us \
+          --package="debian-installer" \
+          --project="android-cuttlefish-artifacts" \
+          --repository="${REPO}" \
+          --version="${INPUTS_IMAGE_VERSION}" \
+          --source="${ISO}"
+      fi
       gcloud artifacts versions delete ${INPUTS_DEPLOY_CHANNEL} \
         --location=us \
         --package="debian-installer" \
