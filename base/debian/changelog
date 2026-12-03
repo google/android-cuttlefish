@@ -1,3 +1,11 @@
+cuttlefish-common (1.59.3) unstable; urgency=medium
+
+  * avb: Fix null-dereference in AvbParser::LookupProperty by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3758
+  * Preserve Ti50 emulator persistent state files on resume by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3770
+  * ci: Fix Gigabyte Ampere installer upload --skip-existing error by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3773
+
+ -- Ram Muthiah <rammuthiah@google.com>  Thu, 03 Dec 2026 15:26:52 +0000
+
 cuttlefish-common (1.59.2) unstable; urgency=medium
 
   * baseimage: Purge unused Debian EDK2 firmware packages by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3636
