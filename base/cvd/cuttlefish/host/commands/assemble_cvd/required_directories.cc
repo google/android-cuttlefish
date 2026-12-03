@@ -23,6 +23,7 @@
 
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 
 namespace cuttlefish {
 namespace {
@@ -37,22 +38,28 @@ std::vector<std::string> RequiredDirectories(
   };
 }
 
+// Returns directories that must exist under `instance` before launch.
 std::vector<std::string> RequiredDirectories(
     const CuttlefishConfig::InstanceSpecific& instance) {
-  return {
-      instance.instance_dir(),                                       //
-      absl::StrCat(instance.instance_dir(), "/", kInternalDirName),  //
-      absl::StrCat(instance.instance_dir(), "/", kSharedDirName),    //
-      absl::StrCat(instance.instance_dir(), "/recording"),           //
-      instance.PerInstanceLogPath(""),                               //
-      instance.instance_uds_dir(),                                   //
-      instance.instance_internal_uds_dir(),                          //
-      instance.PerInstanceGrpcSocketPath(""),                        //
+  std::vector<std::string> dirs = {
+      instance.instance_dir(),
+      absl::StrCat(instance.instance_dir(), "/", kInternalDirName),
+      absl::StrCat(instance.instance_dir(), "/", kSharedDirName),
+      absl::StrCat(instance.instance_dir(), "/recording"),
+      instance.PerInstanceLogPath(""),
+      instance.instance_uds_dir(),
+      instance.instance_internal_uds_dir(),
+      instance.PerInstanceGrpcSocketPath(""),
   };
+  if (!instance.ti50_emulator().empty()) {
+    dirs.emplace_back(PerInstanceTi50Path(instance));
+  }
+  return dirs;
 }
 
 }  // namespace
 
+// Returns all root, environment, and per-instance directories to create.
 std::vector<std::string> RequiredDirectories(const CuttlefishConfig& config) {
   std::vector<std::string> required = {
       config.root_dir(),              //

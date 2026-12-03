@@ -15,9 +15,12 @@
 
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
 
+#include <utility>
+
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/io/in_memory_fs.h"
 #include "cuttlefish/result/result_matchers.h"
 
@@ -54,6 +57,17 @@ TEST(Ti50EmulatorConfigTest, RelativeAndRootPaths) {
   EXPECT_TRUE(IsLegacyTi50Emulator("/run.sh", fs));
   EXPECT_TRUE(IsLegacyTi50Emulator("//run.sh", fs));
   EXPECT_FALSE(IsLegacyTi50Emulator("/", fs));
+}
+
+TEST(Ti50EmulatorConfigTest, PerInstanceTi50PathUsesTi50Subdirectory) {
+  CuttlefishConfig config;
+  config.set_root_dir("/tmp/cf_root");
+  const CuttlefishConfig::InstanceSpecific instance =
+      std::as_const(config).ForInstance(1);
+
+  EXPECT_EQ(PerInstanceTi50Path(instance), "/tmp/cf_root/instances/cvd-1/ti50");
+  EXPECT_EQ(PerInstanceTi50Path(instance, "direct_tpm_fifo"),
+            "/tmp/cf_root/instances/cvd-1/ti50/direct_tpm_fifo");
 }
 
 }  // namespace

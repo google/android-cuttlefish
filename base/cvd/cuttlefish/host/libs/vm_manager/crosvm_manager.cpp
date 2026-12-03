@@ -59,6 +59,7 @@
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_builder.h"
@@ -984,7 +985,7 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
 
   // /dev/hvc16 = Ti50 TPM FIFO
   if (!instance.ti50_emulator().empty()) {
-    crosvm_cmd.AddHvcSocket(instance.PerInstancePath("direct_tpm_fifo"));
+    crosvm_cmd.AddHvcSocket(PerInstanceTi50Path(instance, "direct_tpm_fifo"));
   } else {
     crosvm_cmd.AddHvcSink();
   }

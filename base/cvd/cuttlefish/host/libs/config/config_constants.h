@@ -55,6 +55,7 @@ inline constexpr char kInternalDirName[] = "internal";
 inline constexpr char kGrpcSocketDirName[] = "grpc_socket";
 inline constexpr char kSharedDirName[] = "shared";
 inline constexpr char kLogDirName[] = "logs";
+inline constexpr char kTi50DirName[] = "ti50";
 inline constexpr char kCrosvmVarEmptyDir[] = "/var/empty";
 inline constexpr char kKernelLoadedMessage[] = "] Linux version";
 inline constexpr char kBootloaderLoadedMessage[] = "U-Boot 20";
