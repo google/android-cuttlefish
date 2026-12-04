@@ -62,6 +62,7 @@
 #include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
 #include "cuttlefish/host/commands/cvd/cli/commands/host_tool_target.h"
+#include "cuttlefish/host/commands/cvd/cli/commands/x86_fsrm_workaround.h"
 #ifdef __linux__
 #include "cuttlefish/host/commands/cvd/cli/commands/monitor/monitor.h"
 #endif
@@ -81,6 +82,7 @@
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/io/string.h"
 #include "cuttlefish/metrics/device_metrics_orchestration.h"
 #include "cuttlefish/posix/remove.h"
@@ -540,6 +542,8 @@ Result<void> CvdStartCommandHandler::Handle(const CommandRequest& request) {
 
   CF_EXPECT(UpdateInstanceArgs(subcmd_args, group));
   CF_EXPECT(UpdateWebrtcDeviceIds(subcmd_args, group));
+  NativeFilesystem fs;
+  CF_EXPECT(ApplyX86FsrmWorkaround(subcmd_args, group, fs));
   CF_EXPECT(UpdateEnvs(envs, group));
   const auto bin = CF_EXPECT(FindStartBin(group.HostArtifactsPath()));
 
