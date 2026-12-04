@@ -1,0 +1,44 @@
+diff --git a/sed/execute.c b/sed/execute.c
+--- a/sed/execute.c
++++ b/sed/execute.c
+@@ -598,6 +598,7 @@ open_next_file (const char *name, struct input *input)
+       if (!S_ISREG (input->st.st_mode))
+         panic (_("couldn't edit %s: not a regular file"), input->in_file_name);
+ 
++#if 0
+       if (is_selinux_enabled () > 0)
+         {
+           char *con;
+@@ -620,17 +621,20 @@ open_next_file (const char *name, struct input *input)
+                          program_name, input->in_file_name, strerror (errno));
+             }
+         }
++#endif
+ 
+       output_file.fp = ck_mkstemp (&input->out_file_name, tmpdir, "sed",
+                                    write_mode);
+       output_file.missing_newline = false;
+       free (tmpdir);
+ 
++#if 0
+       if (reset_fscreatecon)
+         {
+           setfscreatecon (old_fscreatecon);
+           freecon (old_fscreatecon);
+         }
++#endif
+ 
+       if (!output_file.fp)
+         panic (_("couldn't open temporary file %s: %s"), input->out_file_name,
+diff --git a/sed/sed.c b/sed/sed.c
+--- a/sed/sed.c
++++ b/sed/sed.c
+@@ -114,7 +114,7 @@ static void
+ selinux_support (void)
+ {
+   putchar ('\n');
+-#if HAVE_SELINUX_SELINUX_H
++#if 0
+   puts (_("This sed program was built with SELinux support."));
+   if (is_selinux_enabled ())
+     puts (_("SELinux is enabled on this system."));

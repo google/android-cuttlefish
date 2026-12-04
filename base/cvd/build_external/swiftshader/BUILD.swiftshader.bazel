@@ -1,8 +1,6 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
 
-load("@//:build_variables.bzl", "COPTS")
-
 package(
     default_visibility = [
         "@//:android_cuttlefish",
@@ -1480,6 +1478,7 @@ cc_library(
         "-DBLAKE3_NO_SSE41",
         "-DBLAKE3_USE_NEON=0",
         "-DHAVE_UNW_ADD_DYNAMIC_FDE",
+        "-ftrivial-auto-var-init=zero",
         "-Wno-comment",
         "-Wno-deprecated-anon-enum-enum-conversion",
         "-Wno-deprecated-declarations",
@@ -1493,7 +1492,6 @@ cc_library(
         "-Wno-unused-parameter",
         "-Wno-unused-variable",
     ],
-    cxxopts = COPTS,
     includes = [
         "third_party/llvm-16.0/configs/common/include",
         "third_party/llvm-16.0/configs/common/lib/ExecutionEngine/JITLink",
@@ -1622,7 +1620,8 @@ cc_library(
         "@platforms//os:windows": [
         ],
     }),
-    cxxopts = COPTS + [
+    cxxopts = [
+        "-ftrivial-auto-var-init=zero",
         "-DNDEBUG",
         "-DREACTOR_ANONYMOUS_MMAP_NAME=swiftshader_jit",
         "-DSWIFTSHADER_DEVICE_MEMORY_ALLOCATION_ALIGNMENT=4096",

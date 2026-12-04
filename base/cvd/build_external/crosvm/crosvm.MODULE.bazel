@@ -98,7 +98,6 @@ crosvm_bin.annotation(
 # git_repository.
 crosvm_bin.annotation(
     build_script_data = ["@@//:minijail_sources"],
-    build_script_rundir = "external/+_repo_rules+crosvm/third_party/minijail",
     crate = "minijail-sys",
     patch_args = ["-p1"],
     # crates_universe checks out only a subdirectory of the repository, so the

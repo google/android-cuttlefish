@@ -5,6 +5,7 @@ git_override(
     patches = [
         # See cl/711879539
         "@//build_external/sandboxed_api:PATCH.sandboxed_api.util.visibility.patch",
+        "@//build_external/sandboxed_api:PATCH.sandboxed_api.bazel9.patch",
     ],
     remote = "https://github.com/google/sandboxed-api.git",
 )

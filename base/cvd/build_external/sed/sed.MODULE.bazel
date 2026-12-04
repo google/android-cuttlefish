@@ -1,0 +1,9 @@
+# sed 4.10.bcr.3 detects host <selinux/selinux.h> via rules_cc_autoconf even
+# when with_selinux=False, causing undefined references to is_selinux_enabled
+# et al. on runners with libselinux1-dev installed.
+single_version_override(
+    module_name = "sed",
+    patch_strip = 1,
+    patches = ["@//build_external/sed:disable_selinux.patch"],
+    version = "4.10.bcr.3",
+)

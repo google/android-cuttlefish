@@ -2,21 +2,44 @@ diff --git a/build.rs b/build.rs
 index 51ddb56..f43ce71 100644
 --- a/build.rs
 +++ b/build.rs
-@@ -59,7 +59,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
+@@ -48,6 +48,22 @@ fn get_cross_compile_prefix() -> String {
+     return format!("{}-{}-{}-", arch, os, env);
+ }
+ 
++fn minijail_dir() -> PathBuf {
++    let cwd = env::current_dir().unwrap();
++    for ancestor in cwd.ancestors() {
++        for candidate in [
++            "external/+git_repository+crosvm/third_party/minijail",
++            "external/+_repo_rules+crosvm/third_party/minijail",
++        ] {
++            let path = ancestor.join(candidate);
++            if path.join("Makefile").exists() {
++                return path;
++            }
++        }
++    }
++    cwd
++}
++
+ fn set_up_libminijail() -> io::Result<PathBuf> {
+     // Prefer a system-provided Minijail library.
+     if let Ok(info) = pkg_config::Config::new().probe("libminijail") {
+@@ -59,7 +75,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
      }
  
      if env::var("MINIJAIL_DO_NOT_BUILD").as_deref().unwrap_or("") == "" {
 -        let current_dir = env::var("CARGO_MANIFEST_DIR").unwrap() + "/../..";
-+        let current_dir = env::current_dir().unwrap();
++        let current_dir = minijail_dir();
          let out_dir = env::var("OUT_DIR").unwrap();
          let profile = env::var("PROFILE").unwrap();
          let jobs = env::var("JOBS").unwrap_or("4".to_string());
-@@ -82,7 +82,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
+@@ -82,7 +98,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
          println!("cargo:rustc-link-lib=static=minijail.pic");
      }
  
 -    let header_dir = Path::new("../../");
-+    let header_dir = env::current_dir().unwrap();
++    let header_dir = minijail_dir();
      let header_path = header_dir.join(HEADER_FILENAME);
      Ok(header_path)
  }
