@@ -1,0 +1,17 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(
+    default_visibility = ["@libnl//:__subpackages__"],
+)
+
+cc_library(
+    name = "libnl_config",
+    hdrs = ["include/config.h"],
+    strip_include_prefix = "//build_external/libnl/include",
+)
+
+cc_library(
+    name = "libnl_version",
+    hdrs = ["include/netlink/version.h"],
+    strip_include_prefix = "//build_external/libnl/include",
+)
