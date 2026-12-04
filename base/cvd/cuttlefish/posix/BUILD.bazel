@@ -1,4 +1,4 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -106,6 +106,20 @@ cf_cc_library(
         "//cuttlefish/result:expect",
         "//cuttlefish/result:result_type",
         "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_test(
+    name = "stat_test",
+    srcs = ["stat_test.cc"],
+    deps = [
+        "//cuttlefish/posix:stat",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/posix:symlink",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:error_type",
+        "//cuttlefish/result:result_type",
+        "@android_system_libbase//:file_logging",
     ],
 )
 
