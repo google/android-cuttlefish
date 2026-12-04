@@ -48,7 +48,9 @@ Result<void> WriteMetricsEvent(absl::string_view event_type_label,
       fmt::format("{}/{}_{}_{}.txtpb", metrics_directory, event_type_label,
                   std::chrono::system_clock::now(), GenerateFilenameSuffix());
   std::string text_proto_out;
-  google::protobuf::TextFormat::PrintToString(cf_log_event, &text_proto_out);
+  CF_EXPECT(google::protobuf::TextFormat::PrintToString(cf_log_event,
+                                                        &text_proto_out),
+            "Failed to serialize CuttlefishLogEvent");
   CF_EXPECT(WriteNewFile(event_filepath, text_proto_out));
   return {};
 }

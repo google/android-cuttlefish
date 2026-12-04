@@ -1,4 +1,5 @@
 common --vendor_dir=vendor_src
+common --repo_env=ANDROID_HOME=
 
 build --incompatible_strict_action_env
 build --cxxopt=-std=c++20
