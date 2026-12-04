@@ -16,12 +16,32 @@
 
 set -o errexit -o nounset -o pipefail
 
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+case "$(uname -m)" in
+  x86_64) arch=amd64 ;;
+  aarch64) arch=arm64 ;;
+  *) die "unsupported architecture: $(uname -m)" ;;
+esac
+
 # usage: $0 [<linux-image-deb>]
+if [[ $# -gt 1 ]]; then
+  echo "usage: $0 [<linux-image-deb>]" >&2
+  exit 2
+fi
 linux_image_deb=${1:-}
 
-arch=$(uname -m)
-[ "${arch}" = "x86_64" ] && arch=amd64
-[ "${arch}" = "aarch64" ] && arch=arm64
+if [[ -n "${linux_image_deb}" && ! "${linux_image_deb}" =~ ^linux-image-[0-9]+[.][0-9]+[.][0-9]+[a-z0-9.+-]*-${arch}$ ]]; then
+  echo "error: invalid linux-image-deb for ${arch}: ${linux_image_deb}" >&2
+  exit 2
+fi
+[[ -d /mnt/image ]] || die "/mnt/image does not exist"
+if [[ -z "${linux_image_deb}" && ( ! -x ./select_default_kernel.sh || ! -f ./install_nvidia.sh ) ]]; then
+  die "missing ./select_default_kernel.sh or ./install_nvidia.sh"
+fi
 
 sudo apt-get update
 sudo apt-get upgrade -y

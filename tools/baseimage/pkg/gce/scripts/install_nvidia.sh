@@ -14,18 +14,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-set -x
-set -o errexit
+set -o errexit -o nounset -o pipefail
 
-arch=$(uname -m)
-nvidia_arch=${arch}
-[ "${arch}" = "x86_64" ] && arch=amd64
-[ "${arch}" = "aarch64" ] && arch=arm64
-
-# NVIDIA driver needs dkms which requires /dev/fd
-if [ ! -d /dev/fd ]; then
-  ln -s /proc/self/fd /dev/fd
-fi
+nvidia_arch=$(uname -m)
+case "${nvidia_arch}" in
+  x86_64) arch=amd64 ;;
+  aarch64) arch=arm64 ;;
+  *)
+    echo "error: unsupported architecture: ${nvidia_arch}" >&2
+    exit 1
+    ;;
+esac
 
 # usage: $0 [--kernel-version <version>] [--dry-run]
 #
@@ -77,10 +76,26 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -n "${kmodver}" && ! "${kmodver}" =~ ^[0-9]+[.][0-9]+[.][0-9]+[a-z0-9.+-]*-${arch}$ ]]; then
+  echo "error: invalid --kernel-version for ${arch}: ${kmodver}" >&2
+  usage >&2
+  exit 2
+fi
+
+set -x
+
+# NVIDIA driver needs dkms which requires /dev/fd
+if [ ! -d /dev/fd ]; then
+  ln -s /proc/self/fd /dev/fd
+fi
+
 if [[ -z "${kmodver}" ]]; then
   # Query the installed concrete kernel package version on disk rather than the metapackage
-  kmodver=$(dpkg -l | grep '^ii' | awk '{print $2}' | \
-            grep '^linux-image-[0-9]' | head -n1 | sed 's/linux-image-//')
+  kmodver=$(dpkg -l | awk '$1 == "ii" && $2 ~ /^linux-image-[0-9]/ { sub(/^linux-image-/, "", $2); print $2 }' | sort -V | tail -n1)
+  if [[ -z "${kmodver}" ]]; then
+    echo "error: no installed concrete linux-image-* kernel package found" >&2
+    exit 1
+  fi
 fi
 
 apt-get install -y wget
@@ -131,11 +146,17 @@ arch_specific_flags=""
 if [[ "${nvidia_arch}" = "x86_64" ]]; then
   arch_specific_flags="--no-install-compat32-libs"
 fi
-NVIDIA-Linux-${nvidia_arch}-${nvidia_version}/nvidia-installer \
-  ${arch_specific_flags} \
-  --silent \
-  --no-backup \
-  --no-wine-files \
-  --install-libglvnd \
-  --dkms \
-  -k "${kmodver}"
+# nvidia-installer looks up bundled files (e.g. kernel-open) relative to $PWD.
+(
+  cd "${nvidia_installer_dir}"
+  ./nvidia-installer \
+    ${arch_specific_flags} \
+    --silent \
+    --no-backup \
+    --no-wine-files \
+    --install-libglvnd \
+    --dkms \
+    -k "${kmodver}"
+)
+
+rm -rf "${nvidia_installer_dir}" "${nvidia_installer_dir}.run"

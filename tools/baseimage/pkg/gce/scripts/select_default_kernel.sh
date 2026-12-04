@@ -20,9 +20,24 @@ set -o errexit -o nounset -o pipefail
 # included) that the NVIDIA driver builds against. Logs go to stderr so stdout
 # only contains the chosen package name.
 
-arch=$(uname -m)
-[ "${arch}" = "x86_64" ] && arch=amd64
-[ "${arch}" = "aarch64" ] && arch=arm64
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+if [[ $# -gt 0 ]]; then
+  echo "error: unknown argument: $1" >&2
+  exit 2
+fi
+
+case "$(uname -m)" in
+  x86_64) arch=amd64 ;;
+  aarch64) arch=arm64 ;;
+  *) die "unsupported architecture: $(uname -m)" ;;
+esac
+
+[[ -d /mnt/image ]] || die "/mnt/image does not exist"
+[[ -f ./install_nvidia.sh ]] || die "missing ./install_nvidia.sh"
 
 list_installed_packages() {
   sudo chroot /mnt/image /usr/bin/dpkg -l \
