@@ -1,0 +1,9 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "libusb",
+    hdrs = ["include/libusb/libusb.h"],
+    strip_include_prefix = "include",
+    visibility = ["//adb:__pkg__"],
+    deps = ["@libusb"],
+)

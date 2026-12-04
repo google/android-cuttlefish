@@ -172,6 +172,7 @@ cc_binary(
     local_defines = ["ADB_HOST=1"],
     deps = [
         ":libadb_cc_protos",
+        "//build_external/libusb",
         "@android_system_core//:libcutils",
         "@android_system_libbase//:endian",
         "@android_system_libbase//:errors",
@@ -186,7 +187,6 @@ cc_binary(
         "@boringssl//:ssl",
         "@brotli//:brotlidec",
         "@brotli//:brotlienc",
-        "@libusb",
         "@libzip",
         "@lz4//:lz4_frame",
         "@protobuf",
