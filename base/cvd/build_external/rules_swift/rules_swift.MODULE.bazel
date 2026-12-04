@@ -1,0 +1,6 @@
+# grpc depends on rules_swift@2.5.0 (compatibility_level = 2), while 3.1.2
+# has compatibility_level = 3.
+single_version_override(
+    module_name = "rules_swift",
+    version = "3.1.2",
+)
