@@ -199,6 +199,10 @@ Result<void> CreateBlankSdcardImage(absl::string_view image, int num_mb) {
 
 Result<void> InitializeDataImage(
     const CuttlefishConfig::InstanceSpecific& instance) {
+  if (FileHasContent(instance.new_data_image())) {
+    VLOG(0) << instance.new_data_image() << " exists. Not creating it.";
+    return {};
+  }
   auto action = CF_EXPECT(ChooseDataImageAction(instance));
   switch (action) {
     case DataImageAction::kNoAction:
