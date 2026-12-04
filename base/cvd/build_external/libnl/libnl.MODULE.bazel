@@ -1,9 +1,8 @@
 git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
 
-# Upstream uses autotools, for now use the Android copy
 git_repository(
     name = "libnl",
     build_file = "@//build_external/libnl:BUILD.libnl.bazel",
-    commit = "f9682564a48d5ac5ee922de49e81aab4aa984f1e",
-    remote = "https://android.googlesource.com/platform/external/libnl",
+    commit = "655a638d4e1f74be9256a3108ae2abb84827a9ce",
+    remote = "https://github.com/thom311/libnl.git",
 )
