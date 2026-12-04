@@ -1,5 +1,5 @@
 git_override(
     module_name = "googletest",
-    commit = "56efe3983185e3f37e43415d1afa97e3860f187f",
+    commit = "be8e93c4af1a74234d7d3e3bc2ff0bfa99443bd5",
     remote = "https://github.com/google/googletest",
 )
