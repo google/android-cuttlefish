@@ -2106,7 +2106,8 @@ static constexpr char kAudioSettingsTextProto[] = "audio_settings_textproto";
 void CuttlefishConfig::MutableInstanceSpecific::set_audio_settings(
     const ::cuttlefish::config::Audio& audio_settings) {
   std::string textproto;
-  google::protobuf::TextFormat::PrintToString(audio_settings, &textproto);
+  CHECK(
+      google::protobuf::TextFormat::PrintToString(audio_settings, &textproto));
   (*Dictionary())[kAudioSettingsTextProto] = std::move(textproto);
 }
 std::optional<::cuttlefish::config::Audio>
