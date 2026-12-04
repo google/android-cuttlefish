@@ -35,6 +35,7 @@ bazel_dep(name = "libffi")
 bazel_dep(name = "libjpeg_turbo")
 bazel_dep(name = "libpng", version = "1.6.58.bcr.1")
 bazel_dep(name = "libunwind", version = "1.8.3")  # this is normally an indirect dependency, but for bazel 9 we need a higher version
+bazel_dep(name = "libusb", version = "1.0.30")
 bazel_dep(name = "libuuid")
 bazel_dep(name = "libxml2", version = "2.15.4")
 bazel_dep(name = "libzip", version = "1.11.4.bcr.3")
