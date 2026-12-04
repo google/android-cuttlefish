@@ -28,6 +28,7 @@
 #include "cuttlefish/common/libs/utils/json.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
@@ -54,7 +55,7 @@ Result<std::vector<MonitorCommand>> Ti50Emulator::Commands() {
   Command command(instance_.ti50_emulator());
   command.AddParameter("-s");
   command.AddParameter("--autonomous_ap_reset");
-  command.AddParameter("-p=", instance_.instance_dir());
+  command.AddParameter("-p=", PerInstanceTi50Path(instance_));
   command.SetStopper(
       KillSubprocessFallback(SubprocessStopper([](Subprocess* proc) {
         return proc->SendSignal(SIGTERM).has_value() ? StopperResult::kSuccess
@@ -79,7 +80,7 @@ Result<void> Ti50Emulator::WaitForAvailability() {
   }
 
   Command status_cmd(instance_.ti50_emulator());
-  status_cmd.AddParameter("-p=", instance_.instance_dir());
+  status_cmd.AddParameter("-p=", PerInstanceTi50Path(instance_));
   status_cmd.AddParameter("status");
   status_cmd.AddParameter("--timeout=5s");
 

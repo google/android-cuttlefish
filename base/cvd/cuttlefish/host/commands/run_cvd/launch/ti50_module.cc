@@ -13,9 +13,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <utility>
-
-#include "absl/log/log.h"
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
 
@@ -29,9 +26,6 @@
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/io/native_filesystem.h"
-#include "cuttlefish/process/command.h"
-#include "cuttlefish/process/managed_stdio.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
@@ -51,24 +45,6 @@ Ti50EmulatorComponent(const CuttlefishConfig::InstanceSpecific* instance) {
         .addMultibinding<CommandSource, Ti50Emulator>()
         .addMultibinding<SetupFeature, Ti50Emulator>();
   }
-}
-
-Result<void> ResetTi50Emulator(
-    const CuttlefishConfig::InstanceSpecific& instance) {
-  if (instance.ti50_emulator().empty()) {
-    return {};
-  }
-
-  // Expected to fail for legacy `ti50-emulator-kernel` bundles, which do not
-  // support the `reset` subcommand; callers treat this as non-fatal.
-  Command reset_cmd = Command(instance.ti50_emulator())
-                          .AddParameter("-p=", instance.instance_dir())
-                          .AddParameter("reset")
-                          .AddParameter("full")
-                          .AddParameter("--force");
-  CF_EXPECT(RunAndCaptureStdout(std::move(reset_cmd)));
-  VLOG(0) << "Reset ti50 emulator state in " << instance.instance_dir();
-  return {};
 }
 
 }  // namespace cuttlefish
