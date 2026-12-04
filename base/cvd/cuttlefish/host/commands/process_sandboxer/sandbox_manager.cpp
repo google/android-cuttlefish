@@ -104,8 +104,9 @@ class SandboxManager::ProcessNoSandbox : public SandboxManager::ManagedProcess {
 
   absl::StatusOr<uintptr_t> ExitCode() override {
     siginfo_t infop;
-    idtype_t id_type = (idtype_t)3;  // P_PIDFD
-    if (waitid(id_type, pid_fd_.Get(), &infop, WEXITED | WNOWAIT) < 0) {
+    // P_PIDFD (3) is missing from idtype_t in older glibc headers (e.g. 2.35).
+    if (syscall(SYS_waitid, 3, pid_fd_.Get(), &infop, WEXITED | WNOWAIT,
+                nullptr) < 0) {
       return absl::ErrnoToStatus(errno, "`waitid` failed");
     }
     switch (infop.si_code) {
