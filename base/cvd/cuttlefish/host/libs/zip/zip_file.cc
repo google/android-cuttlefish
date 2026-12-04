@@ -15,6 +15,7 @@
 
 #include "cuttlefish/host/libs/zip/zip_file.h"
 
+#include <fcntl.h>
 #include <stdint.h>
 #include <sys/stat.h>
 
@@ -24,8 +25,9 @@
 
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/host/libs/zip/libzip_cc/archive.h"
-#include "cuttlefish/host/libs/zip/libzip_cc/readable_source.h"
+#include "cuttlefish/host/libs/zip/libzip_cc/seekable_source.h"
 #include "cuttlefish/host/libs/zip/libzip_cc/writable_source.h"
 #include "cuttlefish/io/copy.h"
 #include "cuttlefish/io/native_filesystem.h"
@@ -54,13 +56,21 @@ Result<void> AddFile(WritableZip& zip, const std::string& fs_path) {
 
 Result<void> AddFileAt(WritableZip& zip, const std::string& fs_path,
                        const std::string& zip_path) {
-  // libzip does not read the source until `WritableZip::Finalize`, where a
-  // directory fails with EISDIR and a FIFO can block indefinitely. libzip then
-  // rolls back and discards the *entire* archive, so reject anything that is
-  // not a regular file here, where the error can only lose this one entry.
-  const struct stat file_stat = CF_EXPECT(Stat(fs_path));
+  // Check Stat() before opening so FIFOs, sockets, and device nodes are
+  // rejected without open() side effects (e.g. unblocking FIFO writers).
+  const struct stat pre_stat = CF_EXPECT(Stat(fs_path));
+  CF_EXPECTF(S_ISREG(pre_stat.st_mode), "'{}' is not a regular file", fs_path);
+
+  // Open once with O_NONBLOCK | O_NOCTTY and re-verify S_ISREG via fstat on
+  // the open descriptor so WritableZip::Finalize reads the verified inode with
+  // no TOCTOU window.
+  Fd fd = CF_EXPECT(
+      Fd::Open(fs_path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY));
+  const struct stat file_stat = CF_EXPECT(fd.Fstat());
   CF_EXPECTF(S_ISREG(file_stat.st_mode), "'{}' is not a regular file", fs_path);
-  ReadableZipSource source = CF_EXPECT(WritableZipSource::FromFile(fs_path));
+
+  SeekableZipSource source = CF_EXPECT(
+      SeekableZipSource::FromCallbacks(std::make_unique<Fd>(std::move(fd))));
   CF_EXPECT(zip.AddFile(zip_path, std::move(source)));
   return {};
 }
