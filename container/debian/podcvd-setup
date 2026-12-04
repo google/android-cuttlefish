@@ -107,6 +107,12 @@ setup_device_permissions() {
     [ -c /dev/vhost-net ] && [ -e /sys/class/misc/vhost-net ] || modprobe vhost_net
     [ -c /dev/vhost-vsock ] && [ -e /sys/class/misc/vhost-vsock ] || modprobe vhost_vsock
 
+    if [ -e /proc/sys/net/vsock/child_ns_mode ]; then
+        if ! echo local > /proc/sys/net/vsock/child_ns_mode 2>/dev/null; then
+            echo "Warning: failed to set /proc/sys/net/vsock/child_ns_mode to 'local' (current value: $(cat /proc/sys/net/vsock/child_ns_mode 2>/dev/null || echo unknown))." >&2
+        fi
+    fi
+
     if udevadm control --ping --timeout=0; then
         # Add udev rule for applying ACLs and triggers immediately.
         echo "Configuring custom udev rules for applying ACLs for user '$username'..."

@@ -17,9 +17,34 @@ package internal
 import (
 	"fmt"
 	"log"
+	"os"
 	"os/user"
+	"strings"
 	"syscall"
 )
+
+const vsockChildNsModePath = "/proc/sys/net/vsock/child_ns_mode"
+
+func vsockChildNsModeWarning(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return ""
+		}
+		return fmt.Sprintf("warning: failed to read %s: %v", path, err)
+	}
+	mode := strings.TrimSpace(string(data))
+	if mode != "local" {
+		return fmt.Sprintf("warning: %s is %q (expected \"local\"); vsock namespaces will not be isolated. Run 'sudo systemctl restart cuttlefish-podcvd' or 'podcvd setup' (or reboot if already locked to \"global\").", path, mode)
+	}
+	return ""
+}
+
+func warnIfVsockChildNsModeNotLocal() {
+	if msg := vsockChildNsModeWarning(vsockChildNsModePath); msg != "" {
+		log.Print(msg)
+	}
+}
 
 func CheckDeviceAccessible() error {
 	u, err := user.Current()

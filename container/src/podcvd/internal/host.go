@@ -39,6 +39,7 @@ import (
 )
 
 func CreateCuttlefishHost(ccm CuttlefishContainerManager, cvdArgs *CvdArgs) error {
+	warnIfVsockChildNsModeNotLocal()
 	if err := pullContainerImage(ccm); err != nil {
 		return err
 	}
