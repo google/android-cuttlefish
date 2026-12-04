@@ -1,9 +1,9 @@
-llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
-llvm.toolchain(
-    llvm_version = "19.1.7",
-)
-use_repo(llvm, "llvm_toolchain")
+# The default UAPI headers follow the target glibc and predate
+# pidfd_open(2) and clone3(2).
+kernel_headers = use_extension("@llvm//kernel/extension:kernel_headers.bzl", "kernel_headers")
+kernel_headers.configure(default_version = "5.15")
+use_repo(kernel_headers, "kernel_headers")
 
 register_toolchains(
-    "@llvm_toolchain//:all",
+    "@llvm//toolchain:all",
 )

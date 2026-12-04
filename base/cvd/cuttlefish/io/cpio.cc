@@ -27,7 +27,7 @@
 
 #include "absl/strings/string_view.h"
 
-#include "cuttlefish/common/libs/utils/cf_endian.h"
+#include "cuttlefish/common/libs/utils/cf_endian.h"  // IWYU pragma: keep
 #include "cuttlefish/common/libs/utils/size_utils.h"
 #include "cuttlefish/io/io.h"
 #include "cuttlefish/io/read_exact.h"
@@ -116,12 +116,14 @@ Result<uint32_t> ParseOctal(const char* buf, size_t size) {
 uint16_t ReadUnaligned16(const uint8_t ptr[2], bool file_is_big_endian) {
   uint16_t val;
   memcpy(&val, ptr, sizeof(val));  // Guarantees alignment of `val`
+  // NOLINTNEXTLINE(misc-include-cleaner)
   return file_is_big_endian ? be16toh(val) : le16toh(val);
 }
 
 uint32_t ReadUnaligned32(const uint8_t ptr[4], bool file_is_big_endian) {
   uint32_t val;
   memcpy(&val, ptr, sizeof(val));  // Guarantees alignment of `val`
+  // NOLINTNEXTLINE(misc-include-cleaner)
   return file_is_big_endian ? be32toh(val) : le32toh(val);
 }
 
