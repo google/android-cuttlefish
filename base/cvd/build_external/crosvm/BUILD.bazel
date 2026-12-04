@@ -1,3 +1,4 @@
+load("@rules_cc//cc:cc_import.bzl", "cc_import")
 load("//build_external/crosvm:transition_opt.bzl", "build_in_opt")
 
 exports_files([
@@ -14,5 +15,21 @@ exports_files([
 build_in_opt(
     name = "crosvm_bin_opt",
     actual = "@crosvm_bin//:crosvm__crosvm",
+    visibility = ["//visibility:public"],
+)
+
+# The host's libcap may need a newer glibc than the toolchain's
+# sysroot has. crosvm asks for -lcap, but @libcap's archive is
+# liblibcap.a.
+genrule(
+    name = "libcap_a",
+    srcs = ["@libcap"],
+    outs = ["libcap.a"],
+    cmd = "cp $$(ls $(SRCS) | grep '\\.a$$' | sort | tail -1) $@",
+)
+
+cc_import(
+    name = "cap",
+    static_library = ":libcap_a",
     visibility = ["//visibility:public"],
 )

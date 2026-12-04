@@ -157,9 +157,6 @@ cf_cc_library(
     hdrs = ["local_recorder.h"],
     depend_on_what_you_use_enabled = False,
     include_cleaner_enabled = False,
-    linkopts = [
-        "-lopus",
-    ],
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/libs/screen_connector:video_frame_buffer",

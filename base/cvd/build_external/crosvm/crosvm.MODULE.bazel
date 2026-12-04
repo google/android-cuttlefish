@@ -83,6 +83,13 @@ crosvm_bin.annotation(
         "@@//:virglrenderer_import",
     ],
 )
+# The toolchain's sysroot has no wayland or libcap headers, so these
+# build scripts fall back to the host's.
+crosvm_bin.annotation(
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
+    crate = "gpu_display",
+    repositories = ["crosvm_bin"],
+)
 crosvm_bin.annotation(
     build_script_data = ["@@//:compile_seccomp_policy_exe"],
     build_script_data_glob = ["seccomp/**"],
@@ -98,7 +105,9 @@ crosvm_bin.annotation(
 # git_repository.
 crosvm_bin.annotation(
     build_script_data = ["@@//:minijail_sources"],
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
     crate = "minijail-sys",
+    deps = ["@@//build_external/crosvm:cap"],
     patch_args = ["-p1"],
     # crates_universe checks out only a subdirectory of the repository, so the
     # file paths in this patch are relative to that directory.
