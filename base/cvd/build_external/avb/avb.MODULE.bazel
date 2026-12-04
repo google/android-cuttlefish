@@ -1,7 +1,7 @@
 git_override(
     module_name = "avb",
     build_file = "@//build_external/avb:BUILD.avb.bazel",
-    commit = "761178607206f4cb2af79ed9eec52d8cbd814adb",
+    commit = "3dec4de9112674f8dc50943d7935d73f0b944417",
     patch_cmds = [
         """cat << 'EOF' > MODULE.bazel
 module(
