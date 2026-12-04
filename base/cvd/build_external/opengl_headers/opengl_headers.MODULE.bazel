@@ -3,6 +3,6 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "opengl_headers",
     build_file = "@//build_external/opengl_headers:BUILD.opengl_headers.bazel",
-    commit = "b53ca669bea4715b6d5fa53c459f47a1fecd7944",
+    commit = "860ba03f4ed8f474b80a415fde635040fc668abf",
     remote = "https://github.com/KhronosGroup/OpenGL-Registry.git",
 )
