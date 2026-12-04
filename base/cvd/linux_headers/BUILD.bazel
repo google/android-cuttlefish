@@ -13,3 +13,13 @@ cc_library(
     hdrs = glob(["uapi/**/*.h"]),
     strip_include_prefix = "uapi",
 )
+
+filegroup(
+    name = "v4l2_headers",
+    srcs = [
+        "uapi/linux/v4l2-common.h",
+        "uapi/linux/v4l2-controls.h",
+        "uapi/linux/videodev2.h",
+    ],
+    visibility = ["//visibility:public"],
+)
