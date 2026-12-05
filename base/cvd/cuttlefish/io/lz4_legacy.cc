@@ -47,33 +47,55 @@ class Lz4LegacyReaderImpl : public Reader {
       : source_(std::move(source)) {}
 
   Result<uint64_t, int> Read(void* buf, uint64_t count) override {
-    if (decompressed_.empty()) {
-      uint32_t length = 0;
-      // We should get either an EOF or a block of 4 bytes which is a block
-      // length. EOF or a 0 value means we need to end.
-      if (CF_EXPECT(source_->Read(reinterpret_cast<char*>(&length), 1)) == 0) {
+    if (count == 0) {
+      return 0;
+    }
+    while (decompressed_.empty()) {
+      uint32_t next_word = 0;
+      // We should get either an EOF or a 4-byte little-endian header: a block
+      // length, a 0 end-of-frame marker, or the magic number of a concatenated
+      // LZ4 legacy frame.
+      if (CF_EXPECT(source_->Read(reinterpret_cast<char*>(&next_word), 1)) ==
+          0) {
         return 0;
       }
       // Now we know it's not an EOF, we need the other 3 bytes.
-      CF_EXPECT(ReadExact(*source_, reinterpret_cast<char*>(&length) + 1, 3));
-      length = le32toh(length);  // NOLINT(misc-include-cleaner)
-      if (length == 0) {
-        return 0;
+      CF_EXPECT(
+          ReadExact(*source_, reinterpret_cast<char*>(&next_word) + 1, 3));
+      next_word = le32toh(next_word);  // NOLINT(misc-include-cleaner)
+
+      if (!in_frame_) {
+        CF_EXPECTVF(next_word == kLz4LegacyFrameMagic, EIO,
+                    "Expected LZ4 legacy frame magic {:#x}, got {:#x}",
+                    kLz4LegacyFrameMagic, next_word);
+        in_frame_ = true;
+        continue;
       }
-      compressed_.resize(length);
-      CF_EXPECT(ReadExact(*source_, compressed_.data(), length));
+      if (next_word == 0) {
+        in_frame_ = false;
+        continue;
+      }
+      if (next_word == kLz4LegacyFrameMagic) {
+        continue;
+      }
+
+      const uint32_t max_compressed_size =
+          static_cast<uint32_t>(LZ4_compressBound(kLz4LegacyFrameBlockSize));
+      CF_EXPECTVF(next_word <= max_compressed_size, EIO,
+                  "LZ4 legacy block size {} exceeds maximum {}", next_word,
+                  max_compressed_size);
+
+      compressed_.resize(next_word);
+      CF_EXPECT(ReadExact(*source_, compressed_.data(), next_word));
       decompressed_.resize(kLz4LegacyFrameBlockSize);
-      int lz4_length =
+      const int lz4_length =
           LZ4_decompress_safe(compressed_.data(), decompressed_.data(),
                               compressed_.size(), decompressed_.size());
       CF_EXPECTVF(lz4_length >= 0, EIO, "decompress error {}", lz4_length);
-      if (lz4_length == 0) {
-        return 0;
-      }
       decompressed_.resize(lz4_length);
     }
-    uint64_t len = std::min<uint64_t>(count, decompressed_.size());
-    memcpy(buf, decompressed_.data(), std::min(count, len));
+    const uint64_t len = std::min<uint64_t>(count, decompressed_.size());
+    memcpy(buf, decompressed_.data(), len);
     decompressed_.erase(decompressed_.begin(), decompressed_.begin() + len);
     return len;
   }
@@ -87,6 +109,7 @@ class Lz4LegacyReaderImpl : public Reader {
   std::unique_ptr<Reader> source_;
   std::vector<char> compressed_;
   std::vector<char> decompressed_;
+  bool in_frame_ = true;
 };
 
 class Lz4LegacyWriterImpl : public Writer {

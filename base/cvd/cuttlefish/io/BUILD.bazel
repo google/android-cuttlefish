@@ -328,7 +328,9 @@ cf_cc_test(
         "//cuttlefish/io:write_exact",
         "//cuttlefish/io:writer",
         "//cuttlefish/result:assert",
+        "//cuttlefish/result:expect",
         "//cuttlefish/result:result_matchers",
+        "//cuttlefish/result:result_type",
         "@abseil-cpp//absl/strings:string_view",
     ],
 )
