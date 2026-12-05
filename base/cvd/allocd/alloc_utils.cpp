@@ -24,8 +24,10 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include "absl/base/no_destructor.h"
+#include "absl/cleanup/cleanup.h"
 #include "absl/log/log.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
@@ -228,7 +230,10 @@ bool SetupBridgeGateway(absl::string_view bridge_name,
   auto gateway = absl::StrFormat("%s.1", ipaddr);
   auto netmask = "/24";
 
-  if (!AddGateway(bridge_name, gateway, netmask).has_value()) {
+  if (Result<void> res = AddGateway(bridge_name, gateway, netmask);
+      !res.has_value()) {
+    LOG(ERROR) << "Failed to add gateway to bridge " << bridge_name << ": "
+               << res.error().Message();
     return false;
   }
 
@@ -302,28 +307,35 @@ bool StopDnsmasq(absl::string_view name) {
   return ret;
 }
 
-bool CreateEthernetBridgeIface(absl::string_view name,
-                               absl::string_view ipaddr) {
+Result<void> CreateEthernetBridgeIface(absl::string_view name,
+                                       absl::string_view ipaddr) {
   auto exists = BridgeExists(name);
   if (exists.has_value() && *exists) {
     LOG(INFO) << "Bridge " << name << " exists already, reusing it.";
+    // A reused bridge may have been left down or without its gateway address
+    // (for example, after an interrupted setup or teardown).
+    CF_EXPECTF(BringUpIface(name), "Failed to bring up bridge {}", name);
+    CF_EXPECTF(AddGateway(name, absl::StrFormat("%s.1", ipaddr), "/24"),
+               "Failed to add gateway to bridge {}", name);
     if (DnsmasqAlive(name)) {
-      return true;
+      return {};
     }
     LOG(INFO) << "Restarting dnsmasq for bridge " << name;
-    return StartBridgeDnsmasq(name, ipaddr);
+    CF_EXPECTF(StartBridgeDnsmasq(name, ipaddr),
+               "Failed to start dnsmasq for bridge {}", name);
+    return {};
   }
 
-  if (!CreateBridge(name).has_value()) {
-    return false;
-  }
+  CF_EXPECTF(CreateBridge(name), "Failed to create bridge {}", name);
+  absl::Cleanup destroy_bridge = [name]() { DestroyBridge(name); };
 
-  if (!SetupBridgeGateway(name, ipaddr)) {
-    DestroyBridge(name);
-    return false;
-  }
+  // A bridge that is down keeps enslaved ports disabled and forwards nothing.
+  CF_EXPECTF(BringUpIface(name), "Failed to bring up bridge {}", name);
+  CF_EXPECTF(SetupBridgeGateway(name, ipaddr),
+             "Failed to set up gateway for bridge {}", name);
 
-  return true;
+  std::move(destroy_bridge).Cancel();
+  return {};
 }
 
 bool DestroyEthernetBridgeIface(absl::string_view name,
