@@ -35,7 +35,8 @@ cf_cc_library(
     include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:runner_defs",
+        "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
     ],

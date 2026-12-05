@@ -15,8 +15,8 @@ cf_cc_library(
     include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/command_util",
         "//cuttlefish/host/libs/command_util:libcuttlefish_run_cvd_proto",
+        "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/result",
     ],

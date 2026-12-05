@@ -26,7 +26,7 @@ cf_cc_library(
     hdrs = ["sem.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/command_util",
+        "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/result:expect",
         "//cuttlefish/result:result_type",

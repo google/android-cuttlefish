@@ -6,6 +6,12 @@ package(
     default_visibility = ["//:android_cuttlefish"],
 )
 
+cf_cc_library(
+    name = "runner_defs",
+    srcs = ["runner/defs.cc"],
+    hdrs = ["runner/defs.h"],
+)
+
 proto_library(
     name = "run_cvd_proto",
     srcs = ["runner/run_cvd.proto"],
@@ -17,19 +23,10 @@ cc_proto_library(
 )
 
 cf_cc_library(
-    name = "command_util",
-    srcs = [
-        "runner/defs.cc",
-        "snapshot_utils.cc",
-        "util.cc",
-    ],
-    hdrs = [
-        "runner/defs.h",
-        "snapshot_utils.h",
-        "util.h",
-    ],
+    name = "snapshot_utils",
+    srcs = ["snapshot_utils.cc"],
+    hdrs = ["snapshot_utils.h"],
     deps = [
-        ":libcuttlefish_run_cvd_proto",
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/utils:environment",
         "//cuttlefish/common/libs/utils:files",
@@ -38,18 +35,31 @@ cf_cc_library(
         "//cuttlefish/files:directory_contents",
         "//cuttlefish/files:directory_exists",
         "//cuttlefish/files:file_exists",
-        "//cuttlefish/host/libs/config:config_instance_derived",
         "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/io:write_exact",
         "//cuttlefish/posix:readlink",
         "//cuttlefish/posix:realpath",
         "//cuttlefish/posix:remove",
-        "//cuttlefish/posix:strerror",
         "//cuttlefish/posix:symlink",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "util",
+    srcs = ["util.cc"],
+    hdrs = ["util.h"],
+    deps = [
+        ":libcuttlefish_run_cvd_proto",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/host/libs/command_util:runner_defs",
+        "//cuttlefish/host/libs/config:config_instance_derived",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/io:write_exact",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/result",
     ],
 )
