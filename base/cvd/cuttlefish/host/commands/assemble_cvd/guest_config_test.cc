@@ -20,6 +20,7 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "gmock/gmock.h"
@@ -31,6 +32,7 @@
 namespace cuttlefish {
 namespace {
 
+using ::testing::Eq;
 using ::testing::Optional;
 using ::testing::SizeIs;
 
@@ -143,6 +145,313 @@ TEST(GuestConfigTest, RejectsInvalidPresetValues) {
     EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError())
         << "Expected error for: " << invalid_configs[i];
   }
+}
+
+std::string WriteTempGuestConfig(std::string_view content,
+                                 std::string_view suffix = ".txtpb") {
+  const std::string path =
+      ::testing::TempDir() + "/" +
+      ::testing::UnitTest::GetInstance()->current_test_info()->name() +
+      std::string(suffix);
+  std::ofstream out(path);
+  out << content;
+  out.close();
+  return path;
+}
+
+TEST(GuestConfigTest, ParseTextProtoNoDiceHandover) {
+  const std::string path = WriteTempGuestConfig("device_type: Auto\n");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_EQ(config.open_dice, std::nullopt);
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverAcpiTable) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+      size: "0x10000"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  ASSERT_TRUE(config.open_dice.has_value());
+  EXPECT_EQ(config.open_dice->memory_addr, "0x9D1C3000");
+  EXPECT_EQ(config.open_dice->memory_size, "0x10000");
+  EXPECT_THAT(config.open_dice->acpi_table,
+              Optional(Eq("acpi_table_dice.img")));
+  EXPECT_EQ(config.open_dice->device_tree_overlay, std::nullopt);
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverDeviceTreeOverlay) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0X9D1C3000"
+      size: "0X10000"
+    }
+    device_tree_overlay: "device_tree_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  ASSERT_TRUE(config.open_dice.has_value());
+  EXPECT_EQ(config.open_dice->memory_addr, "0X9D1C3000");
+  EXPECT_EQ(config.open_dice->memory_size, "0X10000");
+  EXPECT_EQ(config.open_dice->acpi_table, std::nullopt);
+  EXPECT_THAT(config.open_dice->device_tree_overlay,
+              Optional(Eq("device_tree_dice.img")));
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverMissingMemoryFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverMissingAddrFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      size: "0x10000"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverMissingSizeFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverInvalidHexAddrFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "9D1C3000"
+      size: "0x10000"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverInvalidHexCharsFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1G3000"
+      size: "0x10000"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverZeroSizeFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+      size: "0x0"
+    }
+    acpi_table: "acpi_table_dice.img"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverMissingFirmwareTableFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+      size: "0x10000"
+    }
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverEmptyAcpiTableFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+      size: "0x10000"
+    }
+    acpi_table: ""
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoDiceHandoverEmptyDeviceTreeOverlayFails) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  open_dice {
+    memory {
+      addr: "0x9D1C3000"
+      size: "0x10000"
+    }
+    device_tree_overlay: ""
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtNoDiceHandover) {
+  const std::string path = WriteTempGuestConfig("config=auto\n", ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_EQ(config.open_dice, std::nullopt);
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverAcpiTable) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_memory_size=0x10000\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  ASSERT_TRUE(config.open_dice.has_value());
+  EXPECT_EQ(config.open_dice->memory_addr, "0x9D1C3000");
+  EXPECT_EQ(config.open_dice->memory_size, "0x10000");
+  EXPECT_THAT(config.open_dice->acpi_table,
+              Optional(Eq("acpi_table_dice.img")));
+  EXPECT_EQ(config.open_dice->device_tree_overlay, std::nullopt);
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverDeviceTreeOverlay) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0X9D1C3000\n"
+      "open_dice_memory_size=0X10000\n"
+      "open_dice_device_tree_overlay=device_tree_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  ASSERT_TRUE(config.open_dice.has_value());
+  EXPECT_EQ(config.open_dice->memory_addr, "0X9D1C3000");
+  EXPECT_EQ(config.open_dice->memory_size, "0X10000");
+  EXPECT_EQ(config.open_dice->acpi_table, std::nullopt);
+  EXPECT_THAT(config.open_dice->device_tree_overlay,
+              Optional(Eq("device_tree_dice.img")));
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverPartialMissingSizeFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverPartialMissingAddrFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_size=0x10000\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverMissingFirmwareTableFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_memory_size=0x10000\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverBothFirmwareTablesFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_memory_size=0x10000\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n"
+      "open_dice_device_tree_overlay=device_tree_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverInvalidHexFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=9D1C3000\n"
+      "open_dice_memory_size=0x10000\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverZeroSizeFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_memory_size=0x0\n"
+      "open_dice_acpi_table=acpi_table_dice.img\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtDiceHandoverEmptyFirmwareTableFails) {
+  const std::string path = WriteTempGuestConfig(
+      "open_dice_memory_addr=0x9D1C3000\n"
+      "open_dice_memory_size=0x10000\n"
+      "open_dice_acpi_table=\n",
+      ".txt");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
 }
 
 }  // namespace

@@ -145,6 +145,9 @@ message Display {
 
 message DiskArtifacts {
   optional string vendor_boot = 1;
+  // The dice handover blob for the VM, can be a path in default_build,
+  // an absolute local path, or a remote build artifact like `@ab/...`.
+  optional string dice_handover = 2;
 }
 
 message Disk {

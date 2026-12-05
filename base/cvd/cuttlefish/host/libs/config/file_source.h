@@ -44,6 +44,7 @@ enum class FileSource {
   CHROME_OS_BUILD,
   TEST_SUITES_BUILD,
   VENDOR_BOOT_IMAGE_BUILD,
+  DICE_HANDOVER_BUILD,
 };
 
 FileSource SourceStringToEnum(absl::string_view source);

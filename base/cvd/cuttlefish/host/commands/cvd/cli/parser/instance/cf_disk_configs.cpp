@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "cuttlefish/host/commands/cvd/cli/parser/cf_configs_common.h"
@@ -31,6 +32,9 @@ namespace {
 using cvd::config::EnvironmentSpecification;
 using cvd::config::Instance;
 
+inline constexpr std::string_view kFetchedDiceHandoverFilename =
+    "dice_handover";
+
 std::string VendorBootImageFlag(const Instance& instance) {
   const std::string& vendor_boot =
       instance.disk().disk_artifacts().vendor_boot();
@@ -38,6 +42,20 @@ std::string VendorBootImageFlag(const Instance& instance) {
     return vendor_boot;
   }
   return "";
+}
+
+std::string DiceHandoverFlag(const Instance& instance) {
+  const cvd::config::DiskArtifacts& artifacts =
+      instance.disk().disk_artifacts();
+  if (!artifacts.has_dice_handover() || artifacts.dice_handover().empty()) {
+    return "";
+  }
+  const std::string& dice_handover = artifacts.dice_handover();
+  if (dice_handover.starts_with(kFetchPrefix) ||
+      dice_handover.find("://") != std::string::npos) {
+    return std::string(kFetchedDiceHandoverFilename);
+  }
+  return dice_handover;
 }
 
 }  // namespace
@@ -72,6 +90,13 @@ std::vector<std::string> GenerateDiskFlags(
                   })) {
     flags.emplace_back(
         GenerateInstanceFlag("vendor_boot_image", config, VendorBootImageFlag));
+  }
+  if (std::any_of(config.instances().cbegin(), config.instances().cend(),
+                  [](const Instance& instance) {
+                    return !DiceHandoverFlag(instance).empty();
+                  })) {
+    flags.emplace_back(
+        GenerateInstanceFlag("dice_handover", config, DiceHandoverFlag));
   }
   return flags;
 }

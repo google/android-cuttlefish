@@ -238,4 +238,159 @@ TEST(BootFlagsParserTest, VendorBootLocalOverrideMultiInstanceFull) {
       "vendor_boot.img"));
 }
 
+TEST(BootFlagsParserTest, DiceHandoverUnsetEmitsNoFlag) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "vendor_boot": "/path/to/vendor_boot.img"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  const std::vector<std::string> serialized_data =
+      CF_ASSERT(LaunchCvdParserTester(json_configs));
+  EXPECT_FALSE(FindConfig(serialized_data, "--dice_handover="));
+}
+
+TEST(BootFlagsParserTest, DiceHandoverSingleInstance) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "dice_handover_instance1"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  const std::vector<std::string> serialized_data =
+      CF_ASSERT(LaunchCvdParserTester(json_configs));
+  EXPECT_TRUE(
+      FindConfig(serialized_data, "--dice_handover=dice_handover_instance1"));
+}
+
+TEST(BootFlagsParserTest, DiceHandoverTwoInstancesFull) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "dice_handover_instance1"
+                }
+            }
+        },
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "/abs/dice_handover_instance2"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  const std::vector<std::string> serialized_data =
+      CF_ASSERT(LaunchCvdParserTester(json_configs));
+  EXPECT_TRUE(FindConfig(serialized_data,
+                         "--dice_handover=dice_handover_instance1,/abs/"
+                         "dice_handover_instance2"));
+}
+
+TEST(BootFlagsParserTest, DiceHandoverTwoInstancesPartial) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "disk": {
+                "disk_artifacts": {
+                }
+            }
+        },
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "dice_handover_instance1"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  const std::vector<std::string> serialized_data =
+      CF_ASSERT(LaunchCvdParserTester(json_configs));
+  EXPECT_TRUE(
+      FindConfig(serialized_data, "--dice_handover=,dice_handover_instance1"));
+}
+
+TEST(BootFlagsParserTest, DiceHandoverRemoteBuildEmitsFetchedFilename) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "@ab/git_main/cf_x86_64_auto{dice_handover_instance1}"
+                }
+            }
+        },
+        {
+            "disk": {
+                "disk_artifacts": {
+                    "dice_handover": "gs://bucket/dice_handover_instance2"
+                }
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  const std::vector<std::string> serialized_data =
+      CF_ASSERT(LaunchCvdParserTester(json_configs));
+  EXPECT_TRUE(FindConfig(serialized_data,
+                         "--dice_handover=dice_handover,dice_handover"));
+}
+
 }  // namespace cuttlefish
