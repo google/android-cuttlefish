@@ -69,8 +69,8 @@ bool SetupBridgeGateway(absl::string_view name, absl::string_view ipaddr);
 void CleanupBridgeGateway(absl::string_view name, absl::string_view ipaddr,
                           const GatewayConfig& config);
 
-bool CreateEthernetBridgeIface(absl::string_view name,
-                               absl::string_view ipaddr);
+Result<void> CreateEthernetBridgeIface(absl::string_view name,
+                                       absl::string_view ipaddr);
 bool DestroyEthernetBridgeIface(absl::string_view name,
                                 absl::string_view ipaddr);
 
