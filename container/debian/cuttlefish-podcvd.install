@@ -1,3 +1,5 @@
 src/podcvd/podcvd /usr/lib/cuttlefish-podcvd/bin/
 debian/podcvd-setup /usr/lib/cuttlefish-podcvd/bin/
 debian/podcvd.users /etc/
+debian/modules-load.d/cuttlefish-podcvd.conf /usr/lib/modules-load.d/
+debian/sysctl.d/90-cuttlefish-podcvd.conf /usr/lib/sysctl.d/

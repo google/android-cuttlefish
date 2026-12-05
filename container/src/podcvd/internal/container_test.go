@@ -308,6 +308,7 @@ func TestCreateAndStartContainer(t *testing.T) {
 	setupFakePodman(t, `#!/bin/sh
 case "$*" in
 "run -d -t --rm --cap-add NET_ADMIN \
+--security-opt seccomp=unconfined \
 --device /dev/kvm:/dev/kvm:rwm \
 --device /dev/net/tun:/dev/net/tun:rwm \
 --device /dev/vhost-net:/dev/vhost-net:rwm \
@@ -317,6 +318,7 @@ case "$*" in
 --name d10f7d5f996b \
 `+imageName+`") echo 3f2a9c1b7d4e ;;
 "run -d -t --rm --cap-add NET_ADMIN \
+--security-opt seccomp=unconfined \
 --device /dev/kvm:/dev/kvm:rwm \
 --device /dev/net/tun:/dev/net/tun:rwm \
 --device /dev/vhost-net:/dev/vhost-net:rwm \
