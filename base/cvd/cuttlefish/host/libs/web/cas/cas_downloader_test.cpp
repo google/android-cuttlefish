@@ -15,18 +15,22 @@
 
 #include "cuttlefish/host/libs/web/cas/cas_downloader.h"
 
-#include <stdlib.h>
+#include <stddef.h>
 
 #include <algorithm>
 #include <cctype>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
+#include "absl/strings/str_split.h"
 #include "android-base/file.h"
 #include "fmt/base.h"
 #include "fmt/core.h"
@@ -39,7 +43,9 @@
 #include "cuttlefish/host/libs/web/android_build.h"
 #include "cuttlefish/host/libs/web/android_build_string/device_build_string.h"
 #include "cuttlefish/host/libs/web/build_api.h"
+#include "cuttlefish/host/libs/web/cas/cas_digests_fetcher.h"
 #include "cuttlefish/host/libs/web/cas/cas_flags.h"
+#include "cuttlefish/io/owning_in_memory_io.h"
 #include "cuttlefish/io/reader_seeker.h"
 #include "cuttlefish/posix/remove.h"
 #include "cuttlefish/result/result.h"
@@ -64,32 +70,70 @@ Result<void> RemoveFileIfExists(const std::string& path) {
   return {};
 }
 
-// Takes the name of the requested file, returns the path it was written to.
-using DigestsFn = std::function<Result<std::string>(const std::string&)>;
+// The digest of `artifact_name` in `build`, which the fake CAS downloader from
+// `FakeDownloaderForDigests` downloads into a file named `artifact_name`.
+std::string DigestOf(const DeviceBuild& build,
+                     const std::string& artifact_name) {
+  return fmt::format("{}@{}:{}", artifact_name, build.id, build.target);
+}
 
-// Stands in for the Android Build API as the source of the digests file.
-class FakeDigestsSource : public BuildApi<DeviceBuildString, DeviceBuild> {
+CasDigests MakeCasDigests(std::map<std::string, std::string> digests) {
+  return CasDigests{
+      .cas_instance = "cas_instance",
+      .cas_addr = "cas_addr",
+      .digests = std::move(digests),
+  };
+}
+
+// Lightweight fake `CasDigestsFetcher` for testing `CasDownloader` without a
+// `BuildApi` or JSON parsing. Thread-safe when `get_digests` is.
+class FakeCasDigestsFetcher : public CasDigestsFetcher {
  public:
-  Result<DeviceBuild> GetBuild(const DeviceBuildString&) override {
-    return CF_ERR("not used");
+  Result<const CasDigests*> GetDigests(const DeviceBuild& build) override {
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      requested_builds.push_back(build.id + ":" + build.target);
+    }
+    if (get_digests != nullptr) {
+      return CF_EXPECT(get_digests(build));
+    }
+    if (error.has_value()) {
+      return CF_ERR(*error);
+    }
+    CF_EXPECT(digests.has_value(), "No digests set up");
+    return &*digests;
   }
 
-  Result<std::string> DownloadFile(const DeviceBuild&,
-                                   const std::string& target_directory,
-                                   const std::string& artifact_name) override {
-    requests.push_back(target_directory + "/" + artifact_name);
-    CF_EXPECT(fetch != nullptr, "No digests set up");
-    return CF_EXPECT(fetch(artifact_name));
-  }
-
-  Result<std::unique_ptr<ReaderSeeker>> FileReader(
-      const DeviceBuild&, const std::string&) override {
-    return CF_ERR("not used");
-  }
-
-  DigestsFn fetch;
-  std::vector<std::string> requests;
+  std::function<Result<const CasDigests*>(const DeviceBuild&)> get_digests;
+  std::optional<CasDigests> digests;
+  std::optional<std::string> error;
+  std::mutex mutex;
+  // As "build_id:build_target".
+  std::vector<std::string> requested_builds;
 };
+
+// Forwards `GetDigests` to a fixture-owned `CasDigestsFetcher`.
+class ForwardingCasDigestsFetcher : public CasDigestsFetcher {
+ public:
+  explicit ForwardingCasDigestsFetcher(CasDigestsFetcher& target)
+      : target_(target) {}
+
+  Result<const CasDigests*> GetDigests(const DeviceBuild& build) override {
+    return target_.GetDigests(build);
+  }
+
+ private:
+  CasDigestsFetcher& target_;
+};
+
+std::vector<std::string> Lines(const std::string& text) {
+  return absl::StrSplit(text, '\n', absl::SkipEmpty());
+}
+
+// The arguments in a line of output of `FakeDownloaderForDigests`.
+std::vector<std::string> Args(const std::string& line) {
+  return absl::StrSplit(line, ' ', absl::SkipEmpty());
+}
 
 }  // namespace
 
@@ -153,10 +197,14 @@ class CasDownloaderTests : public ::testing::Test {
         std::string(temp_dir_.path) + "/cas_config.json", text);
   }
 
+  std::unique_ptr<CasDigestsFetcher> MakeForwardingFetcher() {
+    return std::make_unique<ForwardingCasDigestsFetcher>(digests_fetcher_);
+  }
+
   std::unique_ptr<CasDownloader> CasFromCommandLine(
       std::string service_account_filepath, CasDownloaderFlags flags) {
-    Result<std::unique_ptr<CasDownloader>> result =
-        CasDownloader::Create(flags, service_account_filepath, digests_source_);
+    Result<std::unique_ptr<CasDownloader>> result = CasDownloader::Create(
+        flags, service_account_filepath, MakeForwardingFetcher());
     if (result.has_value()) {
       return std::move(result.value());
     }
@@ -171,8 +219,8 @@ class CasDownloaderTests : public ::testing::Test {
         CreateCasConfig(downloader_path_, prefer_uncompressed, flag_args...);
     CasDownloaderFlags flags;
     flags.cas_config_filepath.set_value(cas_config_filepath);
-    Result<std::unique_ptr<CasDownloader>> result =
-        CasDownloader::Create(flags, service_account_filepath, digests_source_);
+    Result<std::unique_ptr<CasDownloader>> result = CasDownloader::Create(
+        flags, service_account_filepath, MakeForwardingFetcher());
     if (result.has_value()) {
       return std::move(result.value());
     }
@@ -216,37 +264,36 @@ fi
     return FakeCasdownloader(script);
   }
 
+  // A fake CAS downloader that supports `flag_args`, downloads each digest from
+  // `DigestOf` into a file named after the artifact, and appends its arguments
+  // as a line to `cas_output_filepath_`, so that concurrent downloads can be
+  // told apart.
   template <typename... Args>
-  std::string CasDigestsFile(const std::string& filename, Args... file_args) {
-    std::vector<std::string> files = {file_args...};
-    std::string files_string = "";
-    bool first_file = true;
-    for (const std::string& file : files) {
-      if (first_file) {
-        first_file = false;
-      } else {
-        files_string += ",";
-      }
-      size_t pos = file.find('=');
-      if (pos != std::string::npos) {
-        std::string filename = file.substr(0, pos);
-        std::string digest = file.substr(pos + 1);
-        files_string += fmt::format("\n      \"{}\": \"{}\"", filename, digest);
-      } else {
-        files_string += fmt::format("\n      \"{}\": \"digest\"", filename);
-      }
+  std::string FakeDownloaderForDigests(Args... flag_args) {
+    std::vector<std::string> flags = {flag_args...};
+    std::string flags_string = "";
+    for (const std::string& flag : flags) {
+      flags_string += fmt::format("echo \"  -{}=...\" >&2\n  ", flag);
     }
-
-    std::string text = fmt::format(R"({{
-    "cas_instance": "cas_instance",
-    "cas_service": "cas_addr",
-    "files": {{
-      {FILES_STRING}
-    }}
-}})",
-                                   fmt::arg("FILES_STRING", files_string));
-    return (CreateTempFileWithText(std::string(temp_dir_.path) + "/" + filename,
-                                   text));
+    std::string script =
+        fmt::format(R"(#!/usr/bin/env bash
+if [[ "$1" == "-help" ]]; then
+  echo "Usage of casdownloader:" >&2
+  {FLAGS}
+else
+  for arg in "$@"; do
+    case "$arg" in
+      -dir=*) dir="${{arg#-dir=}}" ;;
+      -digest=*) digest="${{arg#-digest=}}" ;;
+    esac
+  done
+  touch "$dir/${{digest%%@*}}"
+  echo "$@" >> {CAS_OUTPUT_FILEPATH}
+fi
+)",
+                    fmt::arg("FLAGS", flags_string),
+                    fmt::arg("CAS_OUTPUT_FILEPATH", cas_output_filepath_));
+    return FakeCasdownloader(script);
   }
 
   DeviceBuild MakeDeviceBuild(const std::string& id, const std::string& target,
@@ -262,13 +309,12 @@ fi
     return b;
   }
 
-  // Downloads `artifact_name` into `target_dir_`, with `digests` providing the
-  // digests file.
   Result<std::string> DownloadWithDigests(
       CasDownloader& cas, const DeviceBuild& build,
-      const std::string& artifact_name, DigestsFn digests,
+      const std::string& artifact_name,
+      std::map<std::string, std::string> digests,
       const std::optional<std::string>& stats_filepath = std::nullopt) {
-    digests_source_.fetch = std::move(digests);
+    digests_fetcher_.digests = MakeCasDigests(std::move(digests));
     if (stats_filepath.has_value()) {
       return CF_EXPECT(
           cas.DownloadFile(build, target_dir_, artifact_name, stats_filepath));
@@ -291,7 +337,7 @@ fi
   }
 
   TemporaryDir temp_dir_;
-  FakeDigestsSource digests_source_;
+  FakeCasDigestsFetcher digests_fetcher_;
   std::string target_dir_;
   std::string cas_output_filepath_;
   std::string cas_config_filepath_;
@@ -299,19 +345,21 @@ fi
   std::string service_account_filepath_;
 };
 
+using testing::AllOf;
+using testing::Contains;
 using testing::ElementsAre;
 using testing::Eq;
 using testing::HasSubstr;
 using testing::IsEmpty;
 using testing::IsFalse;
-using testing::IsTrue;
 using testing::Not;
+using testing::SizeIs;
 
 TEST_F(CasDownloaderTests, FailsToCreateWithInvalidConfigPath) {
   CasDownloaderFlags flags;
   flags.cas_config_filepath.set_value("invalid_config_path");
   Result<std::unique_ptr<CasDownloader>> result =
-      CasDownloader::Create(flags, "", digests_source_);
+      CasDownloader::Create(flags, "", MakeForwardingFetcher());
 
   EXPECT_THAT(result, IsError());
 }
@@ -323,6 +371,18 @@ TEST_F(CasDownloaderTests, FailsToCreateWithInvalidCasDownloaderPath) {
   EXPECT_THAT(cas, Eq(nullptr));
 }
 
+TEST_F(CasDownloaderTests, FailsToCreateWithNullDigestsFetcher) {
+  downloader_path_ =
+      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
+  CasDownloaderFlags flags;
+  flags.downloader_path.set_value(downloader_path_);
+
+  Result<std::unique_ptr<CasDownloader>> result = CasDownloader::Create(
+      flags, "", std::unique_ptr<CasDigestsFetcher>(nullptr));
+
+  EXPECT_THAT(result, IsError());
+}
+
 TEST_F(CasDownloaderTests, UsesAdcIfServiceAccountUnavailable) {
   downloader_path_ =
       FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
@@ -330,9 +390,7 @@ TEST_F(CasDownloaderTests, UsesAdcIfServiceAccountUnavailable) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -350,9 +408,7 @@ TEST_F(CasDownloaderTests, UsesServiceAccountIfAvailable) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -371,9 +427,7 @@ TEST_F(CasDownloaderTests, UsesServiceAccountFromConfig) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -396,9 +450,7 @@ TEST_F(CasDownloaderTests, ConfigServiceAccountOverridesCommandLine) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -425,9 +477,7 @@ TEST_F(CasDownloaderTests, IgnoresUnsupportedFlags) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -441,9 +491,7 @@ TEST_F(CasDownloaderTests, HandlesFalseBoolFlag) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -458,9 +506,7 @@ TEST_F(CasDownloaderTests, HandlesInvocationIdFlag) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target", "branch"),
-      "artifact-img-name", [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      "artifact-img-name", {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -487,9 +533,7 @@ fi
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -504,10 +548,7 @@ TEST_F(CasDownloaderTests, PassesOptionalStatsFilepathWhenSet) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      },
-      stats_filepath);
+      {{"_chunked_artifact-img-name", "digest"}}, stats_filepath);
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -521,9 +562,7 @@ TEST_F(CasDownloaderTests, RecognizesValidFlags) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -541,9 +580,7 @@ TEST_F(CasDownloaderTests, DisablesCacheIfCacheDirNotSet) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -559,9 +596,7 @@ TEST_F(CasDownloaderTests, CacheEnabledIfCacheDirSet) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -569,103 +604,36 @@ TEST_F(CasDownloaderTests, CacheEnabledIfCacheDirSet) {
   EXPECT_THAT(output, HasSubstr("-cache-dir=path/to/cache"));
 }
 
-TEST_F(CasDownloaderTests, FailsIfDigestsFileDoesNotExist) {
+TEST_F(CasDownloaderTests, FailsIfDigestsFetcherFails) {
   downloader_path_ =
       FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
   std::unique_ptr<CasDownloader> cas = CasUsingConfig();
-  bool digest_fetched = false;
+  digests_fetcher_.error = "Failed to fetch digests";
+
+  Result<std::string> download = cas->DownloadFile(
+      MakeDeviceBuild("id_1", "target_1"), target_dir_, "artifact-img-3");
+
+  EXPECT_THAT(download,
+              IsErrorAndMessage(HasSubstr("Failed to fetch digests")));
+  EXPECT_THAT(FileExists(cas_output_filepath_), IsFalse());
+  EXPECT_THAT(digests_fetcher_.requested_builds, ElementsAre("id_1:target_1"));
+}
+
+TEST_F(CasDownloaderTests, FailsIfArtifactNotInDigests) {
+  downloader_path_ =
+      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
+  std::unique_ptr<CasDownloader> cas = CasUsingConfig();
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-3",
-      [&digest_fetched](std::string filename) -> Result<std::string> {
-        digest_fetched = true;
-        return CF_ERRF("CAS digest for '{}' not found.", filename);
+      {
+          {"_chunked_artifact-img-1", "digest_1"},
+          {"_chunked_artifact-img-2", "digest_2"},
       });
 
   EXPECT_THAT(download, IsError());
   EXPECT_THAT(FileExists(cas_output_filepath_), IsFalse());
-  EXPECT_THAT(digest_fetched, IsTrue());
-}
-
-TEST_F(CasDownloaderTests, FailsIfArtifactNotInDigestsFile) {
-  downloader_path_ =
-      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
-  std::unique_ptr<CasDownloader> cas = CasUsingConfig();
-  bool digest_fetched = false;
-
-  Result<std::string> download = DownloadWithDigests(
-      *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-3",
-      [&digest_fetched, this](std::string filename) -> Result<std::string> {
-        digest_fetched = true;
-        return CasDigestsFile(filename, "_chunked_artifact-img-1=digest_1",
-                              "_chunked_artifact-img-2=digest_2");
-      });
-
-  EXPECT_THAT(download, IsError());
-  EXPECT_THAT(FileExists(cas_output_filepath_), IsFalse());
-  EXPECT_THAT(digest_fetched, IsTrue());
-}
-
-TEST_F(CasDownloaderTests, DownloadsDigestsOnlyIfNeeded) {
-  downloader_path_ =
-      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-1");
-  std::unique_ptr<CasDownloader> cas = CasUsingConfig();
-  bool digest_fetched = false;
-  DigestsFn digests_fetcher =
-      [&digest_fetched, this](std::string filename) -> Result<std::string> {
-    digest_fetched = true;
-    return CasDigestsFile(filename, "_chunked_artifact-img-1=digest_1",
-                          "_chunked_artifact-img-2=digest_2");
-  };
-
-  // Download of the digests always occur for the first artifact.
-  Result<std::string> download =
-      DownloadWithDigests(*cas, MakeDeviceBuild("id_1", "target_1"),
-                          "artifact-img-1", digests_fetcher);
-
-  EXPECT_THAT(download, IsOk());
-  std::string output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(output, HasSubstr("digest=digest_1"));
-  EXPECT_THAT(digest_fetched, IsTrue());
-
-  // No download of the digests file if for the same build id and target.
-  digest_fetched = false;
-  EXPECT_THAT(RemoveFileIfExists(cas_output_filepath_), IsOk());
-  {
-    download = DownloadWithDigests(*cas, MakeDeviceBuild("id_1", "target_1"),
-                                   "artifact-img-2", digests_fetcher);
-  }
-  // Skip checking download result as the fake cas downloader is not
-  // sophisticated enough to create the artifacts based on the digests.
-  output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(output, HasSubstr("digest=digest_2"));
-  EXPECT_THAT(digest_fetched, IsFalse());
-
-  // Downloads the digests file if for a different build id.
-  digest_fetched = false;
-  EXPECT_THAT(RemoveFileIfExists(cas_output_filepath_), IsOk());
-  EXPECT_THAT(RemoveFileIfExists(target_dir_ + "/artifact-img-1"), IsOk());
-  {
-    download = DownloadWithDigests(*cas, MakeDeviceBuild("id_2", "target_1"),
-                                   "artifact-img-1", digests_fetcher);
-  }
-  output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(download, IsOk());
-  EXPECT_THAT(output, HasSubstr("digest=digest_1"));
-  EXPECT_THAT(digest_fetched, IsTrue());
-
-  // Downloads the digests file if for a different build target.
-  digest_fetched = false;
-  EXPECT_THAT(RemoveFileIfExists(cas_output_filepath_), IsOk());
-  EXPECT_THAT(RemoveFileIfExists(target_dir_ + "/artifact-img-1"), IsOk());
-  {
-    download = DownloadWithDigests(*cas, MakeDeviceBuild("id_2", "target_2"),
-                                   "artifact-img-1", digests_fetcher);
-  }
-  EXPECT_THAT(RemoveFileIfExists(target_dir_ + "/artifact-img-1"), IsOk());
-  output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(output, HasSubstr("digest=digest_1"));
-  EXPECT_THAT(digest_fetched, IsTrue());
+  EXPECT_THAT(digests_fetcher_.requested_builds, ElementsAre("id_1:target_1"));
 }
 
 TEST_F(CasDownloaderTests, DownloadsUncompressedIfPreferUncompressed) {
@@ -675,10 +643,9 @@ TEST_F(CasDownloaderTests, DownloadsUncompressedIfPreferUncompressed) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-zip",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(
-            filename, "_chunked_artifact-img-zip=digest_compressed",
-            "_chunked_dir_artifact-img-zip=digest_uncompressed");
+      {
+          {"_chunked_artifact-img-zip", "digest_compressed"},
+          {"_chunked_dir_artifact-img-zip", "digest_uncompressed"},
       });
 
   EXPECT_THAT(download, IsOk());
@@ -693,10 +660,9 @@ TEST_F(CasDownloaderTests, DownloadsCompressedIfNotPreferUncompressed) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-zip",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(
-            filename, "_chunked_artifact-img-zip=digest_compressed",
-            "_chunked_dir_artifact-img-zip=digest_uncompressed");
+      {
+          {"_chunked_artifact-img-zip", "digest_compressed"},
+          {"_chunked_dir_artifact-img-zip", "digest_uncompressed"},
       });
 
   EXPECT_THAT(download, IsOk());
@@ -712,10 +678,7 @@ TEST_F(CasDownloaderTests,
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-zip",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename,
-                              "_chunked_artifact-img-zip=digest_compressed");
-      });
+      {{"_chunked_artifact-img-zip", "digest_compressed"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -738,9 +701,7 @@ TEST_F(CasDownloaderTests, PassesCasOptionsFromCommandLine) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -764,9 +725,7 @@ TEST_F(CasDownloaderTests, CacheMaxSize_DefaultWhenAbsent) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -784,9 +743,7 @@ TEST_F(CasDownloaderTests, CacheMaxSize_OverriddenWhenTooSmall) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
@@ -803,14 +760,12 @@ TEST_F(CasDownloaderTests, DownloadFileReturnsTheArtifactPath) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOkAndValue(target_dir_ + "/artifact-img-name"));
 }
 
-TEST_F(CasDownloaderTests, DownloadsDigestsFromTheDigestsSource) {
+TEST_F(CasDownloaderTests, RequestsDigestsForTheBuild) {
   downloader_path_ =
       FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
   std::unique_ptr<CasDownloader> cas = CasUsingConfig();
@@ -818,13 +773,11 @@ TEST_F(CasDownloaderTests, DownloadsDigestsFromTheDigestsSource) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_artifact-img-name=digest");
-      });
+      {{"_chunked_artifact-img-name", "digest"}});
 
   EXPECT_THAT(download, IsOk());
-  EXPECT_THAT(digests_source_.requests,
-              ElementsAre(target_dir_ + "/cas_digests.json"));
+  EXPECT_THAT(digests_fetcher_.requested_builds,
+              ElementsAre("build_id:build_target"));
 }
 
 TEST_F(CasDownloaderTests, DownloadsUncompressedIntoTheArtifactPath) {
@@ -835,10 +788,7 @@ TEST_F(CasDownloaderTests, DownloadsUncompressedIntoTheArtifactPath) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("id_1", "target_1"), "artifact-img-zip",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(
-            filename, "_chunked_dir_artifact-img-zip=digest_uncompressed");
-      });
+      {{"_chunked_dir_artifact-img-zip", "digest_uncompressed"}});
 
   EXPECT_THAT(download, IsOkAndValue(target_dir_ + "/artifact-img-zip"));
   std::string output = ReadFile(cas_output_filepath_);
@@ -854,12 +804,10 @@ TEST_F(CasDownloaderTests, RejectsArtifactsWithoutImgBeforeAnyWork) {
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "misc_info.txt",
-      [this](std::string filename) -> Result<std::string> {
-        return CasDigestsFile(filename, "_chunked_misc_info.txt=digest");
-      });
+      {{"_chunked_misc_info.txt", "digest"}});
 
   EXPECT_THAT(download, IsErrorAndMessage(HasSubstr("misc_info.txt")));
-  EXPECT_THAT(digests_source_.requests, IsEmpty());
+  EXPECT_THAT(digests_fetcher_.requested_builds, IsEmpty());
   EXPECT_THAT(FileExists(cas_output_filepath_), IsFalse());
 }
 
@@ -883,7 +831,189 @@ TEST_F(CasDownloaderTests, FileReaderIsNotSupported) {
   EXPECT_THAT(cas->FileReader(MakeDeviceBuild("build_id", "build_target"),
                               "artifact-img-name"),
               IsError());
-  EXPECT_THAT(digests_source_.requests, IsEmpty());
+  EXPECT_THAT(digests_fetcher_.requested_builds, IsEmpty());
+}
+
+TEST_F(CasDownloaderTests,
+       CreateWithBuildApiReadsAndCachesDigestsViaFileReader) {
+  class MinimalFileReaderBuildApi
+      : public BuildApi<DeviceBuildString, DeviceBuild> {
+   public:
+    Result<DeviceBuild> GetBuild(const DeviceBuildString&) override {
+      return CF_ERR("not used");
+    }
+    Result<std::string> DownloadFile(const DeviceBuild&, const std::string&,
+                                     const std::string&) override {
+      return CF_ERR("not used");
+    }
+    Result<std::unique_ptr<ReaderSeeker>> FileReader(
+        const DeviceBuild& build, const std::string& artifact_name) override {
+      requested.push_back(build.id + ":" + build.target + "/" + artifact_name);
+      return std::make_unique<OwningInMemoryIo>(fmt::format(
+          R"({{
+            "cas_instance": "cas_instance",
+            "cas_service": "cas_addr",
+            "files": {{
+              "_chunked_artifact-img-1": "{}"
+            }}
+          }})",
+          DigestOf(build, "artifact-img-1")));
+    }
+
+    std::vector<std::string> requested;
+  };
+
+  downloader_path_ = FakeDownloaderForDigests();
+  CasDownloaderFlags flags;
+  flags.downloader_path.set_value(downloader_path_);
+  MinimalFileReaderBuildApi build_api;
+  Result<std::unique_ptr<CasDownloader>> cas =
+      CasDownloader::Create(flags, "", build_api);
+  ASSERT_THAT(cas, IsOk());
+
+  const DeviceBuild build_1 = MakeDeviceBuild("id_1", "target_1");
+  const DeviceBuild build_2 = MakeDeviceBuild("id_2", "target_2");
+  EXPECT_THAT((*cas)->DownloadFile(build_1, target_dir_, "artifact-img-1"),
+              IsOkAndValue(target_dir_ + "/artifact-img-1"));
+  EXPECT_THAT((*cas)->DownloadFile(build_2, target_dir_, "artifact-img-1"),
+              IsOkAndValue(target_dir_ + "/artifact-img-1"));
+  EXPECT_THAT((*cas)->DownloadFile(build_1, target_dir_, "artifact-img-1"),
+              IsOkAndValue(target_dir_ + "/artifact-img-1"));
+
+  EXPECT_THAT(build_api.requested,
+              ElementsAre("id_1:target_1/cas_digests.json",
+                          "id_2:target_2/cas_digests.json"));
+}
+
+TEST_F(CasDownloaderTests, InvocationIdHasTheBuildInfoOfEachDownload) {
+  downloader_path_ = FakeDownloaderForDigests("invocation-id");
+  std::unique_ptr<CasDownloader> cas =
+      CasUsingConfig("invocation-id=caller=caller");
+  ASSERT_THAT(cas, Not(Eq(nullptr)));
+  const DeviceBuild build_1 = MakeDeviceBuild("id_1", "target_1", "branch_1");
+  const DeviceBuild build_2 = MakeDeviceBuild("id_2", "target_2", "branch_2");
+  const CasDigests digests_1 = MakeCasDigests(
+      {{"_chunked_artifact-img-1", DigestOf(build_1, "artifact-img-1")}});
+  const CasDigests digests_2 = MakeCasDigests(
+      {{"_chunked_artifact-img-1", DigestOf(build_2, "artifact-img-1")}});
+  digests_fetcher_.get_digests =
+      [&](const DeviceBuild& build) -> Result<const CasDigests*> {
+    return build.id == "id_1" ? &digests_1 : &digests_2;
+  };
+
+  EXPECT_THAT(cas->DownloadFile(build_1, target_dir_, "artifact-img-1"),
+              IsOk());
+  EXPECT_THAT(cas->DownloadFile(build_2, target_dir_, "artifact-img-1"),
+              IsOk());
+  EXPECT_THAT(cas->DownloadFile(build_1, target_dir_, "artifact-img-1"),
+              IsOk());
+
+  std::vector<std::string> lines = Lines(ReadFile(cas_output_filepath_));
+  ASSERT_THAT(lines, SizeIs(3));
+  const std::string build_1_invocation_id =
+      "-invocation-id=caller=caller,bid=id_1,branch=branch_1,flavor=target_1";
+  const std::string build_2_invocation_id =
+      "-invocation-id=caller=caller,bid=id_2,branch=branch_2,flavor=target_2";
+  EXPECT_THAT(Args(lines[0]), Contains(build_1_invocation_id));
+  EXPECT_THAT(Args(lines[1]), Contains(build_2_invocation_id));
+  EXPECT_THAT(Args(lines[2]), Contains(build_1_invocation_id));
+}
+
+TEST_F(CasDownloaderTests, ConcurrentDownloadsHaveTheirOwnInvocationIds) {
+  downloader_path_ = FakeDownloaderForDigests("invocation-id");
+  std::unique_ptr<CasDownloader> cas =
+      CasUsingConfig("invocation-id=caller=caller");
+  ASSERT_THAT(cas, Not(Eq(nullptr)));
+  constexpr int kNumBuilds = 8;
+  std::vector<DeviceBuild> builds;
+  std::map<std::string, CasDigests> digests_by_build;
+  for (int i = 0; i < kNumBuilds; i++) {
+    DeviceBuild build =
+        MakeDeviceBuild(fmt::format("id_{}", i), fmt::format("target_{}", i),
+                        fmt::format("branch_{}", i));
+    std::string artifact = "artifact-img-" + build.id;
+    digests_by_build[build.id] =
+        MakeCasDigests({{"_chunked_" + artifact, DigestOf(build, artifact)}});
+    builds.push_back(std::move(build));
+  }
+  digests_fetcher_.get_digests = [&digests_by_build](const DeviceBuild& build)
+      -> Result<const CasDigests*> { return &digests_by_build.at(build.id); };
+
+  std::vector<Result<std::string>> downloads(kNumBuilds);
+  std::vector<std::thread> threads;
+  for (int i = 0; i < kNumBuilds; i++) {
+    threads.emplace_back([&cas, &builds, &downloads, i, this]() {
+      downloads[i] = cas->DownloadFile(builds[i], target_dir_,
+                                       "artifact-img-" + builds[i].id);
+    });
+  }
+  for (std::thread& thread : threads) {
+    thread.join();
+  }
+
+  for (const Result<std::string>& download : downloads) {
+    EXPECT_THAT(download, IsOk());
+  }
+  std::vector<std::vector<std::string>> args;
+  for (const std::string& line : Lines(ReadFile(cas_output_filepath_))) {
+    args.push_back(Args(line));
+  }
+  ASSERT_THAT(args, SizeIs(kNumBuilds));
+  for (const DeviceBuild& build : builds) {
+    std::string digest = DigestOf(build, "artifact-img-" + build.id);
+    std::string invocation_id =
+        fmt::format("-invocation-id=caller=caller,bid={},branch={},flavor={}",
+                    build.id, build.branch, build.target);
+    EXPECT_THAT(args, Contains(AllOf(Contains("-digest=" + digest),
+                                     Contains(invocation_id))))
+        << build.id;
+  }
+}
+
+TEST_F(CasDownloaderTests, KeepsAnInvocationIdWithMoreThanTheCaller) {
+  downloader_path_ = FakeDownloaderForDigests("invocation-id");
+  std::unique_ptr<CasDownloader> cas =
+      CasUsingConfig("invocation-id=caller=caller,bid=preset");
+  ASSERT_THAT(cas, Not(Eq(nullptr)));
+  const CasDigests digests =
+      MakeCasDigests({{"_chunked_artifact-img-1", "artifact-img-1@id:target"}});
+  digests_fetcher_.digests = digests;
+
+  EXPECT_THAT(cas->DownloadFile(MakeDeviceBuild("id_1", "target_1", "branch"),
+                                target_dir_, "artifact-img-1"),
+              IsOk());
+  EXPECT_THAT(cas->DownloadFile(MakeDeviceBuild("id_2", "target_2", "branch"),
+                                target_dir_, "artifact-img-1"),
+              IsOk());
+
+  std::vector<std::string> lines = Lines(ReadFile(cas_output_filepath_));
+  ASSERT_THAT(lines, SizeIs(2));
+  for (const std::string& line : lines) {
+    EXPECT_THAT(Args(line),
+                Contains("-invocation-id=caller=caller,bid=preset"));
+  }
+}
+
+TEST_F(CasDownloaderTests, AddsNoInvocationIdIfNotConfigured) {
+  downloader_path_ = FakeDownloaderForDigests("invocation-id");
+  std::unique_ptr<CasDownloader> cas = CasUsingConfig();
+  ASSERT_THAT(cas, Not(Eq(nullptr)));
+  const CasDigests digests =
+      MakeCasDigests({{"_chunked_artifact-img-1", "artifact-img-1@id:target"}});
+  digests_fetcher_.digests = digests;
+
+  EXPECT_THAT(cas->DownloadFile(MakeDeviceBuild("id_1", "target_1", "branch"),
+                                target_dir_, "artifact-img-1"),
+              IsOk());
+  EXPECT_THAT(cas->DownloadFile(MakeDeviceBuild("id_2", "target_2", "branch"),
+                                target_dir_, "artifact-img-1"),
+              IsOk());
+
+  std::vector<std::string> lines = Lines(ReadFile(cas_output_filepath_));
+  ASSERT_THAT(lines, SizeIs(2));
+  for (const std::string& line : lines) {
+    EXPECT_THAT(line, Not(HasSubstr("-invocation-id")));
+  }
 }
 
 int main(int argc, char** argv) {

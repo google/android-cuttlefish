@@ -20,11 +20,10 @@
 #include <string>
 #include <vector>
 
-#include "json/value.h"
-
 #include "cuttlefish/host/libs/web/android_build.h"
 #include "cuttlefish/host/libs/web/android_build_string/device_build_string.h"
 #include "cuttlefish/host/libs/web/build_api.h"
+#include "cuttlefish/host/libs/web/cas/cas_digests_fetcher.h"
 #include "cuttlefish/host/libs/web/cas/cas_flags.h"
 #include "cuttlefish/io/reader_seeker.h"
 #include "cuttlefish/result/result.h"
@@ -56,18 +55,16 @@ struct CasIdentifier {
   std::string filename;
 };
 
-// The name of the file, published with each Android Build build, that lists
-// the CAS digests of the build's artifacts.
-inline constexpr char kCasDigestsFilename[] = "cas_digests.json";
-
 // Downloads the artifacts of Android Build builds from CAS, as a C++ wrapper
 // for the CAS downloader binary.
 //
 // Only the "-img-" artifacts of a build are downloaded through CAS, and only
 // as whole artifacts: every other request fails. It is meant to go ahead of an
 // API that serves the rest, such as the Android Build API. The digests of a
-// build's artifacts are read from its cas_digests.json, which `digests_source`
-// downloads.
+// build's artifacts are fetched through a `CasDigestsFetcher` (by default, a
+// `BuildApiCasDigestsFetcher` backed by `digests_source`).
+//
+// DownloadFile may be called concurrently, for the same or different builds.
 //
 // Example:
 //   std::unique_ptr<CasDownloader> cas_downloader =
@@ -82,14 +79,20 @@ inline constexpr char kCasDigestsFilename[] = "cas_digests.json";
 //
 class CasDownloader : public BuildApi<DeviceBuildString, DeviceBuild> {
  public:
-  // `digests_source` must outlive this object.
-  CasDownloader(BuildApi<DeviceBuildString, DeviceBuild>& digests_source,
+  CasDownloader(std::unique_ptr<CasDigestsFetcher> digests_fetcher,
                 std::string downloader_path, std::vector<std::string> flags,
                 bool prefer_uncompressed = false);
+  // `digests_source` must outlive the returned `CasDownloader`. Its FileReader
+  // is called concurrently when DownloadFile is called concurrently for
+  // different builds, so it must be safe to call concurrently as well.
   static Result<std::unique_ptr<CasDownloader>> Create(
       const CasDownloaderFlags& cas_downloader_flags,
       const std::string& service_account_filepath,
       BuildApi<DeviceBuildString, DeviceBuild>& digests_source);
+  static Result<std::unique_ptr<CasDownloader>> Create(
+      const CasDownloaderFlags& cas_downloader_flags,
+      const std::string& service_account_filepath,
+      std::unique_ptr<CasDigestsFetcher> digests_fetcher);
   ~CasDownloader() override = default;
 
   // CAS cannot resolve build strings; always fails.
@@ -113,18 +116,16 @@ class CasDownloader : public BuildApi<DeviceBuildString, DeviceBuild> {
   static Result<std::unique_ptr<CasDownloader>> CreateImpl(
       const CasDownloaderFlags& cas_downloader_flags,
       const std::string& service_account_filepath,
-      BuildApi<DeviceBuildString, DeviceBuild>& digests_source);
+      std::unique_ptr<CasDigestsFetcher> digests_fetcher);
 
   Result<CasIdentifier> GetCasIdentifier(const DeviceBuild& build,
-                                         const std::string& target_directory,
                                          const std::string& artifact_name);
 
-  BuildApi<DeviceBuildString, DeviceBuild>& digests_source_;
-  std::string downloader_path_;
-  std::vector<std::string> flags_;
-  bool prefer_uncompressed_;
-  std::string build_desc_;  // e.g. "build_id:build_target"
-  Json::Value cas_digests_;
+  std::unique_ptr<CasDigestsFetcher> digests_fetcher_;
+  // Not modified after construction, so they can be read from any thread.
+  const std::string downloader_path_;
+  const std::vector<std::string> flags_;
+  const bool prefer_uncompressed_;
 };
 
 }  // namespace cuttlefish
