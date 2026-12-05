@@ -16,6 +16,7 @@
 #include "cuttlefish/io/lz4_legacy.h"
 
 #include <errno.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -50,7 +51,7 @@ class Lz4LegacyReaderImpl : public Reader {
     if (count == 0) {
       return 0;
     }
-    while (decompressed_.empty()) {
+    while (decompressed_offset_ == decompressed_size_) {
       uint32_t next_word = 0;
       // We should get either an EOF or a 4-byte little-endian header: a block
       // length, a 0 end-of-frame marker, or the magic number of a concatenated
@@ -87,16 +88,20 @@ class Lz4LegacyReaderImpl : public Reader {
 
       compressed_.resize(next_word);
       CF_EXPECT(ReadExact(*source_, compressed_.data(), next_word));
-      decompressed_.resize(kLz4LegacyFrameBlockSize);
+      if (decompressed_.size() < kLz4LegacyFrameBlockSize) {
+        decompressed_.resize(kLz4LegacyFrameBlockSize);
+      }
       const int lz4_length =
           LZ4_decompress_safe(compressed_.data(), decompressed_.data(),
                               compressed_.size(), decompressed_.size());
       CF_EXPECTVF(lz4_length >= 0, EIO, "decompress error {}", lz4_length);
-      decompressed_.resize(lz4_length);
+      decompressed_size_ = static_cast<size_t>(lz4_length);
+      decompressed_offset_ = 0;
     }
-    const uint64_t len = std::min<uint64_t>(count, decompressed_.size());
-    memcpy(buf, decompressed_.data(), len);
-    decompressed_.erase(decompressed_.begin(), decompressed_.begin() + len);
+    const uint64_t len =
+        std::min<uint64_t>(count, decompressed_size_ - decompressed_offset_);
+    memcpy(buf, decompressed_.data() + decompressed_offset_, len);
+    decompressed_offset_ += len;
     return len;
   }
 
@@ -109,6 +114,8 @@ class Lz4LegacyReaderImpl : public Reader {
   std::unique_ptr<Reader> source_;
   std::vector<char> compressed_;
   std::vector<char> decompressed_;
+  size_t decompressed_size_ = 0;
+  size_t decompressed_offset_ = 0;
   bool in_frame_ = true;
 };
 
