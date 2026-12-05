@@ -33,6 +33,7 @@ cf_cc_library(
         "//cuttlefish/process:proc_file_utils",
         "//cuttlefish/result",
         "@abseil-cpp//absl/base:no_destructor",
+        "@abseil-cpp//absl/cleanup:cleanup",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:str_format",
