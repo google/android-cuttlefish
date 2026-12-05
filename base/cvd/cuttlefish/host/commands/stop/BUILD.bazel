@@ -30,6 +30,9 @@ cf_cc_test(
     name = "stop_test",
     srcs = ["stop_test.cc"],
     data = [":cvd_internal_stop"],
+    env = {
+        "CVD_INTERNAL_STOP": "$(rootpath :cvd_internal_stop)",
+    },
     target_compatible_with = [
         "@platforms//os:linux",
     ],
