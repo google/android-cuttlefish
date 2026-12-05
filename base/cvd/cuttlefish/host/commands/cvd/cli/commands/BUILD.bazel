@@ -493,7 +493,6 @@ cf_cc_library(
         "//cuttlefish/flag_parser",
         "//cuttlefish/host/commands/assemble_cvd/boot_image",
         "//cuttlefish/host/commands/cvd/instances",
-        "//cuttlefish/host/libs/avb:android_version",
         "//cuttlefish/io:filesystem",
         "//cuttlefish/io:read_exact",
         "//cuttlefish/io:read_window_view",
@@ -512,7 +511,6 @@ cf_cc_test(
     srcs = ["x86_fsrm_workaround_test.cc"],
     deps = [
         "//cuttlefish/host/commands/cvd/cli/commands:x86_fsrm_workaround",
-        "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
     ],
 )

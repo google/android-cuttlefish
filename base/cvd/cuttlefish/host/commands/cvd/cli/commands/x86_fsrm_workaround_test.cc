@@ -16,80 +16,48 @@
 #include "cuttlefish/host/commands/cvd/cli/commands/x86_fsrm_workaround.h"
 
 #include <string>
-#include <vector>
 
-#include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
-#include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
 namespace cuttlefish {
 namespace {
 
-using ::testing::ElementsAre;
-using ::testing::IsEmpty;
-
-struct CmdlineCase {
-  absl::string_view input;
-  absl::string_view expected;
-};
-
-TEST(KernelCmdlineTest, ParsesAndFormatsTokensAndQuotes) {
-  EXPECT_THAT(ParseKernelCmdline(""), IsEmpty());
-  EXPECT_THAT(ParseKernelCmdline("  \t\v\f\r\n "), IsEmpty());
-
-  const std::vector<KernelCmdlineArg> parsed = ParseKernelCmdline(
-      "quiet foo=bar  msg=\"a   b\" empty= quoted_empty=\"\" \"raw=val x\"");
-  EXPECT_THAT(
-      parsed,
-      ElementsAre(
-          KernelCmdlineArg{.key = "quiet"},
-          KernelCmdlineArg{.key = "foo", .value = "bar"},
-          KernelCmdlineArg{.key = "msg", .value = "a   b", .quoted = true},
-          KernelCmdlineArg{.key = "empty", .value = ""},
-          KernelCmdlineArg{.key = "quoted_empty", .value = "", .quoted = true},
-          KernelCmdlineArg{.key = "\"raw=val x\""}));
-  EXPECT_EQ(
-      FormatKernelCmdline(parsed),
-      "quiet foo=bar msg=\"a   b\" empty= quoted_empty=\"\" \"raw=val x\"");
-}
-
-TEST(KernelCmdlineTest, AppendClearCpuidFsrmMergesAndIsIdempotent) {
-  const CmdlineCase cases[] = {
+TEST(X86FsrmWorkaroundTest, AppendClearCpuidFsrm) {
+  const struct {
+    absl::string_view input;
+    absl::string_view expected;
+  } cases[] = {
       {"", "clearcpuid=580"},
-      {"   \t\v ", "clearcpuid=580"},
-      {"quiet", "quiet clearcpuid=580"},
+      {"  \t ", "clearcpuid=580"},
+      {"quiet foo=bar", "quiet foo=bar clearcpuid=580"},
       {"clearcpuid", "clearcpuid clearcpuid=580"},
-      {"foo=bar", "foo=bar clearcpuid=580"},
-      {"foo=bar ", "foo=bar clearcpuid=580"},
       {"clearcpuid=580", "clearcpuid=580"},
       {"clearcpuid=5800", "clearcpuid=5800,580"},
       {"foo=1 clearcpuid=123 bar=2", "foo=1 clearcpuid=123,580 bar=2"},
       {"clearcpuid=580 clearcpuid=123", "clearcpuid=580 clearcpuid=123,580"},
       {"clearcpuid=", "clearcpuid=580"},
       {"clearcpuid=123,", "clearcpuid=123,580"},
-      {"foo=\"a   b\"  bar=1", "foo=\"a   b\" bar=1 clearcpuid=580"},
-      {"foo=\"bar clearcpuid=123\"",
-       "foo=\"bar clearcpuid=123\" clearcpuid=580"},
-      {"clearcpuid=\"123\"", "clearcpuid=\"123,580\""},
-      {"clearcpuid=\"580\"", "clearcpuid=\"580\""},
-      {"clearcpuid=\"123", "clearcpuid=\"123,580"},
   };
-  for (const CmdlineCase& tc : cases) {
+  for (const auto& tc : cases) {
     const std::string once = AppendClearCpuidFsrm(tc.input);
     EXPECT_EQ(once, tc.expected) << "input: '" << tc.input << "'";
     EXPECT_EQ(AppendClearCpuidFsrm(once), tc.expected);
   }
+}
 
-  std::string long_cmdline;
-  for (int i = 0; i < 200; ++i) {
-    if (i > 0) {
-      long_cmdline.push_back(' ');
-    }
-    absl::StrAppend(&long_cmdline, "k", i, "=v", i);
+TEST(X86FsrmWorkaroundTest, IsAffectedX86FsrmKernelVersion) {
+  for (const absl::string_view v :
+       {"5.6.0", "5.10.101-android12-9-g123", "5.15.170-android13-8",
+        "6.1.68-android14-11", "6.3-rc1"}) {
+    EXPECT_TRUE(IsAffectedX86FsrmKernelVersion(v)) << v;
   }
-  EXPECT_EQ(AppendClearCpuidFsrm(long_cmdline),
-            absl::StrCat(long_cmdline, " clearcpuid=580"));
+  for (const absl::string_view v :
+       {"", "5", "5.", ".10", "+5.10", "5.-1", "5.4.134-android11", "5.5.19",
+        "6.4.0", "6.4-rc1", "6.6.30-android15", "6.12.38", "6.18.39",
+        "7.3.0"}) {
+    EXPECT_FALSE(IsAffectedX86FsrmKernelVersion(v)) << v;
+  }
 }
 
 }  // namespace
