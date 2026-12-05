@@ -23,17 +23,18 @@
 
 #include <algorithm>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
-#include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
+#include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
+#include "absl/strings/strip.h"
 #include "bootimg.h"
 
 #include "cuttlefish/common/libs/utils/contains.h"
@@ -41,7 +42,6 @@
 #include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/commands/assemble_cvd/boot_image/boot_image.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
-#include "cuttlefish/host/libs/avb/android_version.h"
 #include "cuttlefish/io/filesystem.h"
 #include "cuttlefish/io/read_exact.h"
 #include "cuttlefish/io/read_window_view.h"
@@ -74,19 +74,6 @@ bool HostHasIntelFsrm() {
 #endif
 }
 
-bool IsAndroidSOrT(ReaderSeeker& boot_img,
-                   const absl::string_view boot_img_path) {
-  const Result<std::string> ver = ReadAndroidVersion(boot_img);
-  if (!ver.has_value()) {
-    VLOG(1) << "Failed to read Android version from '" << boot_img_path
-            << "': " << ver.error();
-    return false;
-  }
-  const absl::string_view major =
-      absl::string_view(*ver).substr(0, ver->find('.'));
-  return major == "12" || major == "13";
-}
-
 uint16_t ReadLe16(const unsigned char* const bytes, const size_t offset) {
   return static_cast<uint16_t>(bytes[offset]) |
          static_cast<uint16_t>(static_cast<uint16_t>(bytes[offset + 1]) << 8);
@@ -95,8 +82,9 @@ uint16_t ReadLe16(const unsigned char* const bytes, const size_t offset) {
 // Checks the Linux x86 boot protocol header (Documentation/arch/x86/boot.rst):
 // - 0x202 (4B): magic "HdrS"
 // - 0x206 (2B LE): protocol version (>= 0x020c for xloadflags)
+// - 0x20e (2B LE): kernel_version (offset from 0x200 to UTS_RELEASE string)
 // - 0x236 (2B LE): xloadflags bit 0 (XLF_KERNEL_64)
-bool IsX86_64BzImage(const ReaderSeeker& kernel) {
+bool IsAffectedX86_64BzImage(const ReaderSeeker& kernel) {
   constexpr uint64_t kHeaderOffset = 0x202;
   constexpr size_t kHeaderBytes = 0x238 - kHeaderOffset;
   char raw[kHeaderBytes];
@@ -107,12 +95,27 @@ bool IsX86_64BzImage(const ReaderSeeker& kernel) {
       reinterpret_cast<const unsigned char*>(raw);
   constexpr uint16_t kMinXloadflagsVersion = 0x020c;
   constexpr uint16_t kXlfKernel64 = 1u << 0;
-  return absl::string_view(raw, 4) == "HdrS" &&
-         ReadLe16(bytes, 0x206 - kHeaderOffset) >= kMinXloadflagsVersion &&
-         (ReadLe16(bytes, 0x236 - kHeaderOffset) & kXlfKernel64) != 0;
+  if (absl::string_view(raw, 4) != "HdrS" ||
+      ReadLe16(bytes, 0x206 - kHeaderOffset) < kMinXloadflagsVersion ||
+      (ReadLe16(bytes, 0x236 - kHeaderOffset) & kXlfKernel64) == 0) {
+    return false;
+  }
+  const uint16_t ver_off = ReadLe16(bytes, 0x20e - kHeaderOffset);
+  if (ver_off == 0) {
+    return false;
+  }
+  char ver[32];
+  const Result<uint64_t, int> n =
+      kernel.PRead(ver, sizeof(ver), uint64_t{0x200} + ver_off);
+  if (!n.has_value() || *n == 0) {
+    return false;
+  }
+  absl::string_view uts(ver, static_cast<size_t>(*n));
+  uts = uts.substr(0, uts.find('\0'));
+  return IsAffectedX86FsrmKernelVersion(uts);
 }
 
-bool IsX86_64KernelImage(std::unique_ptr<ReaderSeeker> file) {
+bool IsAffectedX86_64KernelImage(std::unique_ptr<ReaderSeeker> file) {
   if (file == nullptr) {
     return false;
   }
@@ -126,89 +129,52 @@ bool IsX86_64KernelImage(std::unique_ptr<ReaderSeeker> file) {
       return false;
     }
     const ReadWindowView kernel = boot->Kernel();
-    return IsX86_64BzImage(kernel);
+    return IsAffectedX86_64BzImage(kernel);
   }
-  return IsX86_64BzImage(*file);
+  return IsAffectedX86_64BzImage(*file);
 }
 
 }  // namespace
 
-std::vector<KernelCmdlineArg> ParseKernelCmdline(
-    const absl::string_view cmdline) {
-  std::vector<KernelCmdlineArg> args;
-  size_t i = 0;
-  while (i < cmdline.size()) {
-    while (i < cmdline.size() &&
-           absl::ascii_isspace(static_cast<unsigned char>(cmdline[i]))) {
-      ++i;
-    }
-    if (i >= cmdline.size()) {
-      break;
-    }
-    const size_t start = i;
-    bool in_quote = false;
-    while (i < cmdline.size() &&
-           (in_quote ||
-            !absl::ascii_isspace(static_cast<unsigned char>(cmdline[i])))) {
-      if (cmdline[i] == '"') {
-        in_quote = !in_quote;
-      }
-      ++i;
-    }
-    const absl::string_view token = cmdline.substr(start, i - start);
-    const size_t eq = token.find('=');
-    const size_t quote = token.find('"');
-    if (eq == absl::string_view::npos || quote < eq) {
-      args.push_back(KernelCmdlineArg{.key = std::string(token)});
-      continue;
-    }
-    const absl::string_view raw_val = token.substr(eq + 1);
-    const bool quoted =
-        raw_val.size() >= 2 && raw_val.front() == '"' && raw_val.back() == '"';
-    const absl::string_view val =
-        quoted ? raw_val.substr(1, raw_val.size() - 2) : raw_val;
-    args.push_back(KernelCmdlineArg{.key = std::string(token.substr(0, eq)),
-                                    .value = std::string(val),
-                                    .quoted = quoted});
+bool IsAffectedX86FsrmKernelVersion(const absl::string_view uts_release) {
+  const size_t dot = uts_release.find('.');
+  if (dot == absl::string_view::npos) {
+    return false;
   }
-  return args;
-}
-
-std::string FormatKernelCmdline(const std::vector<KernelCmdlineArg>& args) {
-  std::string out;
-  for (size_t i = 0; i < args.size(); ++i) {
-    if (i > 0) {
-      out.push_back(' ');
-    }
-    absl::StrAppend(&out, args[i].key);
-    if (args[i].value.has_value()) {
-      absl::StrAppend(&out, "=", args[i].quoted ? "\"" : "", *args[i].value,
-                      args[i].quoted ? "\"" : "");
-    }
+  const absl::string_view major_str = uts_release.substr(0, dot);
+  const absl::string_view after_dot = uts_release.substr(dot + 1);
+  const absl::string_view minor_str =
+      after_dot.substr(0, after_dot.find_first_not_of("0123456789"));
+  int major = 0;
+  int minor = 0;
+  if (major_str.find_first_not_of("0123456789") != absl::string_view::npos ||
+      !absl::SimpleAtoi(major_str, &major) ||
+      !absl::SimpleAtoi(minor_str, &minor)) {
+    return false;
   }
-  return out;
+  return (major == 5 && minor >= 6) || (major == 6 && minor < 4);
 }
 
 std::string AppendClearCpuidFsrm(const absl::string_view existing) {
-  // Linux cmdline_find_option() honors only the last occurrence.
-  std::vector<KernelCmdlineArg> args = ParseKernelCmdline(existing);
-  KernelCmdlineArg* last = nullptr;
-  for (KernelCmdlineArg& arg : args) {
-    if (arg.key == "clearcpuid" && arg.value.has_value()) {
-      last = &arg;
+  // Linux __cmdline_find_option() splits on whitespace and honors the last hit.
+  std::vector<std::string> tokens = absl::StrSplit(
+      existing, absl::ByAnyChar(" \t\r\n\f\v"), absl::SkipEmpty());
+  std::string* last = nullptr;
+  for (std::string& tok : tokens) {
+    if (absl::StartsWith(tok, "clearcpuid=")) {
+      last = &tok;
     }
   }
   if (last == nullptr) {
-    args.push_back(KernelCmdlineArg{.key = "clearcpuid", .value = "580"});
-    return FormatKernelCmdline(args);
+    tokens.push_back("clearcpuid=580");
+  } else {
+    const absl::string_view vals = absl::StripPrefix(*last, "clearcpuid=");
+    if (!Contains(absl::StrSplit(vals, ','), "580")) {
+      absl::StrAppend(last, (vals.empty() || vals.back() == ',') ? "" : ",",
+                      "580");
+    }
   }
-  if (Contains(absl::StrSplit(*last->value, ','), "580")) {
-    return FormatKernelCmdline(args);
-  }
-  const absl::string_view sep =
-      (last->value->empty() || last->value->back() == ',') ? "" : ",";
-  absl::StrAppend(&*last->value, sep, "580");
-  return FormatKernelCmdline(args);
+  return absl::StrJoin(tokens, " ");
 }
 
 Result<void> ApplyX86FsrmWorkaround(std::vector<std::string>& subcmd_args,
@@ -245,34 +211,23 @@ Result<void> ApplyX86FsrmWorkaround(std::vector<std::string>& subcmd_args,
     const absl::string_view boot = boots[i < boots.size() ? i : 0];
     const absl::string_view kernel = kernels[i < kernels.size() ? i : 0];
     const absl::string_view dir = dirs[i < dirs.size() ? i : 0];
-    const std::string path =
-        (!boot.empty() && boot != "unset")
-            ? std::string(boot)
-            : ((!dir.empty() && dir != "unset") ? absl::StrCat(dir, "/boot.img")
-                                                : "");
+    std::string path;
+    if (!kernel.empty() && kernel != "unset") {
+      path = std::string(kernel);
+    } else if (!boot.empty() && boot != "unset") {
+      path = std::string(boot);
+    } else if (!dir.empty() && dir != "unset") {
+      path = absl::StrCat(dir, "/boot.img");
+    }
     if (path.empty()) {
       continue;
     }
-    Result<std::unique_ptr<ReaderSeeker>> boot_file = fs.OpenReadOnly(path);
-    if (!boot_file.has_value() || *boot_file == nullptr) {
-      VLOG(1) << "Failed to open boot image '" << path << "'";
+    Result<std::unique_ptr<ReaderSeeker>> file = fs.OpenReadOnly(path);
+    if (!file.has_value() || *file == nullptr) {
+      VLOG(1) << "Failed to open kernel/boot image '" << path << "'";
       continue;
     }
-    if (!IsAndroidSOrT(**boot_file, path)) {
-      continue;
-    }
-    std::unique_ptr<ReaderSeeker> kernel_file;
-    if (!kernel.empty() && kernel != "unset") {
-      Result<std::unique_ptr<ReaderSeeker>> opened = fs.OpenReadOnly(kernel);
-      if (!opened.has_value()) {
-        VLOG(1) << "Failed to open kernel image '" << kernel << "'";
-        continue;
-      }
-      kernel_file = std::move(*opened);
-    } else {
-      kernel_file = std::move(*boot_file);
-    }
-    if (IsX86_64KernelImage(std::move(kernel_file))) {
+    if (IsAffectedX86_64KernelImage(std::move(*file))) {
       needs_workaround = true;
       break;
     }
@@ -286,7 +241,7 @@ Result<void> ApplyX86FsrmWorkaround(std::vector<std::string>& subcmd_args,
   CF_EXPECT(ConsumeFlags(
       {GflagsCompatFlag("extra_kernel_cmdline", extra_cmdline)}, updated));
   const std::string merged = AppendClearCpuidFsrm(extra_cmdline);
-  LOG(INFO) << "Intel FSRM host running Android 12/13 x86_64 crosvm guest; "
+  LOG(INFO) << "Intel FSRM host running x86_64 Linux 5.6-6.3 crosvm guest; "
                "passing --extra_kernel_cmdline="
             << merged;
   updated.push_back(absl::StrCat("--extra_kernel_cmdline=", merged));

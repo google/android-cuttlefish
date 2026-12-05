@@ -15,7 +15,6 @@
 
 #pragma once
 
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,25 +26,16 @@
 
 namespace cuttlefish {
 
-struct KernelCmdlineArg {
-  std::string key;
-  std::optional<std::string> value;
-  bool quoted = false;
-
-  bool operator==(const KernelCmdlineArg&) const = default;
-};
-
-// Decomposes a Linux kernel command line string into arguments while keeping
-// double-quoted spans intact (matching Linux next_arg()).
-std::vector<KernelCmdlineArg> ParseKernelCmdline(absl::string_view cmdline);
-std::string FormatKernelCmdline(const std::vector<KernelCmdlineArg>& args);
+// Returns true if `uts_release` (e.g. "5.15.170-android13-8...") is in Linux
+// [5.6, 6.4), the range affected by the x86_64 FSRM/ERMS memmove_64.S bug.
+bool IsAffectedX86FsrmKernelVersion(absl::string_view uts_release);
 
 // Appends bit 580 (X86_FEATURE_FSRM) to the last `clearcpuid=` parameter in
 // `existing`, or appends `clearcpuid=580` if none is present.
 std::string AppendClearCpuidFsrm(absl::string_view existing);
 
 // On Intel hosts advertising FSRM (CPUID.(EAX=7,ECX=0):EDX[4]) launching an
-// Android 12 (S) or 13 (T) x86_64 guest with crosvm, injects `clearcpuid=580`
+// x86_64 Linux [5.6, 6.4) guest with crosvm, injects `clearcpuid=580`
 // (X86_FEATURE_FSRM) into `--extra_kernel_cmdline` in `subcmd_args` (merging
 // into the last `clearcpuid=` token if present). Works around the pre-6.4 Linux
 // memmove_64.S crash when legacy crosvm leaves
