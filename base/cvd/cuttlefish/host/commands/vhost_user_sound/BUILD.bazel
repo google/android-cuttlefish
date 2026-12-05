@@ -9,9 +9,13 @@ rust_binary(
     name = "cf_vhost_user_sound",
     srcs = [
         "src/convert.rs",
+        "src/loader.rs",
         "src/main.rs",
+        "src/mixer.rs",
         "src/pausable_channel.rs",
+        "src/stream.rs",
         "src/vhu_buffer.rs",
+        "src/vhu_sound.rs",
         "src/virtio_snd.rs",
     ],
     aliases = aliases(),
