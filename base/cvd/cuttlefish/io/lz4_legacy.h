@@ -29,6 +29,7 @@ constexpr uint32_t kLz4LegacyFrameBlockSize = 8 << 20;
 //
 // https://github.com/lz4/lz4/blob/5c4c1fb2354133e1f3b087a341576985f8114bd5/doc/lz4_Frame_format.md#legacy-frame
 
+// Supports streams containing one or more concatenated LZ4 Legacy frames.
 Result<std::unique_ptr<Reader>> Lz4LegacyReader(std::unique_ptr<Reader>);
 
 // LZ4 Legacy frames are terminated by a 4-byte 0 length block. This
