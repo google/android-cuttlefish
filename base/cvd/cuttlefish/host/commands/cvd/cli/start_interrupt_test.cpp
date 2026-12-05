@@ -22,13 +22,12 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <thread>
-#include <unordered_map>
 
-#include "absl/base/log_severity.h"
-#include "absl/log/globals.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
@@ -40,22 +39,16 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
-#include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/files/link_or_copy.h"
 #include "cuttlefish/files/write_new_file.h"
-#include "cuttlefish/host/commands/cvd/cli/command_request.h"
-#include "cuttlefish/host/commands/cvd/cli/commands/start.h"
-#include "cuttlefish/host/commands/cvd/cli/selector/selector_common_parser.h"
 #include "cuttlefish/host/commands/cvd/instances/cvd_persistent_data.pb.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_database.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_manager.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
 #include "cuttlefish/host/commands/cvd/instances/lock/instance_lock.h"
-#include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/posix/strerror.h"
-#include "cuttlefish/posix/symlink.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/process/subprocess_options.h"
@@ -122,14 +115,21 @@ class CvdStartInterruptTest : public ::testing::Test {
     CF_EXPECT(WriteNewFile(Path("cuttlefish-common/bin/cvd_refresh_groups"),
                            "#!/bin/sh\nbin=$1\nshift 2\nexec \"$bin\" \"$@\"\n",
                            0755));
-    const std::string self_exe = CF_EXPECT(ReadLink("/proc/self/exe"));
-    CF_EXPECT(LinkOrCopy(self_exe, Path("cuttlefish-common/bin/cvd")));
-    const std::string runfiles = absl::StrCat(self_exe, ".runfiles");
-    if (DirectoryExists(runfiles)) {
-      CF_EXPECT(
-          Symlink(runfiles,
-                  Path("cuttlefish-common/bin/start_interrupt_test.runfiles")));
-    }
+    const char* helper_rel = getenv("CVD_START_INTERRUPT_HELPER");
+    CF_EXPECT(helper_rel != nullptr && helper_rel[0] != '\0',
+              "CVD_START_INTERRUPT_HELPER env var not set");
+    const std::string helper_path =
+        helper_rel[0] == '/'
+            ? std::string(helper_rel)
+            : absl::StrCat(CurrentDirectory(), "/", helper_rel);
+    // Dereference runfiles symlinks so /proc/self/exe in the child resolves to
+    // .../cuttlefish-common/bin/cvd.
+    std::error_code ec;
+    const std::filesystem::path helper_exe =
+        std::filesystem::canonical(helper_path, ec);
+    CF_EXPECTF(!ec, "canonical({}) failed: {}", helper_path, ec.message());
+    CF_EXPECT(
+        LinkOrCopy(helper_exe.string(), Path("cuttlefish-common/bin/cvd")));
 
     InstanceLockFileManager lock_manager(Path("locks/"));
     InstanceDatabase instance_db(Path("instance_database.binpb"));
@@ -168,12 +168,7 @@ class CvdStartInterruptTest : public ::testing::Test {
     close(raw_pty);
 
     Command cmd(Path("cuttlefish-common/bin/cvd"));
-    cmd.AddParameter("--gtest_also_run_disabled_tests")
-        .AddParameter(
-            "--gtest_filter=CvdStartInterruptChild.DISABLED_Entrypoint")
-        .UnsetFromEnvironment("TEST_PREMATURE_EXIT_FILE")
-        .UnsetFromEnvironment("XML_OUTPUT_FILE")
-        .AddEnvironmentVariable(kChildRootEnv, temp_dir_.path)
+    cmd.AddEnvironmentVariable(kChildRootEnv, temp_dir_.path)
         .AddEnvironmentVariable("CVD_IN_SANDBOX", "1")
         .RedirectStdIO(Command::StdIoChannel::kStdIn, slave_fd)
         .RedirectStdIO(Command::StdIoChannel::kStdOut, slave_fd)
@@ -213,6 +208,11 @@ class CvdStartInterruptTest : public ::testing::Test {
         return;
       }
       if (fail_on_exit) {
+        if (!child_.has_value()) {
+          FAIL() << "Child already exited before " << label << ". Output:\n"
+                 << output_;
+          return;
+        }
         // NOLINTNEXTLINE(misc-include-cleaner): WEXITED
         const Result<siginfo_t> info = child_->Wait(WNOHANG | WEXITED);
         // NOLINTNEXTLINE(misc-include-cleaner): si_pid
@@ -251,6 +251,8 @@ class CvdStartInterruptTest : public ::testing::Test {
   }
 
   void ExpectStoppedCleanly(bool check_alt_screen = true) {
+    ASSERT_TRUE(child_.has_value()) << "Child already exited. Output:\n"
+                                    << output_;
     // NOLINTNEXTLINE(misc-include-cleaner): siginfo_t
     siginfo_t info = {};
     ASSERT_NO_FATAL_FAILURE(WaitWhileDraining(
@@ -284,37 +286,6 @@ class CvdStartInterruptTest : public ::testing::Test {
   std::optional<Subprocess> child_;
   std::string output_;
 };
-
-// Re-exec'd child entrypoint invoked from <tmp>/cuttlefish-common/bin/cvd.
-TEST(CvdStartInterruptChild, DISABLED_Entrypoint) {
-  absl::SetStderrThreshold(absl::LogSeverityAtLeast::kInfo);
-  const char* root_env = getenv(kChildRootEnv);
-  ASSERT_NE(root_env, nullptr);
-  const std::string root(root_env);
-  const std::string slot_dir = absl::StrCat(root, "/slot");
-
-  InstanceLockFileManager lock_manager(absl::StrCat(root, "/locks/"));
-  InstanceDatabase instance_db(absl::StrCat(root, "/instance_database.binpb"));
-  InstanceManager manager(&lock_manager, instance_db,
-                          absl::StrCat(root, "/per_user"));
-
-  const std::unordered_map<std::string, std::string> env = {
-      {"HOME", slot_dir},
-      {"ANDROID_HOST_OUT", slot_dir},
-      {"ANDROID_PRODUCT_OUT", slot_dir},
-      {"PATH", "/usr/bin:/bin"},
-      {"TERM", "xterm-256color"},
-  };
-  CommandRequest request = CF_ASSERT(
-      CommandRequestBuilder()
-          .SetEnv(env)
-          .AddArguments({"cvd", "start", "--daemon=false"})
-          .SetSelectorOptions(selector::SelectorOptions{.group_name = "cvd_1"})
-          .Build());
-
-  CvdStartCommandHandler handler(manager);
-  CF_ASSERT(handler.Handle(request));
-}
 
 TEST_F(CvdStartInterruptTest, DoubleCtrlCDuringShutdownRecordsStopped) {
   SpawnChild();
