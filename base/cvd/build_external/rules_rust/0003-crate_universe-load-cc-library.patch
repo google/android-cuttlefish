@@ -1,0 +1,32 @@
+diff --git a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
+--- a/crate_universe/extensions.bzl
++++ b/crate_universe/extensions.bzl
+@@ -762,7 +762,14 @@
+ 
+         if "Http" in repo:
+             # Replicates functionality in repo_http.j2.
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            loads = []
++            if "cc_library(" in build_file_content and 'load("@rules_cc//' not in build_file_content:
++                loads.append('"cc_library"')
++            if "cc_binary(" in build_file_content and 'load("@rules_cc//' not in build_file_content:
++                loads.append('"cc_binary"')
++            if loads:
++                build_file_content = 'load("@rules_cc//cc:defs.bzl", {})\n'.format(", ".join(loads)) + build_file_content
+             repo = repo["Http"]
+             http_archive(
+                 name = crate_repo_name,
+@@ -779,6 +786,13 @@
+         elif "Git" in repo:
+             # Replicates functionality in repo_git.j2
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            loads = []
++            if "cc_library(" in build_file_content and 'load("@rules_cc//' not in build_file_content:
++                loads.append('"cc_library"')
++            if "cc_binary(" in build_file_content and 'load("@rules_cc//' not in build_file_content:
++                loads.append('"cc_binary"')
++            if loads:
++                build_file_content = 'load("@rules_cc//cc:defs.bzl", {})\n'.format(", ".join(loads)) + build_file_content
+             repo = repo["Git"]
+             kwargs = {}
+             for k, v in repo["commitish"].items():

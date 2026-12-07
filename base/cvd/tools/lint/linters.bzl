@@ -35,7 +35,14 @@ depend_on_what_you_use = dwyu_cc_aspect_factory(
 
 def _dwyu_rule_impl(ctx):
     # gather artifacts to make sure the DWYU aspect is executed
-    dwyu_artifacts = depset(transitive = [dep[OutputGroupInfo].dwyu for dep in ctx.attr.deps])
+    # In Bazel < 8, native cc_binary/cc_test do not provide CcInfo, so the DWYU
+    # aspect (which requires CcInfo) does not run on them and OutputGroupInfo
+    # has no `dwyu` field.
+    dwyu_artifacts = depset(transitive = [
+        dep[OutputGroupInfo].dwyu
+        for dep in ctx.attr.deps
+        if hasattr(dep[OutputGroupInfo], "dwyu")
+    ])
     return [DefaultInfo(files = dwyu_artifacts)]
 
 dwyu_rule = rule(

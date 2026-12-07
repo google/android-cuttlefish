@@ -1,4 +1,6 @@
 single_version_override(
     module_name = "abseil-cpp",
-    version = "20260817.0",
+    patch_strip = 1,
+    patches = ["@//build_external/abseil-cpp:lifetime_capture_by_this.patch"],
+    version = "20260526.0",
 )

@@ -2,7 +2,7 @@ diff --git a/build.rs b/build.rs
 index 51ddb56..f43ce71 100644
 --- a/build.rs
 +++ b/build.rs
-@@ -48,6 +48,22 @@ fn get_cross_compile_prefix() -> String {
+@@ -48,6 +48,23 @@ fn get_cross_compile_prefix() -> String {
      return format!("{}-{}-{}-", arch, os, env);
  }
  
@@ -10,6 +10,7 @@ index 51ddb56..f43ce71 100644
 +    let cwd = env::current_dir().unwrap();
 +    for ancestor in cwd.ancestors() {
 +        for candidate in [
++            "external/_main~_repo_rules~crosvm/third_party/minijail",
 +            "external/+git_repository+crosvm/third_party/minijail",
 +            "external/+_repo_rules+crosvm/third_party/minijail",
 +        ] {
