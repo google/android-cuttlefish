@@ -18,7 +18,6 @@
 #include <stdint.h>
 
 #include <cstddef>
-#include <cstdio>
 #include <map>
 #include <memory>
 #include <optional>
@@ -39,10 +38,9 @@
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/libs/web/android_build.h"
 #include "cuttlefish/host/libs/web/android_build_string/device_build_string.h"
-#include "cuttlefish/host/libs/web/build_api.h"
+#include "cuttlefish/host/libs/web/cas/cas_digests_fetcher.h"
 #include "cuttlefish/host/libs/web/cas/cas_flags.h"
 #include "cuttlefish/io/reader_seeker.h"
-#include "cuttlefish/posix/remove.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
 #include "cuttlefish/result/result.h"
@@ -293,14 +291,37 @@ Result<bool> HasConfigFile(const FlagValue<std::string>& config_filepath_flag) {
   return false;  // Path was a default, but file doesn't exist.
 }
 
+// Returns `cas_flags` with the build info, including build id, branch, and
+// flavor, appended to the invocation-id flag. This is done only if the
+// invocation-id flag is present and contains `caller` only.
+std::vector<std::string> WithBuildInfoInInvocationId(
+    const DeviceBuild& build, std::vector<std::string> cas_flags) {
+  for (std::string& flag : cas_flags) {
+    if (absl::StartsWith(flag, "-invocation-id=caller=") &&
+        flag.find(',') == std::string::npos) {
+      if (!build.id.empty()) {
+        flag += ",bid=" + build.id;
+      }
+      if (!build.branch.empty()) {
+        flag += ",branch=" + build.branch;
+      }
+      if (!build.target.empty()) {
+        flag += ",flavor=" + build.target;
+      }
+      break;
+    }
+  }
+  return cas_flags;
+}
+
 }  // namespace
 
 Result<std::unique_ptr<CasDownloader>> CasDownloader::Create(
     const CasDownloaderFlags& cas_downloader_flags,
     const std::string& service_account_filepath,
-    BuildApi<DeviceBuildString, DeviceBuild>& digests_source) {
+    CasDigestsFetcher& digests_fetcher) {
   auto result = CreateImpl(cas_downloader_flags, service_account_filepath,
-                           digests_source);
+                           digests_fetcher);
   if (result.has_value()) {
     return result;
   }
@@ -315,7 +336,7 @@ Result<std::unique_ptr<CasDownloader>> CasDownloader::Create(
 Result<std::unique_ptr<CasDownloader>> CasDownloader::CreateImpl(
     const CasDownloaderFlags& cas_downloader_flags,
     const std::string& service_account_filepath,
-    BuildApi<DeviceBuildString, DeviceBuild>& digests_source) {
+    CasDigestsFetcher& digests_fetcher) {
   // Start with values from the FlagValue wrappers (these contain defaults
   // and reflect any CLI-provided values via .user_provided()).
   std::string downloader_path = cas_downloader_flags.downloader_path.value();
@@ -425,36 +446,14 @@ Result<std::unique_ptr<CasDownloader>> CasDownloader::CreateImpl(
   }
 
   return std::unique_ptr<CasDownloader>(new CasDownloader{
-      digests_source, downloader_path, cas_flags, prefer_uncompressed});
+      digests_fetcher, downloader_path, cas_flags, prefer_uncompressed});
 }
 
-void AppendBuildInfoToInvocationId(const DeviceBuild& build,
-                                   std::vector<std::string>& cas_flags) {
-  // Append build info, including build id, branch, and flavor, to the
-  // invocation-id flag. Do this only if the invocation-id flag is already
-  // present and contains `caller` only.
-  for (auto& flag : cas_flags) {
-    if (absl::StartsWith(flag, "-invocation-id=caller=") &&
-        flag.find(',') == std::string::npos) {
-      if (!build.id.empty()) {
-        flag += ",bid=" + build.id;
-      }
-      if (!build.branch.empty()) {
-        flag += ",branch=" + build.branch;
-      }
-      if (!build.target.empty()) {
-        flag += ",flavor=" + build.target;
-      }
-      return;
-    }
-  }
-}
-
-CasDownloader::CasDownloader(
-    BuildApi<DeviceBuildString, DeviceBuild>& digests_source,
-    std::string downloader_path, std::vector<std::string> flags,
-    bool prefer_uncompressed)
-    : digests_source_(digests_source),
+CasDownloader::CasDownloader(CasDigestsFetcher& digests_fetcher,
+                             std::string downloader_path,
+                             std::vector<std::string> flags,
+                             bool prefer_uncompressed)
+    : digests_fetcher_(digests_fetcher),
       downloader_path_(std::move(downloader_path)),
       flags_(std::move(flags)),
       prefer_uncompressed_(prefer_uncompressed) {}
@@ -474,8 +473,8 @@ Result<std::string> CasDownloader::DownloadFile(
     const DeviceBuild& build, const std::string& target_directory,
     const std::string& artifact_name,
     const std::optional<std::string>& stats_filepath) {
-  // Checked before anything else: requests for other artifacts must not touch
-  // the state below, as they may come from other threads.
+  // Checked before anything else, so that requests for other artifacts don't
+  // download any digests.
   CF_EXPECTF(absl::StrContains(artifact_name, kCasArtifactMarker),
              "CAS only downloads '{}' artifacts, not '{}'.", kCasArtifactMarker,
              artifact_name);
@@ -484,15 +483,15 @@ Result<std::string> CasDownloader::DownloadFile(
       ConstructTargetFilepath(target_directory, artifact_name);
   std::string download_directory = target_directory;
   CasIdentifier cas_identifier =
-      CF_EXPECT(GetCasIdentifier(build, target_directory, artifact_name));
+      CF_EXPECT(GetCasIdentifier(build, artifact_name));
   std::string filename = cas_identifier.filename;
   // Uncompressed artifacts have the prefix "_chunked_dir_".
   if (filename.find("_chunked_dir_") == 0) {
     download_directory += "/" + artifact_name;
   }
-  AppendBuildInfoToInvocationId(build, flags_);
-  Command cmd = GetCommand(downloader_path_, flags_, cas_identifier,
-                           download_directory, stats_filepath);
+  Command cmd =
+      GetCommand(downloader_path_, WithBuildInfoInInvocationId(build, flags_),
+                 cas_identifier, download_directory, stats_filepath);
   VLOG(0) << "CAS Downloader Command: '" << cmd.AsBashScript() << "'";
   int ret_code = cmd.Start().Wait();
   if (ret_code != 0) {
@@ -511,37 +510,10 @@ Result<std::unique_ptr<ReaderSeeker>> CasDownloader::FileReader(
       artifact_name);
 }
 
-inline std::string ConstructBuildDesc(const std::string& build_id,
-                                      const std::string& build_target) {
-  return build_id + ":" + build_target;
-}
-
 Result<CasIdentifier> CasDownloader::GetCasIdentifier(
-    const DeviceBuild& build, const std::string& target_directory,
-    const std::string& artifact_name) {
-  std::string build_desc = ConstructBuildDesc(build.id, build.target);
-  if (build_desc != build_desc_) {
-    std::string digests_filepath =
-        CF_EXPECTF(digests_source_.DownloadFile(build, target_directory,
-                                                kCasDigestsFilename),
-                   "Failed to download '{}'.", kCasDigestsFilename);
-    Json::Value cas_digests = CF_EXPECT(ParseJson(ReadFile(digests_filepath)));
-    if (Result<void, int> res = RemoveFile(digests_filepath);
-        !res.has_value()) {
-      LOG(ERROR) << res.error();
-    }
-    std::vector<std::string> mandatory_keys{
-        "cas_instance",
-        "cas_service",
-        "files",
-    };
-    for (const std::string& key : mandatory_keys) {
-      CF_EXPECTF(cas_digests.isMember(key),
-                 "cas_digests.json corrupted, missing the '{}' field", key);
-    }
-    build_desc_ = std::move(build_desc);
-    cas_digests_ = std::move(cas_digests);
-  }
+    const DeviceBuild& build, const std::string& artifact_name) {
+  const CasDigests* cas_digests = CF_EXPECT(digests_fetcher_.GetDigests(build));
+  CF_EXPECT(cas_digests != nullptr, "CAS digests are null.");
   std::vector<std::string> artifact_prefixes = {
       "_chunked_",
       "",
@@ -551,11 +523,10 @@ Result<CasIdentifier> CasDownloader::GetCasIdentifier(
   }
   for (const std::string& artifact_prefix : artifact_prefixes) {
     const std::string filename = artifact_prefix + artifact_name;
-    if (cas_digests_["files"].isMember(filename)) {
-      std::string digest = cas_digests_["files"][filename].asString();
-      return CasIdentifier{cas_digests_["cas_instance"].asString(),
-                           cas_digests_["cas_service"].asString(), digest,
-                           filename};
+    auto it = cas_digests->digests.find(filename);
+    if (it != cas_digests->digests.end()) {
+      return CasIdentifier{cas_digests->cas_instance, cas_digests->cas_addr,
+                           it->second, filename};
     }
   }
   return CF_ERRF("CAS digest for '{}' not found.", artifact_name);

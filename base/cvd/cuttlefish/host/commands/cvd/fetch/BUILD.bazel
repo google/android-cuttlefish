@@ -149,6 +149,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/web:oauth2_consent",
         "//cuttlefish/host/libs/web/android_build_string",
         "//cuttlefish/host/libs/web/android_build_string:device_build_string",
+        "//cuttlefish/host/libs/web/cas:cas_digests_fetcher",
         "//cuttlefish/host/libs/web/cas:cas_downloader",
         "//cuttlefish/host/libs/web/credential_source",
         "//cuttlefish/host/libs/web/http_client",
