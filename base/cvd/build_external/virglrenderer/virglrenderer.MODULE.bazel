@@ -3,6 +3,6 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "virglrenderer",
     build_file = "@//build_external/virglrenderer:BUILD.virglrenderer.bazel",
-    commit = "32dac0c627fba374709102c114f2896b7c899f46",
+    commit = "7b0f9d6ad3a8aca067f086fd9999a37a167d3a6e",
     remote = "https://gitlab.freedesktop.org/virgl/virglrenderer",
 )
