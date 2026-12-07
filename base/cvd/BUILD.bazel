@@ -44,7 +44,7 @@ genrule(
     name = "compile_seccomp_policy_exe",
     srcs = ["@crosvm//:compile_seccomp_policy_zip"],
     outs = ["compile_seccomp_policy.py"],
-    cmd = "cat <(echo \"#!/usr/bin/python3\n\") $(location @crosvm//:compile_seccomp_policy_zip) > \"$@\"",
+    cmd = "cat <(echo \"#!/usr/bin/python3\n\") $(execpath @crosvm//:compile_seccomp_policy_zip) > \"$@\"",
     executable = True,
     visibility = ["//visibility:public"],
 )
