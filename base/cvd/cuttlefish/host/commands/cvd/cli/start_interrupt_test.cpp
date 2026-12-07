@@ -168,11 +168,19 @@ class CvdStartInterruptTest : public ::testing::Test {
     close(raw_pty);
 
     Command cmd(Path("cuttlefish-common/bin/cvd"));
-    cmd.AddParameter("--gtest_also_run_disabled_tests")
-        .AddParameter(
-            "--gtest_filter=CvdStartInterruptChild.DISABLED_Entrypoint")
+    cmd.AddParameter("--" GTEST_FLAG_PREFIX_ "also_run_disabled_tests")
+        .AddParameter("--" GTEST_FLAG_PREFIX_
+                      "filter=CvdStartInterruptChild.DISABLED_Entrypoint")
+        .UnsetFromEnvironment(GTEST_FLAG_PREFIX_UPPER_ "OUTPUT")
+        .UnsetFromEnvironment(GTEST_FLAG_PREFIX_UPPER_ "REPEAT")
+        .UnsetFromEnvironment("TESTBRIDGE_TEST_ONLY")
+        .UnsetFromEnvironment("TEST_SHARD_INDEX")
+        .UnsetFromEnvironment("TEST_SHARD_STATUS_FILE")
+        .UnsetFromEnvironment("TEST_TOTAL_SHARDS")
         .UnsetFromEnvironment("TEST_PREMATURE_EXIT_FILE")
+        .UnsetFromEnvironment("TEST_WARNINGS_OUTPUT_FILE")
         .UnsetFromEnvironment("XML_OUTPUT_FILE")
+        .UnsetFromEnvironment(kChildRootEnv)
         .AddEnvironmentVariable(kChildRootEnv, temp_dir_.path)
         .AddEnvironmentVariable("CVD_IN_SANDBOX", "1")
         .RedirectStdIO(Command::StdIoChannel::kStdIn, slave_fd)
@@ -213,6 +221,10 @@ class CvdStartInterruptTest : public ::testing::Test {
         return;
       }
       if (fail_on_exit) {
+        if (!child_.has_value()) {
+          FAIL() << "Child already exited before " << label << ". Output:\n"
+                 << output_;
+        }
         // NOLINTNEXTLINE(misc-include-cleaner): WEXITED
         const Result<siginfo_t> info = child_->Wait(WNOHANG | WEXITED);
         // NOLINTNEXTLINE(misc-include-cleaner): si_pid
@@ -251,6 +263,8 @@ class CvdStartInterruptTest : public ::testing::Test {
   }
 
   void ExpectStoppedCleanly(bool check_alt_screen = true) {
+    ASSERT_TRUE(child_.has_value()) << "Child already exited. Output:\n"
+                                    << output_;
     // NOLINTNEXTLINE(misc-include-cleaner): siginfo_t
     siginfo_t info = {};
     ASSERT_NO_FATAL_FAILURE(WaitWhileDraining(
