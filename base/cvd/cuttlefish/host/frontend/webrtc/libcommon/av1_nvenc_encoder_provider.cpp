@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 
 #include <memory>
 #include <string>

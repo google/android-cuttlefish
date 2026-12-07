@@ -111,8 +111,8 @@ cf_cc_library(
     name = "nvenc_encoder_config",
     hdrs = ["nvenc_encoder_config.h"],
     deps = [
+        "@ffnvcodec",
         "@libwebrtc",
-        "@nv_codec_headers//:nv_headers",
     ],
 )
 
@@ -131,9 +131,9 @@ cf_cc_library(
         "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@cuda//:cudart_headers",
+        "@ffnvcodec",
         "@libdrm//:libdrm_fourcc",
         "@libwebrtc",
-        "@nv_codec_headers//:nv_headers",
     ],
 )
 
@@ -154,7 +154,7 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
-        "@nv_codec_headers//:nv_headers",
+        "@ffnvcodec",
     ],
     alwayslink = True,
 )

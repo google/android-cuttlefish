@@ -16,7 +16,7 @@
 
 #include "cuttlefish/host/libs/gpu/nvenc_capabilities.h"
 
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 #include <string.h>
 
 #include <memory>

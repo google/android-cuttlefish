@@ -1,0 +1,20 @@
+diff --git a/MODULE.bazel b/MODULE.bazel
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -3,4 +3,5 @@ module(
+     version = "1.7.3",
+     compatibility_level = 1,
+ )
+ bazel_dep(name = "platforms", version = "0.0.8")
++bazel_dep(name = "rules_cc", version = "0.2.14")
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -1,5 +1,7 @@
+ """ Builds libconfig.
+ """
+ 
++load("@rules_cc//cc:defs.bzl", "cc_library")
++
+ _LIBCONFIG_PUB_HEADERS = ["libconfig.h"]
+ _LIBCONFIG_IN_PUB_HEADERS = ["lib/" + hdr for hdr in _LIBCONFIG_PUB_HEADERS]

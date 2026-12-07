@@ -24,7 +24,7 @@
 
 #pragma once
 
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 #include <stdint.h>
 
 #include <type_traits>
