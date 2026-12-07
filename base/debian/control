@@ -76,6 +76,7 @@ Depends: adduser,
          opus-tools,
          python3,
          qemu-user-static [arm64],
+         qemu-utils,
          xdg-utils,
          ${misc:Depends},
          ${shlibs:Depends}
@@ -103,7 +104,6 @@ Depends: cuttlefish-base,
          qemu-system-arm (>= 2.8.0),
          qemu-system-x86 (>= 2.8.0),
          qemu-system-misc (>= 2.8.0),
-         qemu-utils,
          ${misc:Depends},
          ${shlibs:Depends}
 Pre-Depends: ${misc:Pre-Depends}
