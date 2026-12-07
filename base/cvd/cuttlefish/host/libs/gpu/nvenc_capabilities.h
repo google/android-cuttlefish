@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 
 namespace cuttlefish {
 

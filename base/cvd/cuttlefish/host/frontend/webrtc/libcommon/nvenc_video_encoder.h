@@ -17,7 +17,7 @@
 #pragma once
 
 #include <cuda.h>
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 
 #include <memory>
 #include <vector>

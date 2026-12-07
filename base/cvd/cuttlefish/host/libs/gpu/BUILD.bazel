@@ -25,7 +25,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/result",
         "@abseil-cpp//absl/base:core_headers",
-        "@nv_codec_headers//:nv_headers",
+        "@ffnvcodec",
     ],
 )
 
@@ -54,6 +54,6 @@ cf_cc_library(
         ":nvenc_loader",
         "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
-        "@nv_codec_headers//:nv_headers",
+        "@ffnvcodec",
     ],
 )

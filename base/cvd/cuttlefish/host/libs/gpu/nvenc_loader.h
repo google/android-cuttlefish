@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include <nvEncodeAPI.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 
 #include "cuttlefish/result/result.h"
 

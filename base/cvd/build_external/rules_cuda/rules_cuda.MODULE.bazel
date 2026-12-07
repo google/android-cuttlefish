@@ -1,5 +1,0 @@
-git_override(
-    module_name = "rules_cuda",
-    commit = "0fbe587c11b989889b2fd8438d479edeef533dad",  # v0.4.0
-    remote = "https://github.com/bazel-contrib/rules_cuda.git",
-)

@@ -1,8 +1,0 @@
-git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
-
-git_repository(
-    name = "libwebm",
-    build_file = "@//build_external/libwebm:BUILD.libwebm.bazel",
-    commit = "6184f4484a826724b5293837134ab9492261b941",
-    remote = "https://github.com/webmproject/libwebm",
-)
