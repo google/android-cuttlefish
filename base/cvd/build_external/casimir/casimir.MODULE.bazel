@@ -1,10 +1,58 @@
 casimir_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+casimir_crates.spec(
+    features = ["openssl"],
+    package = "grpcio-sys",
+    repositories = ["casimir_crates"],
+    version = "0.13.0",
+)
 casimir_crates.annotation(
     additive_build_file_content = """
 load("@rules_cc//cc:defs.bzl", "cc_library")
+
+cc_library(
+    name = "grpc_wrap",
+    srcs = [
+        "grpc_wrap.cc",
+        "@@//build_external/grpcio-sys:gpr_assert",
+    ],
+    copts = [
+        "-include",
+        "$(execpath @@//build_external/grpcio-sys:gpr_assert)",
+    ],
+    deps = ["@@//build_external/grpcio-sys:grpc_wrap_deps"],
+)
 """,
     crate = "grpcio-sys",
+    gen_build_script = "off",
+    repositories = ["casimir_crates"],
+    rustc_env = {
+        "BINDING_PATH": "$(execpath bindings/bindings.rs)",
+    },
     version = "0.13.0",
+    # Mimic build.rs to use grpc from bazel_dep()
+    deps = [
+        ":grpc_wrap",
+        "@@//build_external/grpcio-sys:gpr_log_stub",
+    ],
+)
+
+# libz-sys with features=["static"] (required by grpcio-sys) tries to compile
+# vendored zlib C sources from src/zlib/, but those sources live in a git
+# submodule that is not included in the crates.io tarball. Disable the build
+# script and link system zlib instead.
+casimir_crates.annotation(
+    crate = "libz-sys",
+    crate_features = ["libc"],
+    gen_build_script = "off",
+    repositories = ["casimir_crates"],
+    rustc_flags = [
+        "-lz",
+    ],
+)
+casimir_crates.annotation(
+    crate = "pdl-compiler",
+    gen_all_binaries = True,
+    repositories = ["casimir_crates"],
 )
 casimir_crates.from_cargo(
     name = "casimir_crates",
