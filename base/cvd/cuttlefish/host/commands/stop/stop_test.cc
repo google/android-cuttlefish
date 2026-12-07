@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -46,8 +47,12 @@ TEST(StopCvdFallbackTest, SparesParentPgidAndKillsLeakedInstancePgid) {
     GTEST_SKIP() << "/usr/bin/lsof is not installed";
   }
 
-  const std::string stop_bin = absl::StrCat(
-      CurrentDirectory(), "/cuttlefish/host/commands/stop/cvd_internal_stop");
+  const char* stop_rel = getenv("CVD_INTERNAL_STOP");
+  ASSERT_NE(stop_rel, nullptr) << "CVD_INTERNAL_STOP env var not set";
+  ASSERT_NE(stop_rel[0], '\0') << "CVD_INTERNAL_STOP env var is empty";
+  const std::string stop_bin =
+      stop_rel[0] == '/' ? std::string(stop_rel)
+                         : absl::StrCat(CurrentDirectory(), "/", stop_rel);
   CF_ASSERT(CanAccess(stop_bin, X_OK));
 
   TemporaryDir temp_dir;
