@@ -38,6 +38,7 @@
 #include "cuttlefish/host/libs/web/android_build.h"
 #include "cuttlefish/host/libs/web/android_build_string/android_build_string.h"
 #include "cuttlefish/host/libs/web/build_api.h"
+#include "cuttlefish/host/libs/web/mock_build_api.h"
 #include "cuttlefish/host/libs/web/url_namespace.h"
 #include "cuttlefish/io/reader_seeker.h"
 #include "cuttlefish/result/result.h"
@@ -51,18 +52,8 @@ using ::testing::HasSubstr;
 using ::testing::Key;
 using ::testing::Not;
 
-class MockBuildApi : public BuildApi<BuildString, Build> {
- public:
-  MOCK_METHOD(Result<Build>, GetBuild, (const BuildString&), (override));
-  MOCK_METHOD(Result<std::string>, DownloadFile,
-              (const Build&, const std::string&, const std::string&),
-              (override));
-  MOCK_METHOD(Result<std::unique_ptr<ReaderSeeker>>, FileReader,
-              (const Build&, const std::string&), (override));
-};
-
 TEST(FetchContextTest, GetBuildZipNameGcsObject) {
-  MockBuildApi mock_api;
+  MockBuildApi<BuildString, Build> mock_api;
   TargetDirectories target_directories;
   Builds builds = {.default_build = GcsBuild{.bucket = "bucket",
                                              .object = "phone-img-1.zip"}};
@@ -79,7 +70,7 @@ TEST(FetchContextTest, GetBuildZipNameGcsObject) {
 }
 
 TEST(FetchContextTest, GetBuildZipNameGcsListing) {
-  MockBuildApi mock_api;
+  MockBuildApi<BuildString, Build> mock_api;
   TargetDirectories target_directories;
   Builds builds = {
       .default_build = GcsBuild{
@@ -98,7 +89,7 @@ TEST(FetchContextTest, GetBuildZipNameGcsListing) {
 }
 
 TEST(FetchContextTest, GetBuildZipNameHttpObject) {
-  MockBuildApi mock_api;
+  MockBuildApi<BuildString, Build> mock_api;
   TargetDirectories target_directories;
   Builds builds = {.default_build = HttpBuild{
                        .url = "https://example.com/dist/phone-img-1.zip",
@@ -116,7 +107,7 @@ TEST(FetchContextTest, GetBuildZipNameHttpObject) {
 }
 
 TEST(FetchContextTest, GetBuildZipNameHttpDirectoryNoListing) {
-  MockBuildApi mock_api;
+  MockBuildApi<BuildString, Build> mock_api;
   TargetDirectories target_directories;
   Builds builds = {.default_build =
                        HttpBuild{.url = "https://example.com/dist/"}};
@@ -133,7 +124,7 @@ TEST(FetchContextTest, GetBuildZipNameHttpDirectoryNoListing) {
 }
 
 TEST(FetchContextTest, GetBuildZipNameAndroidBuild) {
-  MockBuildApi mock_api;
+  MockBuildApi<BuildString, Build> mock_api;
   TargetDirectories target_directories;
   Builds builds = {.default_build = DeviceBuild{
                        .id = "12345", .target = "test", .product = "phone"}};
