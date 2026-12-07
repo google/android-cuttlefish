@@ -1,0 +1,17 @@
+pica_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+pica_crates.spec(
+    git = "https://github.com/google/pica/",
+    package = "pica",
+    repositories = ["pica_crates"],
+    rev = "dbcb4e93c352b11bdc7c746665f2fa05bae0f251",  # 0.1.12
+)
+pica_crates.annotation(
+    crate = "pica",
+    gen_all_binaries = True,
+    repositories = ["pica_crates"],
+)
+pica_crates.from_specs(
+    name = "pica_crates",
+    host_tools = "@rust_host_tools_nightly",
+)
+use_repo(pica_crates, "pica_crates")

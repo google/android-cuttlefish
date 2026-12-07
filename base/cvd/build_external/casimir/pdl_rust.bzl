@@ -25,8 +25,7 @@ pdl_rust = rule(
             values = ["rust", "rust_legacy"],
         ),
         "_pdlc": attr.label(
-            # Any crates with pdl-compiler would work.
-            default = "@netsim_crates//:pdl-compiler__pdlc",
+            default = "@casimir_crates//:pdl-compiler__pdlc",
             executable = True,
             cfg = "exec",
         ),
