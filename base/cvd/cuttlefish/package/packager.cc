@@ -36,6 +36,7 @@
 #include "cuttlefish/files/recursively_remove_directory.h"
 #include "cuttlefish/flag_parser/flag.h"
 #include "cuttlefish/flag_parser/gflags_compat.h"
+#include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/posix/stat.h"
 #include "cuttlefish/posix/symlink.h"
 #include "cuttlefish/result/expect.h"
@@ -120,7 +121,10 @@ Result<void> PackagerMain(std::vector<std::string> args_strs) {
   for (const auto& [pkg_path, src_path] : args.PackageToSrc()) {
     const std::string base_pkg = absl::StrCat(args.BaseDir(), "/", pkg_path);
     CF_EXPECT(EnsureDirectoryExists(android::base::Dirname(base_pkg)));
-    struct stat st = CF_EXPECT(Stat(src_path));
+    // Resolve symlinks (e.g., from Bazel transition outputs) so link(2)
+    // hard-links the target file rather than a build-tree symlink.
+    const std::string real_src_path = CF_EXPECT(RealPath(src_path));
+    struct stat st = CF_EXPECT(Stat(real_src_path));
     // bin/cvd is sensitive to location, uses readlink("/proc/self/exe").
     // Otherwise, the input may be either a file in the source tree or a bazel
     // artifact. If we hard link the file in the source tree, bazel will try to
@@ -131,9 +135,9 @@ Result<void> PackagerMain(std::vector<std::string> args_strs) {
     // assigns to generated artifacts. If the source file looks like a bazel
     // artifact, it is copied instead of hard linked.
     if (pkg_path == "bin/cvd" || (st.st_mode & 0777) != 0555) {
-      CF_EXPECT(CopyWithAttributes(src_path, base_pkg));
+      CF_EXPECT(CopyWithAttributes(real_src_path, base_pkg));
     } else {
-      CF_EXPECT(LinkOrCopy(src_path, base_pkg));
+      CF_EXPECT(LinkOrCopy(real_src_path, base_pkg));
     }
   }
 
