@@ -30,6 +30,7 @@
 #include "cuttlefish/host/libs/web/android_build_url.h"
 #include "cuttlefish/host/libs/web/build_api.h"
 #include "cuttlefish/host/libs/web/caching_build_api.h"
+#include "cuttlefish/host/libs/web/cas/cas_digests_fetcher.h"
 #include "cuttlefish/host/libs/web/cas/cas_downloader.h"
 #include "cuttlefish/host/libs/web/composite_build_api.h"
 #include "cuttlefish/host/libs/web/credential_source/credential_source.h"
@@ -59,8 +60,11 @@ struct Downloaders::Impl {
   std::unique_ptr<HttpClient> retrying_http_client_;
   std::unique_ptr<CredentialSource> android_creds_;
   std::unique_ptr<AndroidBuildUrl> android_build_url_;
-  // Declared before `cas_downloader_`, which downloads digests through it.
+  // Declared in destruction-safe order: `cas_digests_fetcher_` references
+  // `android_build_api_`, and `cas_downloader_` references
+  // `cas_digests_fetcher_`.
   std::unique_ptr<AndroidBuildApi> android_build_api_;
+  std::unique_ptr<BuildApiCasDigestsFetcher> cas_digests_fetcher_;
   std::unique_ptr<CasDownloader> cas_downloader_;
   std::unique_ptr<CredentialSource> luci_credential_source_;
   std::unique_ptr<CredentialSource> gsutil_credential_source_;
@@ -113,11 +117,14 @@ Result<Downloaders> Downloaders::Create(const BuildApiFlags& flags,
   // Android Build builds are served by CAS when it is available and can serve
   // the artifact, and by the Android Build API otherwise.
   std::vector<BuildApi<DeviceBuildString, DeviceBuild>*> android_backends;
+  auto cas_digests_fetcher =
+      std::make_unique<BuildApiCasDigestsFetcher>(*impl->android_build_api_);
   Result<std::unique_ptr<CasDownloader>> cas_downloader_result =
       CasDownloader::Create(flags.cas_downloader_flags,
                             flags.credential_flags.service_account_filepath,
-                            *impl->android_build_api_);
+                            *cas_digests_fetcher);
   if (cas_downloader_result.has_value()) {
+    impl->cas_digests_fetcher_ = std::move(cas_digests_fetcher);
     impl->cas_downloader_ = std::move(cas_downloader_result.value());
     android_backends.push_back(impl->cas_downloader_.get());
   }

@@ -7,6 +7,38 @@ package(
 cf_build_test(name = "cas_build_test")
 
 cf_cc_library(
+    name = "cas_digests_fetcher",
+    srcs = ["cas_digests_fetcher.cc"],
+    hdrs = ["cas_digests_fetcher.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:json",
+        "//cuttlefish/host/libs/web:android_build",
+        "//cuttlefish/host/libs/web:build_api",
+        "//cuttlefish/host/libs/web/android_build_string:device_build_string",
+        "//cuttlefish/io:reader_seeker",
+        "//cuttlefish/result",
+        "@jsoncpp",
+    ],
+)
+
+cf_cc_test(
+    name = "cas_digests_fetcher_test",
+    srcs = ["cas_digests_fetcher_test.cpp"],
+    deps = [
+        "//cuttlefish/host/libs/web:android_build",
+        "//cuttlefish/host/libs/web:mock_build_api",
+        "//cuttlefish/host/libs/web/android_build_string:device_build_string",
+        "//cuttlefish/host/libs/web/cas:cas_digests_fetcher",
+        "//cuttlefish/io:owning_in_memory_io",
+        "//cuttlefish/io:reader_seeker",
+        "//cuttlefish/result",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+        "@fmt",
+    ],
+)
+
+cf_cc_library(
     name = "cas_downloader",
     srcs = ["cas_downloader.cpp"],
     hdrs = ["cas_downloader.h"],
@@ -17,9 +49,9 @@ cf_cc_library(
         "//cuttlefish/host/libs/web:android_build",
         "//cuttlefish/host/libs/web:build_api",
         "//cuttlefish/host/libs/web/android_build_string:device_build_string",
+        "//cuttlefish/host/libs/web/cas:cas_digests_fetcher",
         "//cuttlefish/host/libs/web/cas:cas_flags",
         "//cuttlefish/io:reader_seeker",
-        "//cuttlefish/posix:remove",
         "//cuttlefish/process:command",
         "//cuttlefish/process:managed_stdio",
         "//cuttlefish/result",
@@ -37,14 +69,14 @@ cf_cc_test(
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/host/libs/web:android_build",
-        "//cuttlefish/host/libs/web:build_api",
         "//cuttlefish/host/libs/web/android_build_string:device_build_string",
+        "//cuttlefish/host/libs/web/cas:cas_digests_fetcher",
         "//cuttlefish/host/libs/web/cas:cas_downloader",
         "//cuttlefish/host/libs/web/cas:cas_flags",
-        "//cuttlefish/io:reader_seeker",
         "//cuttlefish/posix:remove",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings",
         "@android_system_libbase//:file_logging",
         "@fmt",
     ],
