@@ -379,6 +379,9 @@ Result<std::unordered_map<std::string, std::string>> BootconfigArgsFromConfig(
   if (secure_hals.count(SecureHal::kHostWeaverSecure)) {
     bootconfig_args["androidboot.vendor.apex.com.android.hardware.weaver"] =
         "com.android.hardware.weaver.cf";
+  } else if (secure_hals.count(SecureHal::kGuestStrongboxInsecure)) {
+    bootconfig_args["androidboot.vendor.apex.com.android.hardware.weaver"] =
+        "com.android.hardware.weaver.ready_se";
   } else {
     bootconfig_args["androidboot.vendor.apex.com.android.hardware.weaver"] =
         "none";
