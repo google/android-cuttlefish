@@ -19,7 +19,7 @@ genrule(
         "blit_texture.frag.spv",
     ],
     outs = ["blit_texture.frag.inl"],
-    cmd = "$(location :generate_shader_embed) $(location :blit_texture.frag) $(location :blit_texture.frag.spv) kBlitTextureFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.frag) $(execpath :blit_texture.frag.spv) kBlitTextureFrag $@",
     tools = [":generate_shader_embed"],
 )
 
@@ -30,7 +30,7 @@ genrule(
         "blit_texture.vert.spv",
     ],
     outs = ["blit_texture.vert.inl"],
-    cmd = "$(location :generate_shader_embed) $(location :blit_texture.vert) $(location :blit_texture.vert.spv) kBlitTextureVert $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.vert) $(execpath :blit_texture.vert.spv) kBlitTextureVert $@",
     tools = [":generate_shader_embed"],
 )
 
@@ -41,7 +41,7 @@ genrule(
         "blit_texture_highp.frag.spv",
     ],
     outs = ["blit_texture_highp.frag.inl"],
-    cmd = "$(location :generate_shader_embed) $(location :blit_texture_highp.frag) $(location :blit_texture_highp.frag.spv) kBlitTextureHighpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_highp.frag) $(execpath :blit_texture_highp.frag.spv) kBlitTextureHighpFrag $@",
     tools = [":generate_shader_embed"],
 )
 
@@ -52,7 +52,7 @@ genrule(
         "blit_texture_lowp.frag.spv",
     ],
     outs = ["blit_texture_lowp.frag.inl"],
-    cmd = "$(location :generate_shader_embed) $(location :blit_texture_lowp.frag) $(location :blit_texture_lowp.frag.spv) kBlitTextureLowpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_lowp.frag) $(execpath :blit_texture_lowp.frag.spv) kBlitTextureLowpFrag $@",
     tools = [":generate_shader_embed"],
 )
 
@@ -63,7 +63,7 @@ genrule(
         "blit_texture_mediump.frag.spv",
     ],
     outs = ["blit_texture_mediump.frag.inl"],
-    cmd = "$(location :generate_shader_embed) $(location :blit_texture_mediump.frag) $(location :blit_texture_mediump.frag.spv) kBlitTextureMediumpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_mediump.frag) $(execpath :blit_texture_mediump.frag.spv) kBlitTextureMediumpFrag $@",
     tools = [":generate_shader_embed"],
 )
 

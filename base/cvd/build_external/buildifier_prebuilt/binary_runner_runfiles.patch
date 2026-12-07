@@ -1,0 +1,22 @@
+diff --git a/binary_runner.bash.template b/binary_runner.bash.template
+--- a/binary_runner.bash.template
++++ b/binary_runner.bash.template
+@@ -20,9 +20,18 @@ function resolve_runfile() {
+   if [[ -n "${RUNFILES_DIR:-}" ]]; then
+     candidate="${RUNFILES_DIR}/${runfiles_path}"
+     if [[ -e "$candidate" ]]; then
+       realpath "$candidate"
+       return 0
+     fi
+   fi
+ 
++  for candidate in \
++    "$0.runfiles/${runfiles_path}" \
++    "external/${runfiles_path}"; do
++    if [[ -e "$candidate" ]]; then
++      realpath "$candidate"
++      return 0
++    fi
++  done
++
+   for manifest in \
