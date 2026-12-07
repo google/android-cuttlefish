@@ -432,6 +432,18 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "mock_build_api",
+    testonly = True,
+    hdrs = ["mock_build_api.h"],
+    deps = [
+        "//cuttlefish/host/libs/web:build_api",
+        "//cuttlefish/io:reader_seeker",
+        "//cuttlefish/result:result_type",
+        "@googletest//:gtest",
+    ],
+)
+
+cf_cc_library(
     name = "oauth2_consent",
     srcs = ["oauth2_consent.cpp"],
     hdrs = ["oauth2_consent.h"],
