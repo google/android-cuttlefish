@@ -9,8 +9,6 @@ package(
 cc_library(
     name = "libwebsockets",
     srcs = [
-        "lib/abstract/private-lib-abstract.h",
-        "lib/abstract/protocols/smtp/private-lib-abstract-protocols-smtp.h",
         "lib/core-net/adopt.c",
         "lib/core-net/client/client.c",
         "lib/core-net/client/conmon.c",
@@ -41,8 +39,6 @@ cc_library(
         "lib/core/private-lib-core.h",
         "lib/core/vfs.c",
         "lib/cose/private-lib-cose.h",
-        "lib/drivers/devices/display/ili9341.h",
-        "lib/drivers/devices/display/ssd1306.h",
         "lib/drivers/led/private-lib-drivers-led.h",
         "lib/event-libs/glib/private-lib-event-libs-glib.h",
         "lib/event-libs/libev/private-lib-event-libs-libev.h",
@@ -126,6 +122,7 @@ cc_library(
         "lib/system/metrics/private-lib-system-metrics.h",
         "lib/system/smd/private-lib-system-smd.h",
         "lib/system/smd/smd.c",
+        "lib/system/stdin.c",
         "lib/system/system.c",
         "lib/tls/mbedtls/private-lib-tls-mbedtls.h",
         "lib/tls/mbedtls/wrapper/include/internal/ssl3.h",
@@ -169,8 +166,6 @@ cc_library(
     includes = [
         "include",
         "lib",
-        "lib/abstract",
-        "lib/abstract",
         "lib/core",
         "lib/core-net",
         "lib/event-libs",

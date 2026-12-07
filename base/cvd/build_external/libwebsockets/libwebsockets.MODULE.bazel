@@ -3,6 +3,6 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "libwebsockets",
     build_file = "@//build_external/libwebsockets:BUILD.libwebsockets.bazel",
-    commit = "9075f01e1670e64435f4ea501667982fc911ad6b",  # v4.3-stable
+    commit = "85c6f7959fd40d8aaf7a50be3c9b75f08389a01c",  # v4.5.2
     remote = "https://github.com/warmcat/libwebsockets",
 )
