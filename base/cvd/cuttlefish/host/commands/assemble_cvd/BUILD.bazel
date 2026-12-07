@@ -434,6 +434,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd/flags:use_cvdalloc",
         "//cuttlefish/host/commands/assemble_cvd/flags:vendor_boot_image",
         "//cuttlefish/host/commands/assemble_cvd/flags:vhost_user_block",
+        "//cuttlefish/host/commands/assemble_cvd/flags:vhost_user_rtc",
         "//cuttlefish/host/commands/assemble_cvd/flags:vm_manager",
         "//cuttlefish/host/commands/cvdalloc:interface",
         "//cuttlefish/host/libs/config:ap_boot_flow",

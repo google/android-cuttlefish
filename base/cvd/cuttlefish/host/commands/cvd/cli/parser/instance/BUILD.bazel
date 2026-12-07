@@ -105,6 +105,19 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "cf_time_keeping_configs",
+    srcs = ["cf_time_keeping_configs.cpp"],
+    hdrs = ["cf_time_keeping_configs.h"],
+    deps = [
+        "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
+        "//cuttlefish/host/commands/cvd/cli/parser:load_config_cc_proto",
+        "//cuttlefish/host/libs/config:vhost_user_rtc_clock",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings",
+    ],
+)
+
+cf_cc_library(
     name = "cf_vm_configs",
     srcs = ["cf_vm_configs.cpp"],
     hdrs = ["cf_vm_configs.h"],
@@ -143,6 +156,19 @@ cf_cc_test(
         "//cuttlefish/result:result_matchers",
         "@protobuf",
         "@protobuf//:differencer",
+    ],
+)
+
+cf_cc_test(
+    name = "time_keeping_configs_test",
+    srcs = ["time_keeping_configs_test.cc"],
+    include_cleaner_enabled = False,
+    deps = [
+        "//cuttlefish/common/libs/utils:json",
+        "//cuttlefish/host/commands/cvd/cli/parser:test_common",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+        "@jsoncpp",
     ],
 )
 

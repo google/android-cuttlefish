@@ -138,6 +138,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:guest_renderer_preload",
         "//cuttlefish/host/libs/config:mte",
         "//cuttlefish/host/libs/config:secure_hals",
+        "//cuttlefish/host/libs/config:vhost_user_rtc_clock",
         "//cuttlefish/host/libs/config:vmm_mode",
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/result",
@@ -495,6 +496,16 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "vhost_user_rtc_clock",
+    srcs = ["vhost_user_rtc_clock.cc"],
+    hdrs = ["vhost_user_rtc_clock.h"],
+    deps = [
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "vmm_mode",
     srcs = ["vmm_mode.cc"],
     hdrs = ["vmm_mode.h"],
@@ -522,7 +533,12 @@ cf_cc_library(
 cf_cc_test(
     name = "cuttlefish_config_instance_test",
     srcs = ["cuttlefish_config_instance_test.cpp"],
-    deps = [":cuttlefish_config"],
+    deps = [
+        ":cuttlefish_config",
+        ":vhost_user_rtc_clock",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+    ],
 )
 
 cf_cc_test(

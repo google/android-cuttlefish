@@ -84,6 +84,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_cvdalloc.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_block.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_rtc.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
 #include "cuttlefish/host/commands/assemble_cvd/graphics_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
@@ -697,6 +698,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
   VhostUserBlockFlag vhost_user_block_values =
       CF_EXPECT(VhostUserBlockFlag::FromGlobalGflags(vm_manager_flag));
+  const VhostUserRtcFlag vhost_user_rtc_values =
+      CF_EXPECT(VhostUserRtcFlag::FromGlobalGflags(vm_manager_flag));
 
   McuConfigPathFlag mcu_config_paths = McuConfigPathFlag::FromGlobalGflags();
 
@@ -1044,6 +1047,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_fail_fast(fail_fast_vec[instance_index]);
     instance.set_vhost_user_block(
         vhost_user_block_values.ForIndex(instance_index));
+    const VhostUserRtcFlag::Options vhost_user_rtc =
+        vhost_user_rtc_values.ForIndex(instance_index);
+    instance.set_vhost_user_rtc_available_clocks(
+        vhost_user_rtc.available_clocks);
+    instance.set_vhost_user_rtc_alarm(vhost_user_rtc.alarm);
 
     std::optional<std::vector<CuttlefishConfig::DisplayConfig>>
         binding_displays_configs;

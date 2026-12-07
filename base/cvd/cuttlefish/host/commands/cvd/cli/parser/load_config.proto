@@ -105,6 +105,7 @@ message Instance {
   optional string import_template = 9 [json_name = "@import"];
   optional Media media = 10;
   optional string config = 11;
+  optional TimeKeeping time_keeping = 12;
 }
 
 message Boot {
@@ -254,4 +255,17 @@ message Metrics {
 message DisplayOverlay {
   int32 vm_index = 1;
   int32 display_index = 2;
+}
+
+message TimeKeeping {
+  optional AvailableClocks available_clocks = 1;
+  // Offers the VIRTIO_RTC_F_ALARM capability. Defaults to false.
+  optional bool alarm = 2;
+}
+
+message AvailableClocks {
+  // All default to false.
+  optional bool host_utc = 1;
+  optional bool host_tai = 2;
+  optional bool host_monotonic = 3;
 }

@@ -64,6 +64,7 @@
 #include "cuttlefish/host/commands/run_cvd/launch/tombstone_receiver.h"
 #include "cuttlefish/host/commands/run_cvd/launch/uwb_connector.h"
 #include "cuttlefish/host/commands/run_cvd/launch/vhal_proxy_server.h"
+#include "cuttlefish/host/commands/run_cvd/launch/vhost_device_rtc.h"
 #include "cuttlefish/host/commands/run_cvd/launch/vhost_device_vsock.h"
 #include "cuttlefish/host/commands/run_cvd/launch/vhost_user_media_devices.h"
 #include "cuttlefish/host/commands/run_cvd/launch/virtual_tuner_server.h"
@@ -163,6 +164,7 @@ fruit::Component<> runCvdComponent(
       .install(AutoCmd<ModemSimulator>::Component)
       .install(AutoCmd<TombstoneReceiver>::Component)
       .install(McuComponent)
+      .install(VhostDeviceRtcComponent)
       .install(VhostDeviceVsockComponent)
       .install(VhostInputDevicesComponent)
       .install(WmediumdServerComponent)

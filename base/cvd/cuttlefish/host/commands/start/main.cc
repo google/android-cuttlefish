@@ -171,6 +171,7 @@ const std::unordered_set<std::string>& BoolFlags() {
       "use_sdcard",
       "vhost_net",
       "vhost_user_block",
+      "vhost_user_rtc_alarm",
       "vhost_user_vsock",
   });
   return *bool_flags;

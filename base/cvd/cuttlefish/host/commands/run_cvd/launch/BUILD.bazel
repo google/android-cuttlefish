@@ -610,6 +610,28 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "vhost_device_rtc",
+    srcs = ["vhost_device_rtc.cpp"],
+    hdrs = ["vhost_device_rtc.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:wait_for_unix_socket",
+        "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
+        "//cuttlefish/host/libs/config:config_instance_derived",
+        "//cuttlefish/host/libs/config:config_utils",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:known_paths",
+        "//cuttlefish/host/libs/config:vhost_user_rtc_clock",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/vm_manager",
+        "//cuttlefish/posix:remove_file_if_exists",
+        "//cuttlefish/process:command",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@fruit",
+    ],
+)
+
+cf_cc_library(
     name = "vhost_device_vsock",
     srcs = ["vhost_device_vsock.cpp"],
     hdrs = ["vhost_device_vsock.h"],
