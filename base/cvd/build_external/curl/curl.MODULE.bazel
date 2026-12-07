@@ -1,0 +1,6 @@
+single_version_override(
+    module_name = "curl",
+    patch_strip = 1,
+    patches = ["@//build_external/curl:boringssl_asn1_string_get_length.patch"],
+    version = "8.23.0",
+)
