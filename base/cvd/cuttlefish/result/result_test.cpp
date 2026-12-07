@@ -16,7 +16,12 @@
 
 #include "cuttlefish/result/result.h"
 
+#include <iomanip>
+#include <ios>
+#include <latch>
 #include <string>
+#include <thread>
+#include <vector>
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
@@ -144,6 +149,40 @@ TEST(ResultTest, ExpectEqBadWithMessage) {
   }();
   EXPECT_THAT(result,
               IsErrorAndMessage(HasSubstr("ExpectEqBadWithMessage message")));
+}
+
+TEST(ResultTest, ErrorMessageAppendsAndPreservesStreamFormat) {
+  const auto result = []() -> Result<int> {
+    CF_EXPECT(false, "hex=" << std::hex << 0x2a << " dec=" << std::dec
+                            << std::setw(4) << std::setfill('0') << 7 << " "
+                            << 8);
+    return 0;
+  }();
+  EXPECT_THAT(result, IsErrorAndMessage(HasSubstr("hex=2a dec=0007 8")));
+}
+
+TEST(ResultTest, ConcurrentErrorCopiesAreSafe) {
+  constexpr int kNumThreads = 8;
+  const Result<int> shared_error = []() -> Result<int> {
+    CF_EXPECT(false, "shared failure " << 42);
+    return 0;
+  }();
+  std::latch start_latch(kNumThreads);
+  std::vector<Result<int>> copies(kNumThreads);
+  std::vector<std::thread> threads;
+  threads.reserve(kNumThreads);
+  for (int i = 0; i < kNumThreads; ++i) {
+    threads.emplace_back([&shared_error, &start_latch, &copies, i]() {
+      start_latch.arrive_and_wait();
+      copies[i] = shared_error;
+    });
+  }
+  for (std::thread& thread : threads) {
+    thread.join();
+  }
+  for (const Result<int>& copy : copies) {
+    EXPECT_THAT(copy, IsErrorAndMessage(HasSubstr("shared failure 42")));
+  }
 }
 
 }  // namespace cuttlefish
