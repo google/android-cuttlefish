@@ -1,0 +1,15 @@
+diff --git a/absl/base/attributes.h b/absl/base/attributes.h
+--- a/absl/base/attributes.h
++++ b/absl/base/attributes.h
+@@ -927,7 +927,10 @@ struct AbslInternal_YouForgotToExplicitlyInitializeAField {
+ //
+ // See the upstream documentation:
+ // https://clang.llvm.org/docs/AttributeReference.html#lifetime_capture_by
+-#if ABSL_HAVE_CPP_ATTRIBUTE(clang::lifetime_capture_by)
++#if ABSL_HAVE_CPP_ATTRIBUTE(clang::lifetime_capture_by_this)
++#define ABSL_INTERNAL_ATTRIBUTE_CAPTURED_BY(Owner) \
++  [[clang::lifetime_capture_by_this]]
++#elif ABSL_HAVE_CPP_ATTRIBUTE(clang::lifetime_capture_by)
+ #define ABSL_INTERNAL_ATTRIBUTE_CAPTURED_BY(Owner) \
+   [[clang::lifetime_capture_by(Owner)]]
+ #else

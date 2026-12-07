@@ -16,7 +16,7 @@ bazel_dep(name = "buildifier_prebuilt", version = "10.2.0")
 bazel_dep(name = "c-ares", version = "1.34.9.bcr.1")
 bazel_dep(name = "crc32c", version = "1.1.2")
 bazel_dep(name = "curl", version = "8.22.0.bcr.3")
-bazel_dep(name = "cxx.rs", version = "1.0.194")
+bazel_dep(name = "cxx.rs", version = "1.0.192")
 bazel_dep(name = "depend_on_what_you_use", version = "1.2.0")
 bazel_dep(name = "ffnvcodec", version = "12.1.14.1")
 bazel_dep(name = "fmt", version = "12.2.1")
@@ -33,6 +33,7 @@ bazel_dep(name = "libcap", version = "2.27.bcr.4")  # this is normally an indire
 bazel_dep(name = "libconfig", version = "1.7.3")
 bazel_dep(name = "libevent", version = "2.1.12-stable.bcr.0")
 bazel_dep(name = "libexpat", version = "2.9.0")
+bazel_dep(name = "libffi", version = "3.4.7.bcr.5")  # this is normally an indirect dependency, but 3.4.7.bcr.3 breaks linux_aarch64
 bazel_dep(name = "libjpeg_turbo")
 bazel_dep(name = "libpng", version = "1.6.58.bcr.1")
 bazel_dep(name = "libunwind", version = "1.8.3")  # this is normally an indirect dependency, but for bazel 9 we need a higher version

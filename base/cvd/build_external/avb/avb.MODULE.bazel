@@ -1,18 +1,9 @@
 git_override(
     module_name = "avb",
-    build_file = "@//build_external/avb:BUILD.avb.bazel",
     commit = "3dec4de9112674f8dc50943d7935d73f0b944417",
-    patch_cmds = [
-        """cat << 'EOF' > MODULE.bazel
-module(
-    name = "avb",
-    version = "0.1",
-)
-
-bazel_dep(name = "boringssl", version = "0.20261105.0")
-bazel_dep(name = "rules_cc", version = "0.2.19")
-EOF
-""",
+    patch_strip = 1,
+    patches = [
+        "@//build_external/avb:PATCH.avb.bazel.patch",
     ],
     remote = "https://android.googlesource.com/platform/external/avb",
 )
