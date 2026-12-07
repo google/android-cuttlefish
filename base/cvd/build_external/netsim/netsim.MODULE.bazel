@@ -1,0 +1,5 @@
+git_override(
+    module_name = "netsim",
+    commit = "af4d415f5dfb308060cfa08d2e61706a5b37ca70",
+    remote = "https://github.com/google/betosim.git",
+)
