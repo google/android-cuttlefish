@@ -34,7 +34,9 @@ constexpr const char kMediaHelp[] =
     "device (multi-plane) for the reference external camera HAL\n"
     "    'v4l2_proxy': proxy a host V4L2 device into the guest\n"
     "    'v4l2_stream_proxy': stream video from a host named pipe into the "
-    "guest\n\n"
+    "guest\n"
+    "    'v4l2_video_encoder_libavcodec': video encoder backed by the "
+    "host's libavcodec\n\n"
     "v4l2_proxy properties:\n"
     "    'device_path': optional, path to host V4L2 device (defaults to "
     "/dev/video0)\n\n"
@@ -43,6 +45,8 @@ constexpr const char kMediaHelp[] =
     "    'input_width': width of the video stream in pixels\n"
     "    'input_height': height of the video stream in pixels\n"
     "    'input_fps': frames per second (e.g., 30 or 30000/1001)\n\n"
+    "v4l2_video_encoder_libavcodec properties:\n"
+    "    'encoder': libavcodec encoder to use, currently only 'libx264'\n\n"
     "Supported keys:\n"
     "    'lens_facing': optional, supported values: 'FRONT', 'BACK', "
     "'EXTERNAL'\n\n"
@@ -50,7 +54,8 @@ constexpr const char kMediaHelp[] =
     "  --media=v4l2_emulated_camera_mplane:lens_facing=BACK\n"
     "  --media=v4l2_proxy:device_path=/dev/video0\n"
     "  --media=v4l2_stream_proxy:input_path=/tmp/fifo:"
-    "input_width=640:input_height=480:input_fps=30\n";
+    "input_width=640:input_height=480:input_fps=30\n"
+    "  --media=v4l2_video_encoder_libavcodec:encoder=libx264\n";
 
 Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     const std::string& flag);

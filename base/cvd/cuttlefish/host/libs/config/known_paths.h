@@ -72,6 +72,7 @@ std::string VhostUserInputBinary();
 std::string VhostUserMediaEmulatedCameraMPlaneBinary();
 std::string VhostUserMediaEmulatedCameraMPlaneExternalBinary();
 std::string VhostUserMediaV4l2StreamProxyBinary();
+std::string VhostUserMediaVideoEncoderLibavcodecBinary();
 std::string VirtualTunerDaemonBinary();
 std::string WebRtcBinary();
 std::string WebRtcSigServerBinary();
