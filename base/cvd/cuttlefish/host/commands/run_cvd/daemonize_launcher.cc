@@ -32,6 +32,7 @@
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/result/expect.h"
 #include "cuttlefish/result/result_type.h"
@@ -47,11 +48,22 @@ Result<SharedFD> DaemonizeLauncher(const CuttlefishConfig& config) {
   auto instance = config.ForDefaultInstance();
   SharedFD read_end, write_end;
   CF_EXPECT(SharedFD::Pipe(&read_end, &write_end), "Unable to create pipe");
-  auto pid = fork();
+  pid_t pid = -1;  // NOLINT(misc-include-cleaner): <unistd.h>
+  {
+    CF_TRACE_FORK("DaemonizeLauncher");
+    pid = fork();
+    if (pid == 0 && daemon(/*nochdir*/ 1, /*noclose*/ 1) != 0) {
+      LOG(ERROR) << "Failed to daemonize child process: " << StrError();
+      std::exit(RunnerExitCodes::kDaemonizationError);
+    }
+  }
   if (pid) {
     // Explicitly close here, otherwise we may end up reading forever if the
     // child process dies.
     write_end->Close();
+
+    CF_TRACE("Waiting for Guest to Boot");
+
     RunnerExitCodes exit_code;
     uint64_t bytes_read =
         read_end->Read(&exit_code, sizeof(exit_code)).value_or(0);
@@ -90,10 +102,6 @@ Result<SharedFD> DaemonizeLauncher(const CuttlefishConfig& config) {
     std::exit(exit_code);
   } else {
     // The child returns the write end of the pipe
-    if (daemon(/*nochdir*/ 1, /*noclose*/ 1) != 0) {
-      LOG(ERROR) << "Failed to daemonize child process: " << StrError();
-      std::exit(RunnerExitCodes::kDaemonizationError);
-    }
     // Redirect standard I/O
     auto log_path = instance.launcher_log_path();
     SharedFD log = Fd::Open(log_path, O_CREAT | O_WRONLY | O_APPEND,

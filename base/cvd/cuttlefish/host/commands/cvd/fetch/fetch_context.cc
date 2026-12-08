@@ -44,6 +44,7 @@
 #include "cuttlefish/host/libs/avb/avb.h"
 #include "cuttlefish/host/libs/config/fetcher_config.h"
 #include "cuttlefish/host/libs/config/file_source.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/host/libs/web/android_build.h"
 #include "cuttlefish/host/libs/web/build_api.h"
 #include "cuttlefish/host/libs/web/build_api_zip.h"
@@ -107,10 +108,14 @@ Result<void> FetchArtifact::DownloadTo(std::string local_path) {
       fmt::format("{}/{}", fetch_build_context_.target_directory_, local_path);
 
   if (downloaded_path_.empty()) {
-    std::string downloaded =
-        CF_EXPECT(fetch_build_context_.fetch_context_.build_api_.DownloadFile(
-            fetch_build_context_.build_, fetch_build_context_.target_directory_,
-            artifact_name_));
+    std::string downloaded;
+    {
+      CF_TRACEF("Download: %s", artifact_name_);
+      downloaded =
+          CF_EXPECT(fetch_build_context_.fetch_context_.build_api_.DownloadFile(
+              fetch_build_context_.build_,
+              fetch_build_context_.target_directory_, artifact_name_));
+    }
     is_directory_ = DirectoryExists(downloaded);
     const size_t size = is_directory_
                             ? CF_EXPECT(DirectoryContentsSize(downloaded))
@@ -166,6 +171,8 @@ Result<void> FetchArtifact::ExtractAll() {
 }
 
 Result<void> FetchArtifact::ExtractAll(const std::string& local_path) {
+  CF_TRACEF("ExtractAll: %s", artifact_name_);
+
   if (is_directory_) {
     std::vector<std::string> members;
     CF_EXPECT(WalkDirectory(

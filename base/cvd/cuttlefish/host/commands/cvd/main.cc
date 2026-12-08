@@ -20,6 +20,7 @@
 #include <unistd.h>
 
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -30,6 +31,7 @@
 #include "absl/log/log.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
+#include "absl/time/time.h"
 #include "android-base/file.h"
 #include "fmt/format.h"
 
@@ -49,6 +51,8 @@
 #include "cuttlefish/host/commands/cvd/instances/lock/instance_lock.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/commands/cvd/version/version.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
+#include "cuttlefish/host/libs/tracing/tracing_session.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/envp_to_map.h"
 #include "cuttlefish/result/expect.h"
@@ -134,7 +138,20 @@ void IncreaseFileLimit() {
   }
 }
 
+Result<bool> IsTracingReqested(std::vector<std::string>& all_args) {
+  bool tracing_requested = false;
+  std::vector<Flag> flags{GflagsCompatFlag("trace", tracing_requested)};
+  CF_EXPECT(ConsumeFlags(flags, all_args));
+  return tracing_requested;
+}
+
 Result<void> CvdMain(std::vector<std::string> all_args) {
+  std::unique_ptr<TracingSession> tracing_session;
+  if (CF_EXPECT(IsTracingReqested(all_args))) {
+    tracing_session =
+        CF_EXPECT(TracingSession::StartBlocking(absl::Seconds(10)));
+  }
+  CF_TRACE("CvdMain");
   if (!isatty(0)) {
     LOG(INFO) << GetVersionIds().ToString();
   }

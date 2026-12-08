@@ -30,6 +30,7 @@
 #include "cuttlefish/host/libs/image_aggregator/image_aggregator.h"
 #include "cuttlefish/host/libs/image_aggregator/image_from_file.h"
 #include "cuttlefish/host/libs/image_aggregator/qcow2.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -209,6 +210,8 @@ Result<bool> DiskBuilder::WillRebuildCompositeDisk() {
 }
 
 Result<bool> DiskBuilder::BuildCompositeDiskIfNecessary() {
+  CF_TRACEF("BuildCompositeDisk: %s", composite_disk_path_);
+
   if (!entire_disk_.empty()) {
     VLOG(0) << "No composite disk to build";
     return false;
@@ -238,6 +241,8 @@ Result<bool> DiskBuilder::BuildCompositeDiskIfNecessary() {
 }
 
 Result<bool> DiskBuilder::BuildOverlayIfNecessary() {
+  CF_TRACEF("BuildOverlayIfNcessary: %s", overlay_path_);
+
 #ifdef __APPLE__
   return false;
 #else
