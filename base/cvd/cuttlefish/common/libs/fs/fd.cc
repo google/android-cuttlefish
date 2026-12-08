@@ -85,6 +85,9 @@ Result<int, int> MemfdCreateWrapper(const std::string& name,
 #endif
 
 bool IsRegularFile(const int fd) {
+  if (fd < 0) {
+    return false;
+  }
   struct stat info;
   if (fstat(fd, &info) < 0) {
     return false;
@@ -999,9 +1002,11 @@ void Fd::InotifyRmWatch(int watch) { inotify_rm_watch(fd_, watch); }
 
 Fd::Fd(int fd, int in_errno)
     : fd_(fd), errno_(in_errno), is_regular_file_(IsRegularFile(fd_)) {
-  // Ensure every file descriptor managed by a Fd has the CLOEXEC
-  // flag
-  TEMP_FAILURE_RETRY(fcntl(fd, F_SETFD, FD_CLOEXEC));
+  if (fd >= 0) {
+    // Ensure every file descriptor managed by a Fd has the CLOEXEC
+    // flag
+    TEMP_FAILURE_RETRY(fcntl(fd, F_SETFD, FD_CLOEXEC));
+  }
   std::stringstream identity;
   identity << "fd=" << fd << " @" << this;
   identity_ = identity.str();
