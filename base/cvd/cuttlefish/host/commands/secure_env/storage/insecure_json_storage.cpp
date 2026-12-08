@@ -15,12 +15,16 @@
 
 #include "cuttlefish/host/commands/secure_env/storage/insecure_json_storage.h"
 
-#include "android-base/file.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+
 #include "json/json.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/base64.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/io/write_exact.h"
 
 namespace cuttlefish {
 namespace secure_env {
@@ -33,8 +37,10 @@ Result<Json::Value> ReadJson(const std::string& path) {
 
 Result<void> WriteJson(const std::string& path, const Json::Value& root) {
   Json::StreamWriterBuilder builder;
-  auto json = Json::writeString(builder, root);
-  CF_EXPECT(android::base::WriteStringToFile(json, path));
+  const std::string json = Json::writeString(builder, root);
+  Fd fd = CF_EXPECT(Fd::Open(path, O_CREAT | O_TRUNC | O_WRONLY | O_NOFOLLOW,
+                             S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH));
+  CF_EXPECT(WriteExact(fd, json));
   return {};
 }
 
