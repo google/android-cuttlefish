@@ -459,6 +459,10 @@ int CuttlefishMain() {
   streamer_config.adb_port = instance.adb_host_port();
   streamer_config.control_env_proxy_server_path =
       instance.grpc_socket_path() + "/ControlEnvProxyServer.sock";
+  if (instance.use_websocket()) {
+    streamer_config.websocket_display_socket_path =
+        instance.WebsocketDisplaySocketPath();
+  }
   streamer_config.operator_path = cvd_config->sig_server_address();
   streamer_config.enable_mouse = instance.enable_mouse();
   streamer_config.enable_gamepad = instance.enable_gamepad();

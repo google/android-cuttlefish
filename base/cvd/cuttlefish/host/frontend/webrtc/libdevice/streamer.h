@@ -54,6 +54,8 @@ struct StreamerConfig {
   int adb_port;
   // Path of ControlEnvProxyServer for serving Rest API in WebUI.
   std::string control_env_proxy_server_path;
+  // Path of display Unix socket for WebSocket video streaming.
+  std::string websocket_display_socket_path;
   // Whether mouse is enabled.
   bool enable_mouse;
   // Whether gamepad is enabled.
