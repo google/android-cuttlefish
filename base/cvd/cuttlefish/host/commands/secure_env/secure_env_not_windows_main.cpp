@@ -13,7 +13,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <fruit/fruit.h>
 #include <gflags/gflags.h>
 #include <keymaster/android_keymaster.h>
 #include <keymaster/contexts/pure_soft_keymaster_context.h>
@@ -22,9 +21,13 @@
 #include <tss2/tss2_rc.h>
 
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <thread>
+#include <utility>
+#include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
@@ -162,103 +165,86 @@ std::thread StartKernelEventMonitor(SharedFD kernel_events_fd,
   });
 }
 
-fruit::Component<fruit::Required<gatekeeper::SoftGateKeeper, TpmGatekeeper,
-                                 TpmResourceManager>,
-                 gatekeeper::GateKeeper, keymaster::KeymasterEnforcement>
-ChooseGatekeeperComponent() {
-  if (FLAGS_gatekeeper_impl == "software") {
-    return fruit::createComponent()
-        .bind<gatekeeper::GateKeeper, gatekeeper::SoftGateKeeper>()
-        .registerProvider([]() -> keymaster::KeymasterEnforcement* {
-          return new keymaster::SoftKeymasterEnforcement(64, 64);
-        });
-  } else if (FLAGS_gatekeeper_impl == "tpm") {
-    return fruit::createComponent()
-        .bind<gatekeeper::GateKeeper, TpmGatekeeper>()
-        .registerProvider(
-            [](TpmResourceManager& resource_manager,
-               TpmGatekeeper& gatekeeper) -> keymaster::KeymasterEnforcement* {
-              return new TpmKeymasterEnforcement(resource_manager, gatekeeper);
-            });
-  } else {
-    LOG(FATAL) << "Invalid gatekeeper implementation: "
-               << FLAGS_gatekeeper_impl;
-    abort();
+using EsysContextPtr = std::unique_ptr<ESYS_CONTEXT, void (*)(ESYS_CONTEXT*)>;
+
+struct GatekeeperComponents {
+  // Declared before `gatekeeper` and `keymaster_enforcement` so storage
+  // outlives the objects holding references to it.
+  std::unique_ptr<secure_env::TpmStorage> secure_storage;
+  std::unique_ptr<secure_env::InsecureJsonStorage> insecure_storage;
+  std::unique_ptr<gatekeeper::GateKeeper> gatekeeper;
+  std::unique_ptr<keymaster::KeymasterEnforcement> keymaster_enforcement;
+};
+
+struct OemLockComponents {
+  // Declared before `oemlock` so `storage` outlives `oemlock`.
+  std::unique_ptr<secure_env::Storage> storage;
+  std::unique_ptr<oemlock::OemLock> oemlock;
+};
+
+Result<std::unique_ptr<Tpm>> CreateTpm(const std::string& tpm_impl) {
+  if (tpm_impl == "in_memory") {
+    return std::make_unique<InProcessTpm>();
+  } else if (tpm_impl == "host_device") {
+    return std::make_unique<DeviceTpm>("/dev/tpm0");
   }
+  return CF_ERR("Unknown TPM implementation: " << tpm_impl);
 }
 
-fruit::Component<fruit::Required<TpmResourceManager>, oemlock::OemLock>
-ChooseOemlockComponent() {
-  return fruit::createComponent()
-      .registerProvider(
-          [](TpmResourceManager& resource_manager) -> secure_env::Storage* {
-            if (FLAGS_oemlock_impl == "software") {
-              return new secure_env::InsecureJsonStorage("oemlock_insecure");
-            } else if (FLAGS_oemlock_impl == "tpm") {
-              return new secure_env::TpmStorage(resource_manager,
-                                                "oemlock_secure");
-            } else {
-              LOG(FATAL) << "Invalid oemlock implementation: "
-                         << FLAGS_oemlock_impl;
-              abort();
-            }
-          })
-      .registerProvider([](secure_env::Storage& storage) -> oemlock::OemLock* {
-        return new oemlock::OemLock(storage);
-      });
-  ;
+Result<EsysContextPtr> CreateEsysContext(Tpm& tpm) {
+  TSS2_TCTI_CONTEXT* const tcti_context = tpm.TctiContext();
+  CF_EXPECT(tcti_context != nullptr,
+            "Unable to connect to TPM implementation.");
+  ESYS_CONTEXT* esys_ptr = nullptr;
+  const TSS2_RC rc = Esys_Initialize(&esys_ptr, tcti_context, nullptr);
+  CF_EXPECT(
+      rc == TPM2_RC_SUCCESS,
+      "Could not initialize esys: " << Tss2_RC_Decode(rc) << " (" << rc << ")");
+  return EsysContextPtr(esys_ptr,
+                        [](ESYS_CONTEXT* esys) { Esys_Finalize(&esys); });
 }
 
-fruit::Component<TpmResourceManager, gatekeeper::GateKeeper, oemlock::OemLock,
-                 keymaster::KeymasterEnforcement>
-SecureEnvComponent() {
-  return fruit::createComponent()
-      .registerProvider([]() -> Tpm* {  // fruit will take ownership
-        if (FLAGS_tpm_impl == "in_memory") {
-          return new InProcessTpm();
-        } else if (FLAGS_tpm_impl == "host_device") {
-          return new DeviceTpm("/dev/tpm0");
-        } else {
-          LOG(FATAL) << "Unknown TPM implementation: " << FLAGS_tpm_impl;
-          abort();
-        }
-      })
-      .registerProvider([](Tpm* tpm) {
-        if (tpm->TctiContext() == nullptr) {
-          LOG(FATAL) << "Unable to connect to TPM implementation.";
-        }
-        ESYS_CONTEXT* esys_ptr = nullptr;
-        std::unique_ptr<ESYS_CONTEXT, void (*)(ESYS_CONTEXT*)> esys(
-            nullptr, [](ESYS_CONTEXT* esys) { Esys_Finalize(&esys); });
-        auto rc = Esys_Initialize(&esys_ptr, tpm->TctiContext(), nullptr);
-        if (rc != TPM2_RC_SUCCESS) {
-          LOG(FATAL) << "Could not initialize esys: " << Tss2_RC_Decode(rc)
-                     << " (" << rc << ")";
-        }
-        esys.reset(esys_ptr);
-        return esys;
-      })
-      .registerProvider(
-          [](std::unique_ptr<ESYS_CONTEXT, void (*)(ESYS_CONTEXT*)>& esys) {
-            return new TpmResourceManager(
-                esys.get());  // fruit will take ownership
-          })
-      .registerProvider([](TpmResourceManager& resource_manager) {
-        return new secure_env::TpmStorage(resource_manager,
-                                          "gatekeeper_secure");
-      })
-      .registerProvider([]() {
-        return new secure_env::InsecureJsonStorage("gatekeeper_insecure");
-      })
-      .registerProvider([](TpmResourceManager& resource_manager,
-                           secure_env::TpmStorage& secure_storage,
-                           secure_env::InsecureJsonStorage& insecure_storage) {
-        return new TpmGatekeeper(resource_manager, secure_storage,
-                                 insecure_storage);
-      })
-      .registerProvider([]() { return new gatekeeper::SoftGateKeeper(); })
-      .install(ChooseGatekeeperComponent)
-      .install(ChooseOemlockComponent);
+Result<GatekeeperComponents> CreateGatekeeperComponents(
+    const std::string& gatekeeper_impl, TpmResourceManager& resource_manager) {
+  GatekeeperComponents components;
+  if (gatekeeper_impl == "software") {
+    components.gatekeeper = std::make_unique<gatekeeper::SoftGateKeeper>();
+    components.keymaster_enforcement =
+        std::make_unique<keymaster::SoftKeymasterEnforcement>(64, 64);
+    return components;
+  } else if (gatekeeper_impl == "tpm") {
+    components.secure_storage = std::make_unique<secure_env::TpmStorage>(
+        resource_manager, "gatekeeper_secure");
+    components.insecure_storage =
+        std::make_unique<secure_env::InsecureJsonStorage>(
+            "gatekeeper_insecure");
+    std::unique_ptr<TpmGatekeeper> tpm_gatekeeper =
+        std::make_unique<TpmGatekeeper>(resource_manager,
+                                        *components.secure_storage,
+                                        *components.insecure_storage);
+    components.keymaster_enforcement =
+        std::make_unique<TpmKeymasterEnforcement>(resource_manager,
+                                                  *tpm_gatekeeper);
+    components.gatekeeper = std::move(tpm_gatekeeper);
+    return components;
+  }
+  return CF_ERR("Invalid gatekeeper implementation: " << gatekeeper_impl);
+}
+
+Result<OemLockComponents> CreateOemLockComponents(
+    const std::string& oemlock_impl, TpmResourceManager& resource_manager) {
+  OemLockComponents components;
+  if (oemlock_impl == "software") {
+    components.storage =
+        std::make_unique<secure_env::InsecureJsonStorage>("oemlock_insecure");
+  } else if (oemlock_impl == "tpm") {
+    components.storage = std::make_unique<secure_env::TpmStorage>(
+        resource_manager, "oemlock_secure");
+  } else {
+    return CF_ERR("Invalid oemlock implementation: " << oemlock_impl);
+  }
+  components.oemlock = std::make_unique<oemlock::OemLock>(*components.storage);
+  return components;
 }
 
 }  // namespace
@@ -268,14 +254,18 @@ Result<void> SecureEnvMain(int argc, char** argv) {
   gflags::ParseCommandLineFlags(&argc, &argv, true);
   keymaster::SoftKeymasterLogger km_logger;
 
-  fruit::Injector<TpmResourceManager, gatekeeper::GateKeeper, oemlock::OemLock,
-                  keymaster::KeymasterEnforcement>
-      injector(SecureEnvComponent);
-  TpmResourceManager* resource_manager = injector.get<TpmResourceManager*>();
-  gatekeeper::GateKeeper* gatekeeper = injector.get<gatekeeper::GateKeeper*>();
-  oemlock::OemLock* oemlock = injector.get<oemlock::OemLock*>();
-  keymaster::KeymasterEnforcement* keymaster_enforcement =
-      injector.get<keymaster::KeymasterEnforcement*>();
+  const std::unique_ptr<Tpm> tpm = CF_EXPECT(CreateTpm(FLAGS_tpm_impl));
+  const EsysContextPtr esys = CF_EXPECT(CreateEsysContext(*tpm));
+  TpmResourceManager resource_manager(esys.get());
+  const GatekeeperComponents gatekeeper_components = CF_EXPECT(
+      CreateGatekeeperComponents(FLAGS_gatekeeper_impl, resource_manager));
+  const OemLockComponents oemlock_components =
+      CF_EXPECT(CreateOemLockComponents(FLAGS_oemlock_impl, resource_manager));
+  gatekeeper::GateKeeper* const gatekeeper =
+      gatekeeper_components.gatekeeper.get();
+  oemlock::OemLock* const oemlock = oemlock_components.oemlock.get();
+  keymaster::KeymasterEnforcement* const keymaster_enforcement =
+      gatekeeper_components.keymaster_enforcement.get();
   std::unique_ptr<JCardSimInterface> jcs_interface = nullptr;
   bool enable_jcard_simulator = FLAGS_enable_jcard_simulator;
   if (enable_jcard_simulator) {
@@ -342,7 +332,7 @@ Result<void> SecureEnvMain(int argc, char** argv) {
 
   int keymint_in = FLAGS_keymint_fd_in;
   int keymint_out = FLAGS_keymint_fd_out;
-  TpmResourceManager* rm = resource_manager;
+  TpmResourceManager* const rm = &resource_manager;
   threads.emplace_back([rm, keymint_in, keymint_out, security_level,
                         rust_snapshot_socket2 =
                             std::move(rust_snapshot_socket2)]() {
@@ -364,7 +354,7 @@ Result<void> SecureEnvMain(int argc, char** argv) {
         keymaster::KmVersion::KEYMINT_3, KM_SECURITY_LEVEL_SOFTWARE));
   } else /* KM_SECURITY_LEVEL_TRUSTED_ENVIRONMENT */ {
     keymaster_context.reset(
-        new TpmKeymasterContext(*resource_manager, *keymaster_enforcement));
+        new TpmKeymasterContext(resource_manager, *keymaster_enforcement));
   }
 
   // keymaster::AndroidKeymaster puts the context pointer into a UniquePtr,
