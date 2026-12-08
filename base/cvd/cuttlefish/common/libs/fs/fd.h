@@ -219,6 +219,10 @@ class Fd : public ReaderWriterSeeker {
   int EventfdRead(eventfd_t* value);
 #endif
   ssize_t Send(const void* buf, size_t len, int flags);
+  // Sends data without updating errno_, so concurrent calls on an open Fd are
+  // race-free. Preserves the caller's thread-local errno and returns the byte
+  // count sent or the errno on failure.
+  Result<uint64_t, int> Send(absl::string_view data, int flags) const;
   ssize_t SendMsg(const struct msghdr* msg, int flags);
 
   Result<uint64_t, int> SeekSet(uint64_t) override;

@@ -850,6 +850,19 @@ ssize_t Fd::Send(const void* buf, size_t len, int flags) {
   return TEMP_FAILURE_RETRY(send(fd_, buf, len, flags));
 }
 
+Result<uint64_t, int> Fd::Send(const absl::string_view data,
+                               const int flags) const {
+  const int saved_errno = errno;
+  errno = 0;
+  const ssize_t res =
+      TEMP_FAILURE_RETRY(send(fd_, data.data(), data.size(), flags));
+  const int send_errno = errno;
+  errno = saved_errno;
+  CF_EXPECTVF(res >= 0, send_errno, "send(..., {}, {}) failed: {}", data.size(),
+              flags, ::cuttlefish::StrError(send_errno));
+  return static_cast<uint64_t>(res);
+}
+
 ssize_t Fd::SendMsg(const struct msghdr* msg, int flags) {
   LocalErrno record_errno(errno_);
 
