@@ -15,10 +15,11 @@
 
 #include "cuttlefish/host/commands/secure_env/tpm_resource_manager.h"
 
-#include <mutex>
-
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_rc.h>
+
+#include <mutex>
+
 #include "absl/log/log.h"
 
 namespace cuttlefish {
@@ -27,8 +28,7 @@ EsysLock::EsysLock(ESYS_CONTEXT* esys, std::unique_lock<std::mutex> guard)
     : esys_(esys), guard_(std::move(guard)) {}
 
 TpmResourceManager::ObjectSlot::ObjectSlot(TpmResourceManager* resource_manager)
-    : ObjectSlot(resource_manager, ESYS_TR_NONE) {
-}
+    : ObjectSlot(resource_manager, ESYS_TR_NONE) {}
 
 TpmResourceManager::ObjectSlot::ObjectSlot(TpmResourceManager* resource_manager,
                                            ESYS_TR resource)
@@ -41,8 +41,8 @@ TpmResourceManager::ObjectSlot::~ObjectSlot() {
     VLOG(1) << "Freeing resource";
     auto rc = Esys_FlushContext(resource_manager_->esys_, resource_);
     if (rc != TPM2_RC_SUCCESS) {
-      LOG(ERROR) << "Esys_FlushContext failed: " << Tss2_RC_Decode(rc)
-                << "(" << rc << ")";
+      LOG(ERROR) << "Esys_FlushContext failed: " << Tss2_RC_Decode(rc) << "("
+                 << rc << ")";
     }
   } else {
     VLOG(1) << "Resource is NONE";
@@ -50,9 +50,7 @@ TpmResourceManager::ObjectSlot::~ObjectSlot() {
   resource_manager_->used_slots_--;
 }
 
-ESYS_TR TpmResourceManager::ObjectSlot::get() {
-  return resource_;
-}
+ESYS_TR TpmResourceManager::ObjectSlot::get() { return resource_; }
 
 void TpmResourceManager::ObjectSlot::set(ESYS_TR resource) {
   resource_ = resource;
@@ -78,8 +76,8 @@ EsysLock TpmResourceManager::Esys() {
 TpmObjectSlot TpmResourceManager::ReserveSlot() {
   auto slot_num = used_slots_.fetch_add(1);
   if (slot_num >= maximum_object_slots_) {
-      used_slots_--;
-      return nullptr;
+    used_slots_--;
+    return nullptr;
   }
   return TpmObjectSlot{new ObjectSlot(this)};
 }

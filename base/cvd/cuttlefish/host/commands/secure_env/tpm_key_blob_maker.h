@@ -32,7 +32,7 @@ namespace cuttlefish {
  * class decrypts it again for use in Keymaster and other HAL API calls.
  */
 class TpmKeyBlobMaker : public keymaster::SoftwareKeyBlobMaker {
-public:
+ public:
   TpmKeyBlobMaker(TpmResourceManager& resource_manager);
 
   keymaster_error_t CreateKeyBlob(
@@ -68,7 +68,8 @@ public:
       const keymaster::AuthorizationSet& hidden,
       keymaster::KeymasterKeyBlob* key_material) const;
 
-  keymaster_error_t SetSystemVersion(uint32_t os_version, uint32_t os_patchlevel);
+  keymaster_error_t SetSystemVersion(uint32_t os_version,
+                                     uint32_t os_patchlevel);
   keymaster_error_t SetVendorPatchlevel(uint32_t vendor_patchlevel);
   keymaster_error_t SetBootPatchlevel(uint32_t boot_patchlevel);
 

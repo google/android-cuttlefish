@@ -16,6 +16,7 @@
 #include "gatekeeper_responder.h"
 
 #include <gatekeeper/gatekeeper_messages.h>
+
 #include "absl/log/log.h"
 
 namespace cuttlefish {
@@ -32,7 +33,7 @@ bool GatekeeperResponder::ProcessMessage() {
   }
   const uint8_t* buffer = request->payload;
   const uint8_t* buffer_end = request->payload + request->payload_size;
-  switch(request->command) {
+  switch (request->command) {
     using namespace gatekeeper;
     case ENROLL: {
       EnrollRequest enroll_request;

@@ -13,10 +13,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <functional>
-#include <mutex>
-#include <thread>
-
 #include <fruit/fruit.h>
 #include <gflags/gflags.h>
 #include <keymaster/android_keymaster.h>
@@ -24,6 +20,10 @@
 #include <keymaster/soft_keymaster_logger.h>
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_rc.h>
+
+#include <functional>
+#include <mutex>
+#include <thread>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"

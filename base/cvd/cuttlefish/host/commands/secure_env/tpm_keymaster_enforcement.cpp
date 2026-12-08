@@ -15,8 +15,9 @@
 
 #include "cuttlefish/host/commands/secure_env/tpm_keymaster_enforcement.h"
 
-#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "absl/log/log.h"
+
+#include "cuttlefish/common/libs/utils/cf_endian.h"
 
 #ifdef _WIN32
 #include <sysinfoapi.h>

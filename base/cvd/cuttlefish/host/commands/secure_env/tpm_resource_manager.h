@@ -16,13 +16,12 @@
 #pragma once
 
 #include <stdint.h>
+#include <tss2/tss2_esys.h>
 
 #include <atomic>
 #include <memory>
 #include <mutex>
 #include <set>
-
-#include <tss2/tss2_esys.h>
 
 namespace cuttlefish {
 
@@ -51,14 +50,15 @@ class EsysLock {
 class TpmResourceManager {
  public:
   class ObjectSlot {
-  public:
+   public:
     friend class TpmResourceManager;
 
     ~ObjectSlot();
 
     ESYS_TR get();
     void set(ESYS_TR resource);
-  private:
+
+   private:
     ObjectSlot(TpmResourceManager* resource_manager);
     ObjectSlot(TpmResourceManager* resource_manager, ESYS_TR resource);
 

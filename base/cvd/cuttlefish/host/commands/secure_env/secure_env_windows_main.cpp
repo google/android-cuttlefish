@@ -14,6 +14,7 @@
 // limitations under the License.
 
 #include <gflags/gflags.h>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/common/libs/utils/tee_logging.h"

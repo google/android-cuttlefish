@@ -15,9 +15,9 @@
 
 #pragma once
 
-#include <memory>
-
 #include <tss2/tss2_tcti.h>
+
+#include <memory>
 
 #include "cuttlefish/host/commands/secure_env/tpm.h"
 
@@ -27,13 +27,14 @@ namespace cuttlefish {
  * Exposes a TSS2_TCTI_CONTEXT for interacting with a TPM device node.
  */
 class DeviceTpm : public Tpm {
-public:
+ public:
   DeviceTpm(const std::string& path);
   ~DeviceTpm() = default;
 
   TSS2_TCTI_CONTEXT* TctiContext() override;
-private:
-  std::unique_ptr<TSS2_TCTI_CONTEXT, void(*)(TSS2_TCTI_CONTEXT*)> tpm_;
+
+ private:
+  std::unique_ptr<TSS2_TCTI_CONTEXT, void (*)(TSS2_TCTI_CONTEXT*)> tpm_;
 };
 
 }  // namespace cuttlefish

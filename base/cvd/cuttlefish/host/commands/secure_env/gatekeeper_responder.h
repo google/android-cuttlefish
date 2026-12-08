@@ -22,15 +22,15 @@
 namespace cuttlefish {
 
 class GatekeeperResponder {
-private:
- cuttlefish::GatekeeperChannel& channel_;
- gatekeeper::GateKeeper& gatekeeper_;
+ private:
+  cuttlefish::GatekeeperChannel& channel_;
+  gatekeeper::GateKeeper& gatekeeper_;
 
-public:
- GatekeeperResponder(cuttlefish::GatekeeperChannel& channel,
-                     gatekeeper::GateKeeper& gatekeeper);
+ public:
+  GatekeeperResponder(cuttlefish::GatekeeperChannel& channel,
+                      gatekeeper::GateKeeper& gatekeeper);
 
- bool ProcessMessage();
+  bool ProcessMessage();
 };
 
 }  // namespace cuttlefish

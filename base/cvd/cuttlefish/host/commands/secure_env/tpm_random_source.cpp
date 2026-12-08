@@ -43,7 +43,7 @@ keymaster_error_t TpmRandomSource::GenerateRandom(
       return KM_ERROR_UNKNOWN_ERROR;
     }
     memcpy(random, generated->buffer, sizeof(generated->buffer));
-    random = (uint8_t*) random + sizeof(generated->buffer);
+    random = (uint8_t*)random + sizeof(generated->buffer);
     requested_length -= sizeof(generated->buffer);
     Esys_Free(generated);
   }
@@ -52,7 +52,7 @@ keymaster_error_t TpmRandomSource::GenerateRandom(
                      ESYS_TR_NONE, requested_length, &generated);
   if (rc != TSS2_RC_SUCCESS) {
     LOG(ERROR) << "Esys_GetRandom failed with " << rc << " ("
-                << Tss2_RC_Decode(rc) << ")";
+               << Tss2_RC_Decode(rc) << ")";
     // TODO(b/158790404): Return a better error code.
     return KM_ERROR_UNKNOWN_ERROR;
   }
@@ -64,8 +64,8 @@ keymaster_error_t TpmRandomSource::GenerateRandom(
 // From TPM2_StirRandom specification.
 static int MAX_STIR_RANDOM_BUFFER_SIZE = 128;
 
-keymaster_error_t TpmRandomSource::AddRngEntropy(
-    const uint8_t* buffer, size_t size) const {
+keymaster_error_t TpmRandomSource::AddRngEntropy(const uint8_t* buffer,
+                                                 size_t size) const {
   if (size > 2048) {
     // IKeyMintDevice.aidl specifies that there's an upper limit of 2KiB.
     return KM_ERROR_INVALID_INPUT_LENGTH;
@@ -93,7 +93,7 @@ keymaster_error_t TpmRandomSource::AddRngEntropy(
                             ESYS_TR_NONE, ESYS_TR_NONE, &in_data);
   if (rc != TSS2_RC_SUCCESS) {
     LOG(ERROR) << "Esys_StirRandom failed with " << rc << "("
-                << Tss2_RC_Decode(rc) << ")";
+               << Tss2_RC_Decode(rc) << ")";
     return KM_ERROR_UNKNOWN_ERROR;
   }
   return KM_ERROR_OK;

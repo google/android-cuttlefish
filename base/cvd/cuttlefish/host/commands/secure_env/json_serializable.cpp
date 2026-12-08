@@ -15,9 +15,10 @@
 
 #include "cuttlefish/host/commands/secure_env/json_serializable.h"
 
+#include <keymaster/serializable.h>
+
 #include <fstream>
 
-#include <keymaster/serializable.h>
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/commands/secure_env/encrypted_serializable.h"
@@ -29,7 +30,7 @@ namespace cuttlefish {
 static constexpr char kUniqueKey[] = "JsonSerializable";
 
 class JsonSerializable : public keymaster::Serializable {
-public:
+ public:
   JsonSerializable(Json::Value& json);
 
   size_t SerializedSize() const override;
@@ -37,7 +38,8 @@ public:
   uint8_t* Serialize(uint8_t* buf, const uint8_t* end) const override;
 
   bool Deserialize(const uint8_t** buf_ptr, const uint8_t* buf_end) override;
-private:
+
+ private:
   Json::Value& json_;
 };
 
@@ -56,16 +58,16 @@ uint8_t* JsonSerializable::Serialize(uint8_t* buf, const uint8_t* end) const {
     LOG(ERROR) << "Not enough space to serialize json";
     return buf;
   }
-  return keymaster::append_size_and_data_to_buf(
-      buf, end, serialized.data(), serialized.size());
+  return keymaster::append_size_and_data_to_buf(buf, end, serialized.data(),
+                                                serialized.size());
 }
 
-bool JsonSerializable::Deserialize(
-    const uint8_t** buf_ptr, const uint8_t* buf_end) {
+bool JsonSerializable::Deserialize(const uint8_t** buf_ptr,
+                                   const uint8_t* buf_end) {
   size_t size;
   keymaster::UniquePtr<uint8_t[]> json_bytes;
-  bool success = keymaster::copy_size_and_data_from_buf(
-      buf_ptr, buf_end, &size, &json_bytes);
+  bool success = keymaster::copy_size_and_data_from_buf(buf_ptr, buf_end, &size,
+                                                        &json_bytes);
   if (!success) {
     LOG(ERROR) << "Failed to deserialize json bytes";
     return false;
@@ -82,14 +84,12 @@ bool JsonSerializable::Deserialize(
   return true;
 }
 
-bool WriteProtectedJsonToFile(
-    TpmResourceManager& resource_manager,
-    const std::string& filename,
-    Json::Value json) {
+bool WriteProtectedJsonToFile(TpmResourceManager& resource_manager,
+                              const std::string& filename, Json::Value json) {
   JsonSerializable sensitive_material(json);
   auto parent_key_fn = ParentKeyCreator(kUniqueKey);
-  EncryptedSerializable encryption(
-      resource_manager, parent_key_fn, sensitive_material);
+  EncryptedSerializable encryption(resource_manager, parent_key_fn,
+                                   sensitive_material);
   auto signing_key_fn = SigningKeyCreator(kUniqueKey);
   HmacSerializable sign_check(resource_manager, signing_key_fn,
                               TPM2_SHA256_DIGEST_SIZE, &encryption,
@@ -115,8 +115,8 @@ bool WriteProtectedJsonToFile(
   return true;
 }
 
-Json::Value ReadProtectedJsonFromFile(
-    TpmResourceManager& resource_manager, const std::string& filename) {
+Json::Value ReadProtectedJsonFromFile(TpmResourceManager& resource_manager,
+                                      const std::string& filename) {
   std::ifstream file_stream(filename, std::ios::binary | std::ios::ate);
   std::streamsize size = file_stream.tellg();
   file_stream.seekg(0, std::ios::beg);
@@ -139,8 +139,8 @@ Json::Value ReadProtectedJsonFromFile(
   Json::Value json;
   JsonSerializable sensitive_material(json);
   auto parent_key_fn = ParentKeyCreator(kUniqueKey);
-  EncryptedSerializable encryption(
-      resource_manager, parent_key_fn, sensitive_material);
+  EncryptedSerializable encryption(resource_manager, parent_key_fn,
+                                   sensitive_material);
   auto signing_key_fn = SigningKeyCreator(kUniqueKey);
   HmacSerializable sign_check(resource_manager, signing_key_fn,
                               TPM2_SHA256_DIGEST_SIZE, &encryption,

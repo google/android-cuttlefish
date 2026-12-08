@@ -15,9 +15,9 @@
 
 #pragma once
 
-#include <functional>
-
 #include <keymaster/serializable.h>
+
+#include <functional>
 
 #include "cuttlefish/host/commands/secure_env/tpm_resource_manager.h"
 
@@ -48,7 +48,7 @@ namespace cuttlefish {
  * padding.
  */
 class EncryptedSerializable : public keymaster::Serializable {
-public:
+ public:
   EncryptedSerializable(TpmResourceManager&,
                         std::function<TpmObjectSlot(TpmResourceManager&)>,
                         Serializable&);
@@ -56,7 +56,8 @@ public:
   size_t SerializedSize() const override;
   uint8_t* Serialize(uint8_t* buf, const uint8_t* end) const override;
   bool Deserialize(const uint8_t** buf_ptr, const uint8_t* end) override;
-private:
+
+ private:
   TpmResourceManager& resource_manager_;
   std::function<TpmObjectSlot(TpmResourceManager&)> parent_key_fn_;
   keymaster::Serializable& wrapped_;

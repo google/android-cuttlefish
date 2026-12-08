@@ -14,9 +14,7 @@
  * limitations under the License.
  */
 
-#include <algorithm>
-#include <cassert>
-#include <optional>
+#include "tpm_remote_provisioning_context.h"
 
 #include <keymaster/cppcose/cppcose.h>
 #include <openssl/bn.h>
@@ -24,12 +22,16 @@
 #include <openssl/err.h>
 #include <openssl/hkdf.h>
 #include <openssl/rand.h>
+
+#include <algorithm>
+#include <cassert>
+#include <optional>
+
 #include "absl/log/log.h"
+#include "tpm_resource_manager.h"
 
 #include "cuttlefish/host/commands/secure_env/primary_key_builder.h"
 #include "cuttlefish/host/commands/secure_env/tpm_hmac.h"
-#include "tpm_remote_provisioning_context.h"
-#include "tpm_resource_manager.h"
 
 using namespace cppcose;
 

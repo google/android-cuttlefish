@@ -17,6 +17,7 @@
 
 #include <optional>
 #include <vector>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/commands/secure_env/tpm_auth.h"
@@ -70,25 +71,24 @@ uint8_t* HmacSerializable::Serialize(uint8_t* buf, const uint8_t* end) const {
                << ", TPM produced " << hmac_data->size;
     return buf;
   }
-  return keymaster::append_size_and_data_to_buf(
-      buf, end, hmac_data->buffer, digest_size_);
+  return keymaster::append_size_and_data_to_buf(buf, end, hmac_data->buffer,
+                                                digest_size_);
 }
 
-bool HmacSerializable::Deserialize(const uint8_t** buf_ptr, const uint8_t* end) {
+bool HmacSerializable::Deserialize(const uint8_t** buf_ptr,
+                                   const uint8_t* end) {
   size_t signed_data_size;
   keymaster::UniquePtr<uint8_t[]> signed_data;
-  bool success =
-      keymaster::copy_size_and_data_from_buf(
-          buf_ptr, end, &signed_data_size, &signed_data);
+  bool success = keymaster::copy_size_and_data_from_buf(
+      buf_ptr, end, &signed_data_size, &signed_data);
   if (!success) {
     LOG(ERROR) << "Failed to retrieve signed data";
     return false;
   }
   size_t signature_size;
   keymaster::UniquePtr<uint8_t[]> signature;
-  success =
-      keymaster::copy_size_and_data_from_buf(
-          buf_ptr, end, &signature_size, &signature);
+  success = keymaster::copy_size_and_data_from_buf(buf_ptr, end,
+                                                   &signature_size, &signature);
   if (!success) {
     LOG(ERROR) << "Failed to retrieve signature";
     return false;
@@ -122,11 +122,12 @@ bool HmacSerializable::Deserialize(const uint8_t** buf_ptr, const uint8_t* end) 
     LOG(ERROR) << "Signature check did not match original signature.";
     return false;
   }
-  // Now that we've validated integrity on the data, do the inner deserialization
+  // Now that we've validated integrity on the data, do the inner
+  // deserialization
   auto inner_buf = signed_data.get();
   auto inner_buf_end = inner_buf + signed_data_size;
-  return wrapped_->Deserialize(
-      const_cast<const uint8_t**>(&inner_buf), inner_buf_end);
+  return wrapped_->Deserialize(const_cast<const uint8_t**>(&inner_buf),
+                               inner_buf_end);
 }
 
 std::optional<std::vector<uint8_t>> HmacSerializable::AppendAad(

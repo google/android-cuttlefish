@@ -16,14 +16,13 @@
 #include "in_process_tpm.h"
 
 #include <stddef.h>
-
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_rc.h>
 
-#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 
+#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "cuttlefish/host/commands/secure_env/tpm_commands.h"
 
 extern "C" {
@@ -43,9 +42,9 @@ typedef int SOCKET;
 #undef DEBUG
 }
 
-#include "absl/log/log.h"
-
 #include <mutex>
+
+#include "absl/log/log.h"
 
 namespace cuttlefish {
 
@@ -63,19 +62,16 @@ class InProcessTpm::Impl {
     return reinterpret_cast<Impl*>(context_char - offset);
   }
 
-  static TSS2_RC Transmit(
-      TSS2_TCTI_CONTEXT *context, size_t size, uint8_t const *command) {
+  static TSS2_RC Transmit(TSS2_TCTI_CONTEXT* context, size_t size,
+                          uint8_t const* command) {
     auto impl = FromContext(context);
     std::lock_guard lock(impl->queue_mutex_);
     impl->command_queue_.emplace_back(command, command + size);
     return TSS2_RC_SUCCESS;
   }
 
-  static TSS2_RC Receive(
-      TSS2_TCTI_CONTEXT *context,
-      size_t* size,
-      uint8_t* response,
-      int32_t /* timeout */) {
+  static TSS2_RC Receive(TSS2_TCTI_CONTEXT* context, size_t* size,
+                         uint8_t* response, int32_t /* timeout */) {
     auto impl = FromContext(context);
     // TODO(schuffelen): Use the timeout argument
     std::vector<uint8_t> request;
@@ -95,7 +91,7 @@ class InProcessTpm::Impl {
         .Buffer = request.data(),
     };
     _OUT_BUFFER output = {
-        .BufferSize = (uint32_t) *size,
+        .BufferSize = (uint32_t)*size,
         .Buffer = response,
     };
     _rpc__Send_Command(3, input, &output);

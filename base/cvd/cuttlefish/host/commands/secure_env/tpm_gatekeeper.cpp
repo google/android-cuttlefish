@@ -15,12 +15,13 @@
 
 #include "tpm_gatekeeper.h"
 
-#include <algorithm>
-#include <vector>
-
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_mu.h>
 #include <tss2/tss2_rc.h>
+
+#include <algorithm>
+#include <vector>
+
 #include "absl/log/log.h"
 
 #ifdef _WIN32
@@ -34,53 +35,42 @@
 
 namespace cuttlefish {
 
-TpmGatekeeper::TpmGatekeeper(
-    TpmResourceManager& resource_manager,
-    secure_env::Storage& secure_storage,
-    secure_env::Storage& insecure_storage)
-    : resource_manager_(resource_manager)
-    , secure_storage_(secure_storage)
-    , insecure_storage_(insecure_storage) {
-}
+TpmGatekeeper::TpmGatekeeper(TpmResourceManager& resource_manager,
+                             secure_env::Storage& secure_storage,
+                             secure_env::Storage& insecure_storage)
+    : resource_manager_(resource_manager),
+      secure_storage_(secure_storage),
+      insecure_storage_(insecure_storage) {}
 
 /*
  * The reinterpret_cast and kPasswordUnique data is combined together with TPM
  * internal state to create the actual key used for Gatekeeper operations.
  */
 
-bool TpmGatekeeper::GetAuthTokenKey(
-    const uint8_t** auth_token_key, uint32_t* length) const {
+bool TpmGatekeeper::GetAuthTokenKey(const uint8_t** auth_token_key,
+                                    uint32_t* length) const {
   static constexpr char kAuthTokenUnique[] = "TpmGatekeeper auth token key";
   *auth_token_key = reinterpret_cast<const uint8_t*>(kAuthTokenUnique);
   *length = sizeof(kAuthTokenUnique);
   return true;
 }
 
-void TpmGatekeeper::GetPasswordKey(
-    const uint8_t** password_key, uint32_t* length) {
+void TpmGatekeeper::GetPasswordKey(const uint8_t** password_key,
+                                   uint32_t* length) {
   static constexpr char kPasswordUnique[] = "TpmGatekeeper password key";
   *password_key = reinterpret_cast<const uint8_t*>(kPasswordUnique);
   *length = sizeof(kPasswordUnique);
 }
 
 void TpmGatekeeper::ComputePasswordSignature(
-    uint8_t* signature,
-    uint32_t signature_length,
-    const uint8_t* key,
-    uint32_t key_length,
-    const uint8_t* password,
-    uint32_t password_length,
+    uint8_t* signature, uint32_t signature_length, const uint8_t* key,
+    uint32_t key_length, const uint8_t* password, uint32_t password_length,
     gatekeeper::salt_t salt) const {
   std::vector<uint8_t> message(password_length + sizeof(salt));
   memcpy(message.data(), password, password_length);
   memcpy(message.data() + password_length, &salt, sizeof(salt));
-  return ComputeSignature(
-      signature,
-      signature_length,
-      key,
-      key_length,
-      message.data(),
-      message.size());
+  return ComputeSignature(signature, signature_length, key, key_length,
+                          message.data(), message.size());
 }
 
 void TpmGatekeeper::GetRandom(void* random, uint32_t requested_size) const {
@@ -89,13 +79,11 @@ void TpmGatekeeper::GetRandom(void* random, uint32_t requested_size) const {
       .GenerateRandom(random_uint8, requested_size);
 }
 
-void TpmGatekeeper::ComputeSignature(
-    uint8_t* signature,
-    uint32_t signature_length,
-    const uint8_t* key,
-    uint32_t key_length,
-    const uint8_t* message,
-    uint32_t length) const {
+void TpmGatekeeper::ComputeSignature(uint8_t* signature,
+                                     uint32_t signature_length,
+                                     const uint8_t* key, uint32_t key_length,
+                                     const uint8_t* message,
+                                     uint32_t length) const {
   memset(signature, 0, signature_length);
   std::string key_unique(reinterpret_cast<const char*>(key), key_length);
 
@@ -105,10 +93,8 @@ void TpmGatekeeper::ComputeSignature(
     LOG(ERROR) << "Failure in calculating signature";
     return;
   }
-  memcpy(
-      signature,
-      calculated_signature->buffer,
-      std::min((int) calculated_signature->size, (int) signature_length));
+  memcpy(signature, calculated_signature->buffer,
+         std::min((int)calculated_signature->size, (int)signature_length));
 }
 
 uint64_t TpmGatekeeper::GetMillisecondsSinceBoot() const {
@@ -130,10 +116,10 @@ uint64_t TpmGatekeeper::GetMillisecondsSinceBoot() const {
 
 gatekeeper::failure_record_t DefaultRecord(
     gatekeeper::secure_id_t secure_user_id) {
-  return (gatekeeper::failure_record_t) {
-    .secure_user_id = secure_user_id,
-    .last_checked_timestamp = 0,
-    .failure_counter = 0,
+  return (gatekeeper::failure_record_t){
+      .secure_user_id = secure_user_id,
+      .last_checked_timestamp = 0,
+      .failure_counter = 0,
   };
 }
 
@@ -145,16 +131,16 @@ static Result<secure_env::ManagedStorageData> RecordToStorageData(
 static Result<gatekeeper::failure_record_t> StorageDataToRecord(
     const secure_env::StorageData& data) {
   gatekeeper::failure_record_t ret;
-  CF_EXPECT(data.size == sizeof(ret), "StorageData buffer had an incorrect size.");
+  CF_EXPECT(data.size == sizeof(ret),
+            "StorageData buffer had an incorrect size.");
   memcpy(&ret, data.payload, data.size);
   return ret;
 }
 
-static Result<void> GetFailureRecordImpl(
-    secure_env::Storage& storage,
-    uint32_t uid,
-    gatekeeper::secure_id_t secure_user_id,
-    gatekeeper::failure_record_t *record) {
+static Result<void> GetFailureRecordImpl(secure_env::Storage& storage,
+                                         uint32_t uid,
+                                         gatekeeper::secure_id_t secure_user_id,
+                                         gatekeeper::failure_record_t* record) {
   std::string key = std::to_string(uid);
   if (!CF_EXPECT(storage.HasKey(key))) {
     auto data = CF_EXPECT(RecordToStorageData(DefaultRecord(secure_user_id)));
@@ -174,11 +160,10 @@ static Result<void> GetFailureRecordImpl(
   return {};
 }
 
-bool TpmGatekeeper::GetFailureRecord(
-    uint32_t uid,
-    gatekeeper::secure_id_t secure_user_id,
-    gatekeeper::failure_record_t *record,
-    bool secure) {
+bool TpmGatekeeper::GetFailureRecord(uint32_t uid,
+                                     gatekeeper::secure_id_t secure_user_id,
+                                     gatekeeper::failure_record_t* record,
+                                     bool secure) {
   secure_env::Storage& storage = secure ? secure_storage_ : insecure_storage_;
   auto result = GetFailureRecordImpl(storage, uid, secure_user_id, record);
   if (!result.has_value()) {
@@ -188,8 +173,7 @@ bool TpmGatekeeper::GetFailureRecord(
 }
 
 static Result<void> WriteFailureRecordImpl(
-    secure_env::Storage& storage,
-    uint32_t uid,
+    secure_env::Storage& storage, uint32_t uid,
     gatekeeper::failure_record_t* record) {
   std::string key = std::to_string(uid);
   auto data = CF_EXPECT(RecordToStorageData(*record));
@@ -197,8 +181,9 @@ static Result<void> WriteFailureRecordImpl(
   return {};
 }
 
-bool TpmGatekeeper::ClearFailureRecord(
-    uint32_t uid, gatekeeper::secure_id_t secure_user_id, bool secure) {
+bool TpmGatekeeper::ClearFailureRecord(uint32_t uid,
+                                       gatekeeper::secure_id_t secure_user_id,
+                                       bool secure) {
   secure_env::Storage& storage = secure ? secure_storage_ : insecure_storage_;
   gatekeeper::failure_record_t record = DefaultRecord(secure_user_id);
   auto result = WriteFailureRecordImpl(storage, uid, &record);
@@ -208,8 +193,9 @@ bool TpmGatekeeper::ClearFailureRecord(
   return result.has_value();
 }
 
-bool TpmGatekeeper::WriteFailureRecord(
-    uint32_t uid, gatekeeper::failure_record_t *record, bool secure) {
+bool TpmGatekeeper::WriteFailureRecord(uint32_t uid,
+                                       gatekeeper::failure_record_t* record,
+                                       bool secure) {
   secure_env::Storage& storage = secure ? secure_storage_ : insecure_storage_;
   auto result = WriteFailureRecordImpl(storage, uid, record);
   if (!result.has_value()) {
@@ -218,8 +204,6 @@ bool TpmGatekeeper::WriteFailureRecord(
   return result.has_value();
 }
 
-bool TpmGatekeeper::IsHardwareBacked() const {
-  return true;
-}
+bool TpmGatekeeper::IsHardwareBacked() const { return true; }
 
 }  // namespace cuttlefish

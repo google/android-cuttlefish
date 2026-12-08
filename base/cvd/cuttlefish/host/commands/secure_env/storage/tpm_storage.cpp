@@ -16,6 +16,7 @@
 #include "cuttlefish/host/commands/secure_env/storage/tpm_storage.h"
 
 #include <tss2/tss2_rc.h>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/commands/secure_env/json_serializable.h"
@@ -30,11 +31,12 @@ static constexpr char kEntries[] = "entries";
 static constexpr char kKey[] = "key";
 static constexpr char kHandle[] = "handle";
 
-TpmStorage::TpmStorage(TpmResourceManager& resource_manager, const std::string& index_file)
+TpmStorage::TpmStorage(TpmResourceManager& resource_manager,
+                       const std::string& index_file)
     : resource_manager_(resource_manager), index_file_(index_file) {
   index_ = ReadProtectedJsonFromFile(resource_manager_, index_file);
-  if (!index_.isMember(kEntries)
-      || index_[kEntries].type() != Json::arrayValue) {
+  if (!index_.isMember(kEntries) ||
+      index_[kEntries].type() != Json::arrayValue) {
     if (index_.empty()) {
       VLOG(0) << "Initializing secure index file";
     } else {
@@ -47,7 +49,8 @@ TpmStorage::TpmStorage(TpmResourceManager& resource_manager, const std::string& 
 }
 
 bool TpmStorage::Exists() const {
-  return ReadProtectedJsonFromFile(resource_manager_, index_file_).isMember(kEntries);
+  return ReadProtectedJsonFromFile(resource_manager_, index_file_)
+      .isMember(kEntries);
 }
 
 Result<bool> TpmStorage::HasKey(const std::string& key) const {
@@ -69,10 +72,10 @@ Result<ManagedStorageData> TpmStorage::Read(const std::string& key) const {
       /* optionalSession2 */ ESYS_TR_NONE,
       /* optionalSession3 */ ESYS_TR_NONE,
       /* object */ nv_handle.get());
-  CF_EXPECTF(rc == TPM2_RC_SUCCESS, "Esys_TR_FromTPMPublic failed: {}: {}",
-             rc, Tss2_RC_Decode(rc));
+  CF_EXPECTF(rc == TPM2_RC_SUCCESS, "Esys_TR_FromTPMPublic failed: {}: {}", rc,
+             Tss2_RC_Decode(rc));
 
-  TPM2B_AUTH auth = { .size = 0, .buffer = {} };
+  TPM2B_AUTH auth = {.size = 0, .buffer = {}};
   Esys_TR_SetAuth(*resource_manager_.Esys(), *nv_handle, &auth);
 
   TPM2B_NV_PUBLIC* public_area;
@@ -87,7 +90,8 @@ Result<ManagedStorageData> TpmStorage::Read(const std::string& key) const {
   CF_EXPECTF(rc == TPM2_RC_SUCCESS && public_area != nullptr,
              "Esys_NV_ReadPublic failed: {}: {}", rc, Tss2_RC_Decode(rc));
 
-  std::unique_ptr<TPM2B_NV_PUBLIC, decltype(Esys_Free)*> public_deleter(public_area, Esys_Free);
+  std::unique_ptr<TPM2B_NV_PUBLIC, decltype(Esys_Free)*> public_deleter(
+      public_area, Esys_Free);
   TPM2B_MAX_NV_BUFFER* buffer = nullptr;
   rc = Esys_NV_Read(
       /* esysContext */ *resource_manager_.Esys(),
@@ -100,7 +104,8 @@ Result<ManagedStorageData> TpmStorage::Read(const std::string& key) const {
       /* offset */ 0,
       /* data */ &buffer);
   CF_EXPECTF(rc == TSS2_RC_SUCCESS && buffer != nullptr,
-             "Esys_NV_Read failed with return code {} ({})", rc, Tss2_RC_Decode(rc));
+             "Esys_NV_Read failed with return code {} ({})", rc,
+             Tss2_RC_Decode(rc));
 
   auto data = CF_EXPECT(CreateStorageData(buffer->size));
   std::memcpy(data->payload, buffer->buffer, buffer->size);
@@ -108,7 +113,8 @@ Result<ManagedStorageData> TpmStorage::Read(const std::string& key) const {
   return data;
 }
 
-Result<void> TpmStorage::Write(const std::string& key, const StorageData& data) {
+Result<void> TpmStorage::Write(const std::string& key,
+                               const StorageData& data) {
   if (!CF_EXPECT(HasKey(key))) {
     CF_EXPECT(Allocate(key, data.size));
   }
@@ -122,10 +128,10 @@ Result<void> TpmStorage::Write(const std::string& key, const StorageData& data) 
       /* optionalSession2 */ ESYS_TR_NONE,
       /* optionalSession3 */ ESYS_TR_NONE,
       /* object */ &nv_handle);
-  CF_EXPECTF(rc == TPM2_RC_SUCCESS, "Esys_TR_FromTPMPublic failed: {}: {}",
-             rc, Tss2_RC_Decode(rc));
+  CF_EXPECTF(rc == TPM2_RC_SUCCESS, "Esys_TR_FromTPMPublic failed: {}: {}", rc,
+             Tss2_RC_Decode(rc));
 
-  TPM2B_AUTH auth = { .size = 0, .buffer = {} };
+  TPM2B_AUTH auth = {.size = 0, .buffer = {}};
   Esys_TR_SetAuth(*resource_manager_.Esys(), nv_handle, &auth);
 
   TPM2B_MAX_NV_BUFFER buffer;
@@ -142,8 +148,9 @@ Result<void> TpmStorage::Write(const std::string& key, const StorageData& data) 
       /* data */ &buffer,
       /* offset */ 0);
   Esys_TR_Close(*resource_manager_.Esys(), &nv_handle);
-  CF_EXPECTF(rc == TSS2_RC_SUCCESS, "Esys_NV_Write failed with return code {} ({})",
-             rc, Tss2_RC_Decode(rc));
+  CF_EXPECTF(rc == TSS2_RC_SUCCESS,
+             "Esys_NV_Write failed with return code {} ({})", rc,
+             Tss2_RC_Decode(rc));
 
   return {};
 }
@@ -151,7 +158,8 @@ Result<void> TpmStorage::Write(const std::string& key, const StorageData& data) 
 TPM2_HANDLE TpmStorage::GenerateRandomHandle() {
   TpmRandomSource random_source{resource_manager_};
   TPM2_HANDLE handle = 0;
-  random_source.GenerateRandom(reinterpret_cast<uint8_t*>(&handle), sizeof(handle));
+  random_source.GenerateRandom(reinterpret_cast<uint8_t*>(&handle),
+                               sizeof(handle));
   if (handle == 0) {
     LOG(WARNING) << "TPM randomness failed. Falling back to software RNG.";
     handle = rand();
@@ -161,7 +169,8 @@ TPM2_HANDLE TpmStorage::GenerateRandomHandle() {
   return handle;
 }
 
-Result<std::optional<TPM2_HANDLE>> TpmStorage::GetHandle(const std::string& key) const {
+Result<std::optional<TPM2_HANDLE>> TpmStorage::GetHandle(
+    const std::string& key) const {
   for (const auto& entry : index_[kEntries]) {
     CF_EXPECT(entry.isMember(kKey), "Index was corrupted");
     if (entry[kKey] != key) {
@@ -181,16 +190,15 @@ Result<void> TpmStorage::Allocate(const std::string& key, uint16_t size) {
   for (int i = 0; i < MAX_HANDLE_ATTEMPTS; i++) {
     handle = GenerateRandomHandle();
     TPM2B_NV_PUBLIC public_info = {
-      .size = 0,
-      .nvPublic = {
-        .nvIndex = handle,
-        .nameAlg = TPM2_ALG_SHA1,
-        .attributes = TPMA_NV_AUTHWRITE | TPMA_NV_AUTHREAD,
-        .authPolicy = { .size = 0, .buffer = {} },
-        .dataSize = size,
-      }
-    };
-    TPM2B_AUTH auth = { .size = 0, .buffer = {} };
+        .size = 0,
+        .nvPublic = {
+            .nvIndex = handle,
+            .nameAlg = TPM2_ALG_SHA1,
+            .attributes = TPMA_NV_AUTHWRITE | TPMA_NV_AUTHREAD,
+            .authPolicy = {.size = 0, .buffer = {}},
+            .dataSize = size,
+        }};
+    TPM2B_AUTH auth = {.size = 0, .buffer = {}};
     Esys_TR_SetAuth(*resource_manager_.Esys(), ESYS_TR_RH_OWNER, &auth);
     ESYS_TR nv_handle;
     auto rc = Esys_NV_DefineSpace(

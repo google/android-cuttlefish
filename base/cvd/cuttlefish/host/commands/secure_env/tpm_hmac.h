@@ -15,10 +15,10 @@
 
 #pragma once
 
+#include <tss2/tss2_esys.h>
+
 #include <memory>
 #include <string>
-
-#include <tss2/tss2_esys.h>
 
 #include "cuttlefish/host/commands/secure_env/tpm_auth.h"
 
@@ -30,7 +30,7 @@ struct EsysDeleter {
   void operator()(void* data) { Esys_Free(data); }
 };
 
-template<typename T>
+template <typename T>
 using UniqueEsysPtr = std::unique_ptr<T, EsysDeleter>;
 
 /**
@@ -46,12 +46,9 @@ using UniqueEsysPtr = std::unique_ptr<T, EsysDeleter>;
  * and then the secure_env process can receive the data back. The signature
  * is used to check that the data has not been tampered with.
  */
-UniqueEsysPtr<TPM2B_DIGEST> TpmHmac(
-    TpmResourceManager& resource_manager,
-    ESYS_TR key_handle,
-    TpmAuth auth,
-    const uint8_t* data,
-    size_t data_size);
+UniqueEsysPtr<TPM2B_DIGEST> TpmHmac(TpmResourceManager& resource_manager,
+                                    ESYS_TR key_handle, TpmAuth auth,
+                                    const uint8_t* data, size_t data_size);
 
 /**
  * Returns a HMAC signature for `data` with a key created in the TPM with

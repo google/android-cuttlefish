@@ -25,59 +25,59 @@
 
 namespace cuttlefish {
 
-template<typename T>
-int MarshalFn = 0; // Break code without an explicit specialization.
+template <typename T>
+int MarshalFn = 0;  // Break code without an explicit specialization.
 
-template<typename T>
-int UnmarshalFn = 0; // Break code without an explicit specialization.
+template <typename T>
+int UnmarshalFn = 0;  // Break code without an explicit specialization.
 
-template<>
+template <>
 auto MarshalFn<TPM2B_PRIVATE> = Tss2_MU_TPM2B_PRIVATE_Marshal;
 
-template<>
+template <>
 auto UnmarshalFn<TPM2B_PRIVATE> = Tss2_MU_TPM2B_PRIVATE_Unmarshal;
 
-template<>
+template <>
 auto MarshalFn<TPM2B_PUBLIC> = Tss2_MU_TPM2B_PUBLIC_Marshal;
 
-template<>
+template <>
 auto UnmarshalFn<TPM2B_PUBLIC> = Tss2_MU_TPM2B_PUBLIC_Unmarshal;
 
-template<typename T>
+template <typename T>
 TpmSerializable<T>::TpmSerializable(T* instance) : instance_(instance) {}
 
-template<typename T>
+template <typename T>
 size_t TpmSerializable<T>::SerializedSize() const {
   size_t size = 0;
   auto rc = MarshalFn<T>(instance_, nullptr, sizeof(T), &size);
   if (rc != TPM2_RC_SUCCESS) {
-    LOG(ERROR) << "tss2 marshalling failed: " << Tss2_RC_Decode(rc)
-                << "(" << rc << ")";
+    LOG(ERROR) << "tss2 marshalling failed: " << Tss2_RC_Decode(rc) << "(" << rc
+               << ")";
     return -1;
   }
   return size;
 }
 
-template<typename T>
+template <typename T>
 uint8_t* TpmSerializable<T>::Serialize(uint8_t* buf, const uint8_t* end) const {
   size_t offset = 0;
   auto rc = MarshalFn<T>(instance_, buf, end - buf, &offset);
   if (rc != TPM2_RC_SUCCESS) {
-    LOG(ERROR) << "tss2 marshalling failed: " << Tss2_RC_Decode(rc)
-                << "(" << rc << ")";
+    LOG(ERROR) << "tss2 marshalling failed: " << Tss2_RC_Decode(rc) << "(" << rc
+               << ")";
     return buf;
   }
   return buf + offset;
 }
 
-template<typename T>
-bool TpmSerializable<T>::Deserialize(
-    const uint8_t** buf_ptr, const uint8_t* end) {
+template <typename T>
+bool TpmSerializable<T>::Deserialize(const uint8_t** buf_ptr,
+                                     const uint8_t* end) {
   size_t offset = 0;
   auto rc = UnmarshalFn<T>(*buf_ptr, end - *buf_ptr, &offset, instance_);
   if (rc != TPM2_RC_SUCCESS) {
-    LOG(ERROR) << "tss2 unmarshalling failed: " << Tss2_RC_Decode(rc)
-                << "(" << rc << ")";
+    LOG(ERROR) << "tss2 unmarshalling failed: " << Tss2_RC_Decode(rc) << "("
+               << rc << ")";
     return false;
   }
   *buf_ptr += offset;
