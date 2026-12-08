@@ -1,7 +1,7 @@
 # this needs to be at parity with with build_external/crosvm/crosvm.config.toml
 CROSVM_REMOTE = "https://chromium.googlesource.com/crosvm/crosvm"
 
-CROSVM_REV = "597fa65c644c3880e2eba24a6708ab93b3321d4a"
+CROSVM_REV = "7644716341320502d04d9b9e96d8bed591bb0c16"
 
 # note that this won't use the same source checkout as the git_repository directive below
 #
