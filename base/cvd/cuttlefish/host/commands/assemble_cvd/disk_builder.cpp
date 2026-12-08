@@ -135,12 +135,12 @@ DiskBuilder DiskBuilder::OverlayPath(std::string overlay_path) && {
   return *this;
 }
 
-DiskBuilder& DiskBuilder::ResumeIfPossible(bool resume_if_possible) & {
-  resume_if_possible_ = resume_if_possible;
+DiskBuilder& DiskBuilder::Resume(bool resume) & {
+  resume_ = resume;
   return *this;
 }
-DiskBuilder DiskBuilder::ResumeIfPossible(bool resume_if_possible) && {
-  resume_if_possible_ = resume_if_possible;
+DiskBuilder DiskBuilder::Resume(bool resume) && {
+  resume_ = resume;
   return *this;
 }
 
@@ -150,15 +150,6 @@ DiskBuilder& DiskBuilder::ReadOnly(bool read_only) & {
 }
 DiskBuilder DiskBuilder::ReadOnly(bool read_only) && {
   read_only_ = read_only;
-  return *this;
-}
-
-DiskBuilder& DiskBuilder::ProtectUserData(bool protect_user_data) & {
-  protect_user_data_ = protect_user_data;
-  return *this;
-}
-DiskBuilder DiskBuilder::ProtectUserData(bool protect_user_data) && {
-  protect_user_data_ = protect_user_data;
   return *this;
 }
 
@@ -183,7 +174,7 @@ Result<std::string> DiskBuilder::TextConfig() {
 }
 
 Result<bool> DiskBuilder::WillRebuildCompositeDisk() {
-  if (!resume_if_possible_) {
+  if (!resume_) {
     return true;
   }
 
@@ -250,7 +241,7 @@ Result<bool> DiskBuilder::BuildOverlayIfNecessary() {
 #ifdef __APPLE__
   return false;
 #else
-  bool can_reuse_overlay = resume_if_possible_;
+  bool can_reuse_overlay = resume_;
 
   CF_EXPECT(!overlay_path_.empty(), "Overlay path missing");
   auto overlay_mod_time =
@@ -269,13 +260,12 @@ Result<bool> DiskBuilder::BuildOverlayIfNecessary() {
     // Never silently replace user data. This happens, for example, when an
     // overlay restored from a backup keeps its old timestamp while the
     // composite disk has been rebuilt since.
-    CF_EXPECTF(!(protect_user_data_ && resume_if_possible_ &&
-                 FileHasContent(overlay_path_)),
+    CF_EXPECTF(!(resume_ && FileHasContent(overlay_path_)),
                "Refusing to start: '{}' holds user data but is older than "
                "the composite disk '{}', and resuming would replace it with "
                "an empty disk. Nothing was deleted. If the overlay belongs to "
                "this composite disk (for example it was restored from a "
-               "backup), update its modification time; use `cvd powerwash` "
+               "backup), update its modification time; use `cvd clear` "
                "or --resume=false to reset this device deliberately.",
                overlay_path_, composite_disk_path_);
     can_reuse_overlay = false;

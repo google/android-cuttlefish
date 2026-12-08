@@ -53,16 +53,13 @@ class DiskBuilder {
   DiskBuilder& OverlayPath(std::string overlay_path) &;
   DiskBuilder OverlayPath(std::string overlay_path) &&;
 
-  DiskBuilder& ResumeIfPossible(bool resume_if_possible) &;
-  DiskBuilder ResumeIfPossible(bool resume_if_possible) &&;
+  /** The overlay holds user data: when resuming, refuse to replace an
+   * existing, non-empty overlay instead of silently recreating it. */
+  DiskBuilder& Resume(bool resume_if_possible) &;
+  DiskBuilder Resume(bool resume_if_possible) &&;
 
   DiskBuilder& ReadOnly(bool read_only) &;
   DiskBuilder ReadOnly(bool read_only) &&;
-
-  /** The overlay holds user data: when resuming, refuse to replace an
-   * existing, non-empty overlay instead of silently recreating it. */
-  DiskBuilder& ProtectUserData(bool protect_user_data) &;
-  DiskBuilder ProtectUserData(bool protect_user_data) &&;
 
   Result<bool> WillRebuildCompositeDisk();
   /** Returns `true` if the file was actually rebuilt. */
@@ -82,9 +79,8 @@ class DiskBuilder {
   std::string config_path_;
   std::string composite_disk_path_;
   std::string overlay_path_;
-  bool resume_if_possible_ = true;
+  bool resume_ = true;
   bool read_only_ = true;
-  bool protect_user_data_ = false;
 };
 
 }  // namespace cuttlefish
