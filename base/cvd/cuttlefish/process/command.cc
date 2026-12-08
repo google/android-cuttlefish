@@ -19,6 +19,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -48,6 +49,8 @@
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
+#include "cuttlefish/host/libs/tracing/tracing_process.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/process/envp_to_map.h"
 #include "cuttlefish/process/subprocess.h"
@@ -110,6 +113,21 @@ std::vector<std::string> EnvMapToVector(
     entries.emplace_back(absl::StrCat(key, "=", value));
   }
   return entries;
+}
+
+void AddTracingFlowToEnv(std::unordered_map<std::string, std::string>& env,
+                         const std::string& short_name) {
+  if (!IsTracingEnabled() ||
+      !Contains(env, std::string(TracingSocketPathEnvVar()))) {
+    return;
+  }
+  const std::optional<uint64_t> flow_id =
+      TraceEmitOutgoingFlow(absl::StrCat("Spawn ", short_name));
+  if (!flow_id.has_value()) {
+    return;
+  }
+  env.insert_or_assign(std::string(TracingParentFlowIdEnvVar()),
+                       absl::StrCat(*flow_id));
 }
 }  // namespace
 
@@ -267,9 +285,12 @@ Subprocess Command::Start(SubprocessOptions options) const {
     }
   }
 
-  // EnvMapToVector and ToCharPointers allocate memory so they can't be called
-  // in the child process.
-  const std::vector<std::string> env_strings = EnvMapToVector(env_);
+  // Prepare the child environment and emit any outgoing trace flow in the
+  // parent before fork(); copying/flattening and ToCharPointers allocate memory
+  // so they can't be called in the child process.
+  std::unordered_map<std::string, std::string> child_env = env_;
+  AddTracingFlowToEnv(child_env, GetShortName());
+  const std::vector<std::string> env_strings = EnvMapToVector(child_env);
   const std::vector<const char*> envp = ToCharPointers(env_strings);
   pid_t pid = fork();
   if (!pid) {
