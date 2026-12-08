@@ -30,7 +30,7 @@ use std::os::fd::OwnedFd;
 /// caller must not use or close them after the call.
 ///
 /// TODO: What are the preconditions for `trm`?
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn kmr_ta_main(
     fd_in: OwnedFd,
     fd_out: OwnedFd,
@@ -45,7 +45,7 @@ pub unsafe extern "C" fn kmr_ta_main(
             | SecurityLevel::Strongbox),
         ) => x,
         _ => {
-            error!("unexpected security level {}, running as SOFTWARE", security_level);
+            error!("unexpected security level {security_level}, running as SOFTWARE");
             SecurityLevel::Software
         }
     };

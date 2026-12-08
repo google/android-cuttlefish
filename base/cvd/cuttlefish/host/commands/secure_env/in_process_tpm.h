@@ -18,6 +18,7 @@
 #include <tss2/tss2_tcti.h>
 
 #include <list>
+#include <memory>
 #include <mutex>
 #include <vector>
 
