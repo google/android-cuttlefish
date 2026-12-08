@@ -84,6 +84,7 @@ package_files(
         "bin/cvd_send_sms": "//cuttlefish/host/commands/cvd_send_sms",
         "bin/cvd_update_location": "//cuttlefish/host/commands/cvd_update_location",
         "bin/cvd_update_security_algorithm": "//cuttlefish/host/commands/cvd_update_security_algorithm",
+        "bin/cvd_websocket_streamer": "//cuttlefish/host/commands/websocket_streamer:cvd_websocket_streamer",
         "bin/cvdalloc": "//cuttlefish/host/commands/cvdalloc",
         "bin/e2fsck": "@e2fsprogs//:e2fsck",
         "bin/e2fsdroid": "@e2fsprogs//:e2fsdroid",
