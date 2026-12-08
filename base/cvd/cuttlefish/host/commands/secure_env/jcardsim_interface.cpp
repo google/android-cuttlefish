@@ -137,21 +137,41 @@ Result<void> JCardSimInterface::PersonalizeKeymintApplet(JNIEnv* env) {
 
   jmethodID constructor =
       env->GetMethodID(jcardsim_proxy_class, "<init>", "()V");
-  CF_EXPECT(constructor != nullptr, "Constructor method not found");
+  if (constructor == nullptr) {
+    env->DeleteLocalRef(jcardsim_proxy_class);
+    return CF_ERR("Constructor method not found");
+  }
 
   // Create Object
   jobject main_obj = env->NewObject(jcardsim_proxy_class, constructor);
-  CF_EXPECT(main_obj != nullptr, "Failed to create JCardSimProxy instance");
+  if (main_obj == nullptr) {
+    env->DeleteLocalRef(jcardsim_proxy_class);
+    return CF_ERR("Failed to create JCardSimProxy instance");
+  }
 
   // Create Global reference to JCardSimProxy instance
   jcardsim_proxy_inst_ = reinterpret_cast<jobject>(env->NewGlobalRef(main_obj));
 
   jmethodID init_method =
       env->GetMethodID(jcardsim_proxy_class, "initialize", "()V");
-  CF_EXPECT(init_method != nullptr, "Initialize method not found");
+  if (init_method == nullptr) {
+    env->DeleteLocalRef(main_obj);
+    env->DeleteLocalRef(jcardsim_proxy_class);
+    return CF_ERR("Initialize method not found");
+  }
 
   // Call initialize method on JCardSimProxy
   env->CallVoidMethod(jcardsim_proxy_inst_, init_method);
+  if (env->ExceptionCheck()) {
+    env->ExceptionDescribe();
+    env->ExceptionClear();
+    env->DeleteLocalRef(main_obj);
+    env->DeleteLocalRef(jcardsim_proxy_class);
+    return CF_ERR("Exception occurred during JCardSimProxy.initialize");
+  }
+
+  env->DeleteLocalRef(main_obj);
+  env->DeleteLocalRef(jcardsim_proxy_class);
   return {};
 }
 
@@ -204,16 +224,14 @@ Result<void> JCardSimInterface::ProvisionPresharedSecret(JNIEnv* env) {
     // update CLA byte according to GP spec Table 11-11
     cla = response[0];
   } else {
-    CF_ERR("Invalid Channel " << response[0]);
+    return CF_ERR("Invalid Channel " << response[0]);
   }
   uint8_t channel_number = response[0];
 
-  do {
-    auto response = SelectKeymintApplet(env, cla);
-    if (!response.has_value() || !ResponseOK(*response).has_value()) {
-      LOG(ERROR) << "Failed to select the Applet";
-      break;
-    }
+  auto provision_fn = [&]() -> Result<void> {
+    auto select_resp =
+        CF_EXPECT(SelectKeymintApplet(env, cla), "Failed to select the Applet");
+    CF_EXPECT(ResponseOK(select_resp), "Select Applet response not OK");
 
     // send preshared secret apdu
     std::vector<uint8_t> shared_secret_apdu = {
@@ -231,17 +249,23 @@ Result<void> JCardSimInterface::ProvisionPresharedSecret(JNIEnv* env) {
     shared_secret_apdu.insert(shared_secret_apdu.end(), key.begin(), key.end());
     shared_secret_apdu.push_back(0x00);  // Le 0x0000
     shared_secret_apdu.push_back(0x00);
-    response = InternalTransmit(env, shared_secret_apdu.data(),
-                                shared_secret_apdu.size());
-    if (!response.has_value() || !ResponseOK(*response).has_value()) {
-      LOG(ERROR) << "Failed to provision preshared secret";
-      break;
-    }
-  } while (false);
+    auto transmit_resp =
+        CF_EXPECT(InternalTransmit(env, shared_secret_apdu.data(),
+                                   shared_secret_apdu.size()),
+                  "Failed to transmit preshared secret");
+    CF_EXPECT(ResponseOK(transmit_resp),
+              "Provision preshared secret response not OK");
+    return {};
+  };
 
-  response = CF_EXPECT(CloseChannel(env, channel_number));
-  CF_EXPECT(ResponseOK(response), "Close Channel command failed");
-  return {};
+  auto provision_result = provision_fn();
+
+  auto close_response = CloseChannel(env, channel_number);
+  if (!close_response.has_value() || !ResponseOK(*close_response).has_value()) {
+    LOG(ERROR) << "Close Channel command failed";
+  }
+
+  return provision_result;
 }
 
 Result<std::vector<uint8_t>> JCardSimInterface::InternalTransmit(
@@ -249,19 +273,34 @@ Result<std::vector<uint8_t>> JCardSimInterface::InternalTransmit(
   std::vector<uint8_t> out;
   jmethodID transmit =
       env->GetMethodID(jcardsim_proxy_class_, "transmit", "([B)[B");
-  if (transmit == nullptr) {
-    LOG(ERROR) << "ERROR: transmit method not found !";
-    return out;
-  }
+  CF_EXPECT(transmit != nullptr, "transmit method not found");
+
   jbyteArray java_array = env->NewByteArray(len);
+  CF_EXPECT(java_array != nullptr, "Failed to allocate jbyteArray");
   env->SetByteArrayRegion(java_array, 0, len,
                           reinterpret_cast<const jbyte*>(bytes));
+
   jbyteArray resp_array = (jbyteArray)env->CallObjectMethod(
       jcardsim_proxy_inst_, transmit, java_array);
+  if (env->ExceptionCheck()) {
+    env->ExceptionDescribe();
+    env->ExceptionClear();
+    env->DeleteLocalRef(java_array);
+    return CF_ERR("Exception occurred during JCardSimProxy.transmit");
+  }
+
+  if (resp_array == nullptr) {
+    env->DeleteLocalRef(java_array);
+    return CF_ERR("JCardSimProxy.transmit returned null");
+  }
+
   jsize num_bytes = env->GetArrayLength(resp_array);
   uint8_t* data = (uint8_t*)env->GetByteArrayElements(resp_array, NULL);
-  std::copy(data, data + num_bytes, std::back_inserter(out));
-  env->ReleaseByteArrayElements(resp_array, (jbyte*)data, JNI_ABORT);
+  if (data != nullptr) {
+    std::copy(data, data + num_bytes, std::back_inserter(out));
+    env->ReleaseByteArrayElements(resp_array, (jbyte*)data, JNI_ABORT);
+  }
+  env->DeleteLocalRef(resp_array);
   env->DeleteLocalRef(java_array);
   return out;
 }

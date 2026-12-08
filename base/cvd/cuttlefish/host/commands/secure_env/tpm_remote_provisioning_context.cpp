@@ -24,9 +24,9 @@
 #include <openssl/rand.h>
 
 #include <algorithm>
-#include <cassert>
 #include <optional>
 
+#include "absl/log/check.h"
 #include "absl/log/log.h"
 #include "tpm_resource_manager.h"
 
@@ -180,7 +180,7 @@ TpmRemoteProvisioningContext::GenerateBcc(bool testMode) const {
   auto cert1 = constructEdDsaCoseSign1(uds_priv,      /* signing key */
                                        cppbor::Map(), /* extra protected */
                                        cert1Payload, {} /* AAD */);
-  assert(cert1);
+  CHECK(cert1);
 
   auto stage2CoseKey = cppbor::Map()
                            .add(CoseKey::KEY_TYPE, OCTET_KEY_PAIR)
@@ -211,7 +211,7 @@ TpmRemoteProvisioningContext::GenerateBcc(bool testMode) const {
   auto cert2 = constructEdDsaCoseSign1(stage1_priv,   /* signing key */
                                        cppbor::Map(), /* extra protected */
                                        cert2Payload, {} /* AAD */);
-  assert(cert2);
+  CHECK(cert2);
 
   cppbor::Array bcc;
   bcc.add(std::move(udsCoseKey));
