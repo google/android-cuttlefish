@@ -20,7 +20,7 @@
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_rc.h>
 
-#include <android-base/endian.h>
+#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 

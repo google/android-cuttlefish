@@ -15,7 +15,7 @@
 
 #include "cuttlefish/host/commands/secure_env/tpm_keymaster_enforcement.h"
 
-#include <android-base/endian.h>
+#include "cuttlefish/common/libs/utils/cf_endian.h"
 #include "absl/log/log.h"
 
 #ifdef _WIN32

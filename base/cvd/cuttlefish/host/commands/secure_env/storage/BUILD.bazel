@@ -11,12 +11,13 @@ cf_cc_library(
     depend_on_what_you_use_enabled = False,
     include_cleaner_enabled = False,
     deps = [
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:base64",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/host/commands/secure_env/storage",
+        "//cuttlefish/io:write_exact",
         "//cuttlefish/result",
-        "@android_system_libbase//:file_logging",
         "@jsoncpp",
     ],
 )
