@@ -40,8 +40,12 @@ bool ConvertToRawImageNoBinary(const std::string& image_path) {
 
   // simg2img logic to convert sparse image to raw image.
   struct sparse_file* s;
-  int out = open(tmp_raw_image_path.c_str(),
-                 O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0664);
+  const int out = open(tmp_raw_image_path.c_str(),
+                       O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0664);
+  if (out < 0) {
+    PLOG(FATAL) << "Cannot open output file " << tmp_raw_image_path;
+    return false;
+  }
   int in = open(image_path.c_str(), O_RDONLY | O_BINARY);
   if (in < 0) {
     LOG(FATAL) << "Cannot open input file " << image_path;
