@@ -27,17 +27,17 @@ namespace cuttlefish {
  * RandomSource is used by the OpenSSL HMAC key and AES key implementations.
  */
 class TpmRandomSource : public keymaster::RandomSource {
-public:
- TpmRandomSource(TpmResourceManager& resource_manager);
- virtual ~TpmRandomSource() = default;
+ public:
+  TpmRandomSource(TpmResourceManager& resource_manager);
+  virtual ~TpmRandomSource() = default;
 
- keymaster_error_t GenerateRandom(uint8_t* buffer,
-                                  size_t length) const override;
+  keymaster_error_t GenerateRandom(uint8_t* buffer,
+                                   size_t length) const override;
 
- keymaster_error_t AddRngEntropy(const uint8_t*, size_t) const;
+  keymaster_error_t AddRngEntropy(const uint8_t*, size_t) const;
 
-private:
- TpmResourceManager& resource_manager_;
+ private:
+  TpmResourceManager& resource_manager_;
 };
 
 }  // namespace cuttlefish

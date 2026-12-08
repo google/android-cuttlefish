@@ -15,11 +15,12 @@
 
 #include "tpm_encrypt_decrypt.h"
 
+#include <tss2/tss2_rc.h>
+
 #include <algorithm>
 #include <cstring>
 #include <vector>
 
-#include <tss2/tss2_rc.h>
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 
@@ -38,30 +39,21 @@ static bool TpmEncryptDecrypt(  //
   // the initialization vector logic.
   std::vector<unsigned char> converted(data_size);
   // malloc for parity with Esys_EncryptDecrypt2
-  TPM2B_IV* init_vector_in = (TPM2B_IV*) malloc(sizeof(TPM2B_IV));
+  TPM2B_IV* init_vector_in = (TPM2B_IV*)malloc(sizeof(TPM2B_IV));
   *init_vector_in = iv;
   for (auto processed = 0; processed < data_size;) {
     TPM2B_MAX_BUFFER in_data;
-    in_data.size =
-        std::min(data_size - processed, sizeof(in_data.buffer));
+    in_data.size = std::min(data_size - processed, sizeof(in_data.buffer));
     std::memcpy(in_data.buffer, &data_in[processed], in_data.size);
     TPM2B_IV* init_vector_out = nullptr;
     TPM2B_MAX_BUFFER* out_data = nullptr;
-    auto rc = Esys_EncryptDecrypt2(
-        esys,
-        key_handle,
-        auth.auth1(),
-        auth.auth2(),
-        auth.auth3(),
-        &in_data,
-        decrypt ? TPM2_YES : TPM2_NO,
-        TPM2_ALG_NULL,
-        init_vector_in,
-        &out_data,
-        &init_vector_out);
+    auto rc = Esys_EncryptDecrypt2(esys, key_handle, auth.auth1(), auth.auth2(),
+                                   auth.auth3(), &in_data,
+                                   decrypt ? TPM2_YES : TPM2_NO, TPM2_ALG_NULL,
+                                   init_vector_in, &out_data, &init_vector_out);
     if (rc != TPM2_RC_SUCCESS) {
-      LOG(ERROR) << "Esys_EncryptDecrypt2 failed: " << Tss2_RC_Decode(rc)
-                 << "(" << rc << ")";
+      LOG(ERROR) << "Esys_EncryptDecrypt2 failed: " << Tss2_RC_Decode(rc) << "("
+                 << rc << ")";
       Esys_Free(init_vector_in);
       return false;
     }

@@ -15,17 +15,16 @@
 
 #pragma once
 
-#include "cuttlefish/host/commands/secure_env/storage/storage.h"
+#include <json/json.h>
+#include <tss2/tss2_esys.h>
+#include <tss2/tss2_tpm2_types.h>
 
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include <tss2/tss2_esys.h>
-#include <tss2/tss2_tpm2_types.h>
-#include <json/json.h>
-
+#include "cuttlefish/host/commands/secure_env/storage/storage.h"
 #include "cuttlefish/host/commands/secure_env/tpm_resource_manager.h"
 #include "cuttlefish/result/result.h"
 
@@ -47,7 +46,8 @@ namespace secure_env {
  */
 class TpmStorage : public secure_env::Storage {
  public:
-  TpmStorage(TpmResourceManager& resource_manager, const std::string& index_file);
+  TpmStorage(TpmResourceManager& resource_manager,
+             const std::string& index_file);
 
   Result<bool> HasKey(const std::string& key) const override;
   Result<ManagedStorageData> Read(const std::string& key) const override;

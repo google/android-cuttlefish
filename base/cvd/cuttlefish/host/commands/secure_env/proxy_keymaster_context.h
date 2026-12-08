@@ -15,14 +15,13 @@
 
 #pragma once
 
+#include <keymaster/key.h>
+#include <keymaster/keymaster_context.h>
+#include <keymaster/km_openssl/attestation_record.h>
 #include <stdint.h>
 
 #include <map>
 #include <vector>
-
-#include <keymaster/key.h>
-#include <keymaster/keymaster_context.h>
-#include <keymaster/km_openssl/attestation_record.h>
 
 #include "tpm_attestation_record.h"
 

@@ -15,15 +15,15 @@
 
 #pragma once
 
+#include <keymaster/android_keymaster_messages.h>
+#include <keymaster/attestation_context.h>
+
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <keymaster/android_keymaster_messages.h>
-#include <keymaster/attestation_context.h>
 
 namespace cuttlefish {
 
@@ -40,35 +40,35 @@ struct AttestationIds {
 };
 
 class TpmAttestationRecordContext : public keymaster::AttestationContext {
-public:
- TpmAttestationRecordContext();
- ~TpmAttestationRecordContext() = default;
+ public:
+  TpmAttestationRecordContext();
+  ~TpmAttestationRecordContext() = default;
 
- keymaster_security_level_t GetSecurityLevel() const override;
- keymaster_error_t VerifyAndCopyDeviceIds(
-     const keymaster::AuthorizationSet&,
-     keymaster::AuthorizationSet*) const override;
- keymaster::Buffer GenerateUniqueId(uint64_t, const keymaster_blob_t&, bool,
-                                    keymaster_error_t*) const override;
- const VerifiedBootParams* GetVerifiedBootParams(
-     keymaster_error_t* error) const override;
- keymaster::KeymasterKeyBlob GetAttestationKey(
-     keymaster_algorithm_t algorithm, keymaster_error_t* error) const override;
- keymaster::CertificateChain GetAttestationChain(
-     keymaster_algorithm_t algorithm, keymaster_error_t* error) const override;
- void SetVerifiedBootInfo(std::string_view verified_boot_state,
-                          std::string_view bootloader_state,
-                          const std::vector<uint8_t>& vbmeta_digest);
- keymaster_error_t SetAttestationIds(
-     const keymaster::SetAttestationIdsRequest& request);
- keymaster_error_t SetAttestationIdsKM3(
-     const keymaster::SetAttestationIdsKM3Request& request);
+  keymaster_security_level_t GetSecurityLevel() const override;
+  keymaster_error_t VerifyAndCopyDeviceIds(
+      const keymaster::AuthorizationSet&,
+      keymaster::AuthorizationSet*) const override;
+  keymaster::Buffer GenerateUniqueId(uint64_t, const keymaster_blob_t&, bool,
+                                     keymaster_error_t*) const override;
+  const VerifiedBootParams* GetVerifiedBootParams(
+      keymaster_error_t* error) const override;
+  keymaster::KeymasterKeyBlob GetAttestationKey(
+      keymaster_algorithm_t algorithm, keymaster_error_t* error) const override;
+  keymaster::CertificateChain GetAttestationChain(
+      keymaster_algorithm_t algorithm, keymaster_error_t* error) const override;
+  void SetVerifiedBootInfo(std::string_view verified_boot_state,
+                           std::string_view bootloader_state,
+                           const std::vector<uint8_t>& vbmeta_digest);
+  keymaster_error_t SetAttestationIds(
+      const keymaster::SetAttestationIdsRequest& request);
+  keymaster_error_t SetAttestationIdsKM3(
+      const keymaster::SetAttestationIdsKM3Request& request);
 
-private:
- std::vector<uint8_t> vbmeta_digest_;
- VerifiedBootParams vb_params_;
- std::vector<uint8_t> unique_id_hbk_;
- AttestationIds attestation_ids_;
+ private:
+  std::vector<uint8_t> vbmeta_digest_;
+  VerifiedBootParams vb_params_;
+  std::vector<uint8_t> unique_id_hbk_;
+  AttestationIds attestation_ids_;
 };
 
 }  // namespace cuttlefish

@@ -20,7 +20,7 @@
 namespace cuttlefish {
 
 class Tpm {
-public:
+ public:
   virtual ~Tpm() = default;
 
   virtual TSS2_TCTI_CONTEXT* TctiContext() = 0;

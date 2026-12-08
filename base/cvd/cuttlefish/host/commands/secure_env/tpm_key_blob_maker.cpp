@@ -15,10 +15,11 @@
 
 #include "tpm_key_blob_maker.h"
 
-#include <vector>
-
 #include <tss2/tss2_mu.h>
 #include <tss2/tss2_rc.h>
+
+#include <vector>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/commands/secure_env/composite_serialization.h"
@@ -176,18 +177,13 @@ static KeymasterKeyBlob SerializableToKeyBlob(
   return KeymasterKeyBlob(data.data(), buf - data.data());
 }
 
-
 TpmKeyBlobMaker::TpmKeyBlobMaker(TpmResourceManager& resource_manager)
-    : resource_manager_(resource_manager) {
-}
+    : resource_manager_(resource_manager) {}
 
 keymaster_error_t TpmKeyBlobMaker::CreateKeyBlob(
-    const AuthorizationSet& key_description,
-    keymaster_key_origin_t origin,
-    const KeymasterKeyBlob& key_material,
-    KeymasterKeyBlob* blob,
-    AuthorizationSet* hw_enforced,
-    AuthorizationSet* sw_enforced) const {
+    const AuthorizationSet& key_description, keymaster_key_origin_t origin,
+    const KeymasterKeyBlob& key_material, KeymasterKeyBlob* blob,
+    AuthorizationSet* hw_enforced, AuthorizationSet* sw_enforced) const {
   AuthorizationSet hidden;
   auto rc = SplitEnforcedProperties(key_description, hw_enforced, sw_enforced,
                                     &hidden);
@@ -216,15 +212,15 @@ keymaster_error_t TpmKeyBlobMaker::UnvalidatedCreateKeyBlob(
     const KeymasterKeyBlob& key_material, const AuthorizationSet& hw_enforced,
     const AuthorizationSet& sw_enforced, const AuthorizationSet& hidden,
     KeymasterKeyBlob* blob) const {
-  keymaster::Buffer key_material_buffer(
-      key_material.key_material, key_material.key_material_size);
+  keymaster::Buffer key_material_buffer(key_material.key_material,
+                                        key_material.key_material_size);
   AuthorizationSet hw_enforced_mutable = hw_enforced;
   AuthorizationSet sw_enforced_mutable = sw_enforced;
   CompositeSerializable sensitive_material(
       {&key_material_buffer, &hw_enforced_mutable, &sw_enforced_mutable});
   auto parent_key_fn = ParentKeyCreator(kUniqueKey);
-  EncryptedSerializable encryption(
-      resource_manager_, parent_key_fn, sensitive_material);
+  EncryptedSerializable encryption(resource_manager_, parent_key_fn,
+                                   sensitive_material);
   auto signing_key_fn = SigningKeyCreator(kUniqueKey);
   // TODO(b/154956668) The "hidden" tags should also be mixed into the TPM ACL
   // so that the TPM requires them to be presented to unwrap the key. This is
@@ -250,8 +246,8 @@ keymaster_error_t TpmKeyBlobMaker::UnwrapKeyBlob(
   CompositeSerializable sensitive_material(
       {&key_material_buffer, hw_enforced, sw_enforced});
   auto parent_key_fn = ParentKeyCreator(kUniqueKey);
-  EncryptedSerializable encryption(
-      resource_manager_, parent_key_fn, sensitive_material);
+  EncryptedSerializable encryption(resource_manager_, parent_key_fn,
+                                   sensitive_material);
   auto signing_key_fn = SigningKeyCreator(kUniqueKey);
   HmacSerializable sign_check(resource_manager_, signing_key_fn,
                               TPM2_SHA256_DIGEST_SIZE, &encryption, &hidden);
@@ -265,13 +261,13 @@ keymaster_error_t TpmKeyBlobMaker::UnwrapKeyBlob(
     LOG(ERROR) << "Key material was corrupted and the size was too large";
     return KM_ERROR_INVALID_KEY_BLOB;
   }
-  *key_material = KeymasterKeyBlob(
-      key_material_buffer.peek_read(), key_material_buffer.available_read());
+  *key_material = KeymasterKeyBlob(key_material_buffer.peek_read(),
+                                   key_material_buffer.available_read());
   return KM_ERROR_OK;
 }
 
-keymaster_error_t TpmKeyBlobMaker::SetSystemVersion(
-    uint32_t os_version, uint32_t os_patchlevel) {
+keymaster_error_t TpmKeyBlobMaker::SetSystemVersion(uint32_t os_version,
+                                                    uint32_t os_patchlevel) {
   // TODO(b/201561154): Only accept new values of these from the bootloader
   os_version_ = os_version;
   os_patchlevel_ = os_patchlevel;

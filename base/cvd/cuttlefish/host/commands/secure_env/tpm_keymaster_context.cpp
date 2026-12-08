@@ -15,13 +15,6 @@
 
 #include "tpm_keymaster_context.h"
 
-#include <stdint.h>
-
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
 #include <keymaster/contexts/soft_attestation_cert.h>
 #include <keymaster/km_openssl/aes_key.h>
 #include <keymaster/km_openssl/asymmetric_key.h>
@@ -34,6 +27,13 @@
 #include <keymaster/km_openssl/triple_des_key.h>
 #include <keymaster/operation.h>
 #include <keymaster/wrapped_key.h>
+#include <stdint.h>
+
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 

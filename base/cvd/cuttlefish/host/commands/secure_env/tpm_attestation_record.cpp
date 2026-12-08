@@ -17,7 +17,6 @@
 
 #include <keymaster/contexts/soft_attestation_cert.h>
 #include <keymaster/km_openssl/attestation_record.h>
-
 #include <openssl/rand.h>
 
 namespace cuttlefish {
@@ -48,7 +47,8 @@ TpmAttestationRecordContext::TpmAttestationRecordContext()
   RAND_bytes(unique_id_hbk_.data(), unique_id_hbk_.size());
 }
 
-keymaster_security_level_t TpmAttestationRecordContext::GetSecurityLevel() const {
+keymaster_security_level_t TpmAttestationRecordContext::GetSecurityLevel()
+    const {
   return KM_SECURITY_LEVEL_TRUSTED_ENVIRONMENT;
 }
 
@@ -145,15 +145,14 @@ const VerifiedBootParams* TpmAttestationRecordContext::GetVerifiedBootParams(
   return &vb_params_;
 }
 
-keymaster::KeymasterKeyBlob
-TpmAttestationRecordContext::GetAttestationKey(keymaster_algorithm_t algorithm,
-                                               keymaster_error_t* error) const {
-  return keymaster::KeymasterKeyBlob(*keymaster::getAttestationKey(algorithm, error));
+keymaster::KeymasterKeyBlob TpmAttestationRecordContext::GetAttestationKey(
+    keymaster_algorithm_t algorithm, keymaster_error_t* error) const {
+  return keymaster::KeymasterKeyBlob(
+      *keymaster::getAttestationKey(algorithm, error));
 }
 
-keymaster::CertificateChain
-TpmAttestationRecordContext::GetAttestationChain(keymaster_algorithm_t algorithm,
-                                                 keymaster_error_t* error) const {
+keymaster::CertificateChain TpmAttestationRecordContext::GetAttestationChain(
+    keymaster_algorithm_t algorithm, keymaster_error_t* error) const {
   return keymaster::getAttestationChain(algorithm, error);
 }
 

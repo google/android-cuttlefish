@@ -30,13 +30,14 @@ namespace cuttlefish {
  * the byte stream.
  */
 class CompositeSerializable : public keymaster::Serializable {
-public:
+ public:
   CompositeSerializable(const std::vector<keymaster::Serializable*>&);
 
   size_t SerializedSize() const override;
   uint8_t* Serialize(uint8_t* buf, const uint8_t* end) const override;
   bool Deserialize(const uint8_t** buf_ptr, const uint8_t* end) override;
-private:
+
+ private:
   std::vector<keymaster::Serializable*> members_;
 };
 

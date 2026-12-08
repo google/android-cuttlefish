@@ -20,8 +20,8 @@ using keymaster::Serializable;
 namespace cuttlefish {
 
 CompositeSerializable::CompositeSerializable(
-    const std::vector<Serializable*>& members) : members_(members) {
-}
+    const std::vector<Serializable*>& members)
+    : members_(members) {}
 
 size_t CompositeSerializable::SerializedSize() const {
   size_t sum = 0;
@@ -31,16 +31,16 @@ size_t CompositeSerializable::SerializedSize() const {
   return sum;
 }
 
-uint8_t* CompositeSerializable::Serialize(
-    uint8_t* buf, const uint8_t* end) const {
+uint8_t* CompositeSerializable::Serialize(uint8_t* buf,
+                                          const uint8_t* end) const {
   for (const auto& member : members_) {
     buf = member->Serialize(buf, end);
   }
   return buf;
 }
 
-bool CompositeSerializable::Deserialize(
-    const uint8_t** buf_ptr, const uint8_t* end) {
+bool CompositeSerializable::Deserialize(const uint8_t** buf_ptr,
+                                        const uint8_t* end) {
   for (const auto& member : members_) {
     if (!member->Deserialize(buf_ptr, end)) {
       return false;

@@ -15,11 +15,11 @@
 
 #pragma once
 
+#include <tss2/tss2_tcti.h>
+
 #include <list>
 #include <mutex>
 #include <vector>
-
-#include <tss2/tss2_tcti.h>
 
 #include "cuttlefish/host/commands/secure_env/tpm.h"
 
@@ -37,15 +37,16 @@ namespace cuttlefish {
  * working directory.
  */
 class InProcessTpm : public Tpm {
-public:
+ public:
   InProcessTpm();
   ~InProcessTpm();
 
   TSS2_TCTI_CONTEXT* TctiContext() override;
-private:
- class Impl;
 
- std::unique_ptr<Impl> impl_;
+ private:
+  class Impl;
+
+  std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace cuttlefish

@@ -18,6 +18,7 @@
 #include <tss2/tss2_rc.h>
 #include <tss2/tss2_tcti.h>
 #include <tss2/tss2_tcti_device.h>
+
 #include "absl/log/log.h"
 
 namespace cuttlefish {
@@ -30,7 +31,7 @@ static void FinalizeTcti(TSS2_TCTI_CONTEXT* tcti_context) {
   if (finalize_fn != nullptr) {
     finalize_fn(tcti_context);
   }
-  delete[] (char*) tcti_context;
+  delete[] (char*)tcti_context;
 }
 
 DeviceTpm::DeviceTpm(const std::string& path) : tpm_(nullptr, &FinalizeTcti) {
@@ -44,15 +45,13 @@ DeviceTpm::DeviceTpm(const std::string& path) : tpm_(nullptr, &FinalizeTcti) {
   tpm_.reset(reinterpret_cast<TSS2_TCTI_CONTEXT*>(new char[size]));
   rc = Tss2_Tcti_Device_Init(tpm_.get(), &size, path.c_str());
   if (rc != TSS2_RC_SUCCESS) {
-    LOG(ERROR) << "Could not create Device TCTI: " << Tss2_RC_Decode(rc)
-               << "(" << rc << ")";
-    delete[] (char*) tpm_.release();
+    LOG(ERROR) << "Could not create Device TCTI: " << Tss2_RC_Decode(rc) << "("
+               << rc << ")";
+    delete[] (char*)tpm_.release();
     return;
   }
 }
 
-TSS2_TCTI_CONTEXT* DeviceTpm::TctiContext() {
-  return tpm_.get();
-}
+TSS2_TCTI_CONTEXT* DeviceTpm::TctiContext() { return tpm_.get(); }
 
 }  // namespace cuttlefish

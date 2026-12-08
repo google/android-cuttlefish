@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <keymaster/keymaster_context.h>
+#include <keymaster/km_openssl/attestation_record.h>
 #include <stdint.h>
 
 #include <map>
@@ -23,9 +25,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <keymaster/keymaster_context.h>
-#include <keymaster/km_openssl/attestation_record.h>
 
 #include "tpm_attestation_record.h"
 

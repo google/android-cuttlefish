@@ -21,9 +21,9 @@
 
 namespace cuttlefish {
 
-bool WriteProtectedJsonToFile(
-    TpmResourceManager&, const std::string& filename, Json::Value);
-Json::Value ReadProtectedJsonFromFile(
-    TpmResourceManager&, const std::string& filename);
+bool WriteProtectedJsonToFile(TpmResourceManager&, const std::string& filename,
+                              Json::Value);
+Json::Value ReadProtectedJsonFromFile(TpmResourceManager&,
+                                      const std::string& filename);
 
 }  // namespace cuttlefish

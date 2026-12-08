@@ -36,15 +36,16 @@ namespace cuttlefish {
  * file for the TPM types necessary to serialize as part of larger Keymaster
  * serializable types.
  */
-template<typename Type>
+template <typename Type>
 class TpmSerializable : public keymaster::Serializable {
-public:
+ public:
   TpmSerializable(Type*);
 
   size_t SerializedSize() const override;
   uint8_t* Serialize(uint8_t* buf, const uint8_t* end) const override;
   bool Deserialize(const uint8_t** buf_ptr, const uint8_t* end) override;
-private:
+
+ private:
   Type* instance_;
 };
 
