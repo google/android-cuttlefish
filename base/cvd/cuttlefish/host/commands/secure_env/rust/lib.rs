@@ -17,23 +17,18 @@
 
 extern crate alloc;
 
-use kmr_common::crypto;
-use kmr_crypto_boring::{
-    aes::BoringAes, aes_cmac::BoringAesCmac, des::BoringDes, ec::BoringEc, eq::BoringEq,
-    hmac::BoringHmac, rng::BoringRng, rsa::BoringRsa, sha256::BoringSha256,
-};
+use kmr_crypto_boring::rng::BoringRng;
 use kmr_ta::device::{
     BootloaderDone, CsrSigningAlgorithm, Implementation, TrustedPresenceUnsupported,
 };
 use kmr_ta::{HardwareInfo, KeyMintTa, RpcInfo, RpcInfoV3};
-use kmr_ta_nonsecure::{rpc, soft};
+use kmr_ta_nonsecure::{boringssl_crypto_impls, rpc, soft};
 use kmr_wire::keymint::SecurityLevel;
 use kmr_wire::rpc::MINIMUM_SUPPORTED_KEYS_IN_CSR;
 use log::{error, info};
 use secure_env_common::run_ta_loop;
 use std::os::fd::AsRawFd;
 
-mod clock;
 mod sdd;
 mod tpm;
 
@@ -77,37 +72,19 @@ pub unsafe fn ta_main(
         supported_num_of_keys_in_csr: MINIMUM_SUPPORTED_KEYS_IN_CSR,
     };
 
-    let mut rng = BoringRng;
     let sdd_mgr: Option<Box<dyn kmr_common::keyblob::SecureDeletionSecretManager>> =
-        match sdd::HostSddManager::new(&mut rng) {
+        match sdd::HostSddManager::new(&mut BoringRng) {
             Ok(v) => Some(Box::new(v)),
             Err(e) => {
-                error!("Failed to initialize secure deletion data manager: {:?}", e);
+                error!("Failed to initialize secure deletion data manager: {e:?}");
                 None
             }
         };
-    let clock = clock::StdClock;
-    let rsa = BoringRsa::default();
-    let ec = BoringEc::default();
-    let hkdf: Box<dyn kmr_common::crypto::Hkdf> =
-        if security_level == SecurityLevel::TrustedEnvironment {
-            Box::new(tpm::KeyDerivation::new(trm))
-        } else {
-            Box::new(BoringHmac)
-        };
-    let imp = crypto::Implementation {
-        rng: Box::new(rng),
-        clock: Some(Box::new(clock)),
-        compare: Box::new(BoringEq),
-        aes: Box::new(BoringAes),
-        des: Box::new(BoringDes),
-        hmac: Box::new(BoringHmac),
-        rsa: Box::new(rsa),
-        ec: Box::new(ec),
-        ckdf: Box::new(BoringAesCmac),
-        hkdf,
-        sha256: Box::new(BoringSha256),
-    };
+
+    let mut imp = boringssl_crypto_impls();
+    if security_level == SecurityLevel::TrustedEnvironment {
+        imp.hkdf = Box::new(tpm::KeyDerivation::new(trm));
+    }
 
     let keys: Box<dyn kmr_ta::device::RetrieveKeyMaterial> =
         if security_level == SecurityLevel::TrustedEnvironment {
@@ -142,7 +119,12 @@ pub unsafe fn ta_main(
         legacy_key: None,
         rpc,
     };
-    let mut ta = KeyMintTa::new(hw_info, RpcInfo::V3(rpc_info_v3), imp, dev);
+    let mut config = kmr_ta::Config::default();
+    // Support KeyMint V5 (the minimum supported version, used when unfrozen interfaces are
+    // disabled) and V6 (the development version, used when unfrozen interfaces are enabled).
+    config.allowed_aidl_versions =
+        vec![kmr_ta::KeyMintHalVersion::V5, kmr_ta::KeyMintHalVersion::V6];
+    let mut ta = KeyMintTa::new_with_config(hw_info, RpcInfo::V3(rpc_info_v3), imp, dev, config);
 
     run_ta_loop(infile, outfile, snapshot_socket, kmr_wire::DEFAULT_MAX_SIZE, |req| {
         ta.process(req)

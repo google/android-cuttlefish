@@ -44,8 +44,6 @@ typedef int SOCKET;
 
 #include <mutex>
 
-#include "absl/log/log.h"
-
 namespace cuttlefish {
 
 struct __attribute__((__packed__)) tpm_message_header {

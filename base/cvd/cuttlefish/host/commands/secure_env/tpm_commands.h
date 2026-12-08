@@ -23,4 +23,5 @@
 namespace cuttlefish {
 
 std::string TpmCommandName(uint32_t command_num);
+
 }
