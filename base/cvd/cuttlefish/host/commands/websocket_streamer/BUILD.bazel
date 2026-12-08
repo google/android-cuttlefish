@@ -1,0 +1,31 @@
+load("//cuttlefish/bazel:rules.bzl", "cf_cc_library")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_cc_library(
+    name = "protocol",
+    hdrs = ["protocol.h"],
+)
+
+cf_cc_library(
+    name = "frame",
+    hdrs = ["frame.h"],
+    deps = ["//cuttlefish/host/libs/display_server:protocol"],
+)
+
+cf_cc_library(
+    name = "vp8_encoder",
+    srcs = ["vp8_encoder.cpp"],
+    hdrs = ["vp8_encoder.h"],
+    deps = [
+        ":frame",
+        ":protocol",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
+        "@libdrm//:libdrm_fourcc",
+        "@libvpx",
+        "@libyuv",
+    ],
+)
