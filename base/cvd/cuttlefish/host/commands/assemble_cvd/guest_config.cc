@@ -52,6 +52,7 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/display.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/pretty/optional.h"  // IWYU pragma: keep: overloads
 #include "cuttlefish/pretty/pretty.h"
@@ -398,6 +399,8 @@ PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
 Result<std::vector<GuestConfig>> ReadGuestConfig(
     const BootImageFlag& boot_image, const KernelPathFlag& kernel_path,
     const SystemImageDirFlag& system_image_dirs) {
+  CF_TRACE("ReadGuestConfig");
+
   std::vector<GuestConfig> guest_configs;
 
   const std::string env_path = fmt::format(

@@ -168,6 +168,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/cvd/instances:instance_manager",
         "//cuttlefish/host/commands/cvd/utils:common",
         "//cuttlefish/host/commands/cvd/utils:interrupt_listener",
+        "//cuttlefish/host/libs/tracing",
         "//cuttlefish/posix:readlink",
         "//cuttlefish/posix:realpath",
         "//cuttlefish/posix:remove",

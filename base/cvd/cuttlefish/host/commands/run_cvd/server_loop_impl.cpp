@@ -55,6 +55,7 @@
 #include "cuttlefish/host/libs/image_aggregator/image_from_file.h"
 #include "cuttlefish/host/libs/image_aggregator/qcow2.h"
 #include "cuttlefish/host/libs/process_monitor/process_monitor.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/posix/remove.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/proc_file_utils.h"
@@ -138,8 +139,10 @@ Result<void> ServerLoopImpl::Run() {
       snapshot_control_files_->run_cvd_to_secure_env_fd;
   ProcessMonitor process_monitor(std::move(process_monitor_properties),
                                  channel_to_secure_env);
-
-  CF_EXPECT(process_monitor.StartAndMonitorProcesses());
+  {
+    CF_TRACE("StartAndMonitorProcesses");
+    CF_EXPECT(process_monitor.StartAndMonitorProcesses());
+  }
   device_status_ = DeviceStatus::kActive;
 
   bool process_monitor_active = true;
@@ -390,6 +393,8 @@ void ServerLoopImpl::HandleActionWithNoData(const LauncherAction action,
 }
 
 void ServerLoopImpl::DeleteFifos() {
+  CF_TRACE("DeleteFifos");
+
   // TODO(schuffelen): Create these FIFOs in assemble_cvd instead of run_cvd.
   std::vector<std::string> pipes = {
       KernelLogPipeName(instance_),
@@ -419,6 +424,8 @@ void ServerLoopImpl::DeleteFifos() {
 }
 
 bool ServerLoopImpl::PowerwashFiles() {
+  CF_TRACE("PowerwashFiles");
+
   DeleteFifos();
 
   // TODO(b/269669405): Figure out why this file is not being deleted

@@ -61,6 +61,7 @@
 #include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/posix/remove.h"
@@ -536,6 +537,8 @@ CvdCreateCommandHandler::FindReusableGroup(
 }
 
 Result<void> CvdCreateCommandHandler::Handle(const CommandRequest& request) {
+  CF_TRACE("cvd create");
+
   std::vector<std::string> subcmd_args = request.SubcommandArguments();
 
   std::unordered_map<std::string, std::string> envs =
@@ -548,7 +551,10 @@ Result<void> CvdCreateCommandHandler::Handle(const CommandRequest& request) {
         CreateLoadCommand(request, subcmd_args, own_flags_.config_file));
     std::unique_ptr<CvdCommandHandler> load_handler =
         std::make_unique<LoadConfigsCommand>(instance_manager_);
-    CF_EXPECT(load_handler->Handle(subrequest));
+    {
+      CF_TRACE("cvd load");
+      CF_EXPECT(load_handler->Handle(subrequest));
+    }
     return {};
   }
 
@@ -600,9 +606,12 @@ Result<void> CvdCreateCommandHandler::Handle(const CommandRequest& request) {
   CF_EXPECT(group_with_lock.has_value());
 
   if (own_flags_.start) {
-    CF_EXPECT(StartGroup(group_with_lock->group, subcmd_args, envs,
-                         instance_manager_,
-                         std::move(group_with_lock->in_progress_lock)));
+    {
+      CF_TRACE("cvd start");
+      CF_EXPECT(StartGroup(group_with_lock->group, subcmd_args, envs,
+                           instance_manager_,
+                           std::move(group_with_lock->in_progress_lock)));
+    }
 
     if (CF_EXPECT(IsDefaultGroup(envs, request, group_with_lock->group))) {
       // For backward compatibility, we add extra symlink in system wide home

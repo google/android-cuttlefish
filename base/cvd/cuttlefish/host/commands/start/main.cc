@@ -50,6 +50,7 @@
 #include "cuttlefish/host/libs/config/host_tools_version.h"
 #include "cuttlefish/host/libs/config/instance_nums.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/posix/remove_file_if_exists.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/posix/symlink.h"
@@ -268,6 +269,8 @@ int CvdInternalStartMain(int argc, char** argv) {
     ExecCvd(args);
   }
 
+  CF_TRACE("cvd_internal_start");
+
   std::vector<std::string> assemble_args;
   std::string image_dir;
   std::vector<std::string> args_copy = args;
@@ -347,19 +350,24 @@ int CvdInternalStartMain(int argc, char** argv) {
          /* overwrite */ 0);
 #endif
 
-  Result<std::string> assembler_output =
-      InvokeAssembler(forwarder.ArgvForSubprocess(AssemblerPath(), args));
+  std::string assembler_output;
+  {
+    CF_TRACE("Running assemble_cvd");
+    Result<std::string> assembler_res =
+        InvokeAssembler(forwarder.ArgvForSubprocess(AssemblerPath(), args));
 
-  if (!assembler_output.has_value()) {
-    LOG(ERROR) << "Error running assemble_cvd" << assembler_output.error();
-    return -1;
-  } else {
-    VLOG(0) << "assemble_cvd exited successfully.";
+    if (!assembler_res.has_value()) {
+      LOG(ERROR) << "Error running assemble_cvd" << assembler_res.error();
+      return -1;
+    } else {
+      VLOG(0) << "assemble_cvd exited successfully.";
+    }
+    assembler_output = std::move(*assembler_res);
   }
 
   std::string conf_path;
   for (absl::string_view line :
-       absl::StrSplit(*assembler_output, '\n', absl::SkipEmpty())) {
+       absl::StrSplit(assembler_output, '\n', absl::SkipEmpty())) {
     if (absl::EndsWith(line, "cuttlefish_config.json")) {
       conf_path = line;
     }
@@ -380,11 +388,13 @@ int CvdInternalStartMain(int argc, char** argv) {
     setenv(kCuttlefishInstanceEnvVarName, instance.id().c_str(),
            /* overwrite */ 1);
 
+    CF_TRACEF("Running run_cvd: %s", instance.instance_name());
     auto run_proc = StartRunner(std::move(runner_stdin), instance,
                                 forwarder.ArgvForSubprocess(RunnerPath()));
     runners.push_back(std::move(run_proc));
   }
 
+  CF_TRACEF("Waiting for %d run_cvd(s)", runners.size());
   bool run_cvd_failure = false;
   for (auto& run_proc : runners) {
     auto run_ret = run_proc.Wait();
