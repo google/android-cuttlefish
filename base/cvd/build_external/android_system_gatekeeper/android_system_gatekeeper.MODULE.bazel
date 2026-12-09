@@ -1,0 +1,12 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_system_gatekeeper",
+    build_file = "@//build_external/android_system_gatekeeper:BUILD.android_system_gatekeeper.bazel",
+    commit = "253dbcc33a5079f2bcfa782559de90d510c6dbab",
+    patch_args = ["-p1"],
+    patches = [
+        "@//build_external/android_system_gatekeeper:0001-initialize-gatekeeper-message-fields.patch",
+    ],
+    remote = "https://android.googlesource.com/platform/system/gatekeeper",
+)
