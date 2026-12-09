@@ -1,0 +1,14 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "esys_crypto_bssl.c",
+    "log.cpp",
+])
+
+cc_library(
+    name = "esys_crypto_bssl_hdr",
+    hdrs = ["esys_crypto_bssl.h"],
+    includes = ["."],
+)

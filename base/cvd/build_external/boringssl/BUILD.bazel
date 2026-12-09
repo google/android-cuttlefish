@@ -1,0 +1,78 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+load("@rules_rust_bindgen//:defs.bzl", "rust_bindgen")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
+
+package(default_visibility = ["//:android_cuttlefish"])
+
+cf_build_test(
+    name = "cf_build_test",
+    srcs = [
+        "boringssl.MODULE.bazel",
+    ],
+)
+
+cc_library(
+    name = "bssl_sys_headers",
+    hdrs = ["@boringssl//:rust/bssl-sys/wrapper.h"],
+    deps = [
+        "@boringssl//:crypto",
+        "@boringssl//:ssl",
+    ],
+)
+
+rust_bindgen(
+    name = "bssl_sys_bindgen",
+    bindgen_flags = [
+        "--no-derive-default",
+        "--enable-function-attribute-detection",
+        "--use-core",
+        "--default-macro-constant-type=signed",
+        "--rustified-enum=point_conversion_form_t",
+        "--allowlist-file=.*[[:punct:]]include[[:punct:]]openssl[[:punct:]].*\\.h",
+    ],
+    cc_lib = ":bssl_sys_headers",
+    header = "@boringssl//:rust/bssl-sys/wrapper.h",
+    wrap_static_fns = True,
+)
+
+filegroup(
+    name = "bssl_sys_bindgen_rs",
+    srcs = [":bssl_sys_bindgen"],
+    output_group = "bindgen_bindings",
+)
+
+filegroup(
+    name = "bssl_sys_bindgen_c",
+    srcs = [":bssl_sys_bindgen"],
+    output_group = "bindgen_c_thunks",
+)
+
+cc_library(
+    name = "bssl_sys_staticfns",
+    srcs = [":bssl_sys_bindgen_c"],
+    copts = ["-Wno-missing-prototypes"],
+    textual_hdrs = ["@boringssl//:rust/bssl-sys/wrapper.h"],
+    deps = [
+        "@boringssl//:crypto",
+        "@boringssl//:ssl",
+    ],
+)
+
+rust_library(
+    name = "bssl_sys",
+    srcs = ["@boringssl//:rust/bssl-sys/src/lib.rs"],
+    compile_data = [":bssl_sys_bindgen_rs"],
+    crate_name = "bssl_sys",
+    edition = "2018",
+    rustc_env = {
+        "BINDGEN_RS_FILE": "$(execpath :bssl_sys_bindgen_rs)",
+    },
+    rustc_flags = ["--cfg=bindgen_rs_file"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":bssl_sys_staticfns",
+        "@boringssl//:crypto",
+        "@boringssl//:ssl",
+    ],
+)

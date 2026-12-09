@@ -6,6 +6,7 @@ build --notrim_test_configuration
 build --cxxopt=-std=c++20
 build --host_cxxopt=-std=c++20
 build --//:shared_libs
+build --java_runtime_version=remotejdk_21
 build --@rules_python//python/config_settings:bootstrap_impl=script
 build --build_tag_filters=-clang_tidy,-clang-tidy
 build --copt=-fdiagnostics-color=always

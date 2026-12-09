@@ -1,0 +1,8 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_rust_openssl",
+    build_file = "@//build_external/android_rust_openssl:BUILD.android_rust_openssl.bazel",
+    commit = "2b2c86291489e6c5946563dbd19452592c66ffc7",
+    remote = "https://android.googlesource.com/platform/external/rust/crates/openssl",
+)
