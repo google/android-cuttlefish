@@ -239,4 +239,31 @@ TEST(BootFlagsParserTest, ParseTwoInstancesAutoTabletDisplaysFlag) {
   AssertProtoEquals(expected, (*display).value());
 }
 
+TEST(BootFlagsParserTest, ParseTwoInstancesDisplaysFlagPartialJson) {
+  static constexpr char kTestString[] = R"({
+    "instances": [
+      {"graphics": {"displays": [{"width": 1080, "height": 2400, "dpi": 428, "refresh_rate_hertz": 60}]}},
+      {}
+    ]
+  })";
+
+  auto json_configs = ParseJson(kTestString);
+  ASSERT_THAT(json_configs, IsOk());
+  auto serialized_data = LaunchCvdParserTester(*json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  auto display = DisplaysFlag(*serialized_data);
+  ASSERT_THAT(display, IsOk());
+  ASSERT_TRUE(display->has_value());
+
+  InstancesDisplays expected;
+  auto* d = expected.add_instances()->add_displays();
+  d->set_width(1080);
+  d->set_height(2400);
+  d->set_dpi(428);
+  d->set_refresh_rate_hertz(60);
+  expected.add_instances();
+
+  AssertProtoEquals(expected, (*display).value());
+}
+
 }  // namespace cuttlefish

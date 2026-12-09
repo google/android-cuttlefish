@@ -1080,11 +1080,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     std::vector<CuttlefishConfig::DisplayConfig> display_configs;
     // assume displays proto input has higher priority than original display
     // inputs
-    if (instances_display_configs.Config()) {
-      if (instance_index < instances_display_configs.Config()->size()) {
-        display_configs = (*instances_display_configs.Config())[instance_index];
-      }  // else display_configs is an empty vector
-    } else if (binding_displays_configs) {
+    if (instances_display_configs.Config() &&
+        instance_index < instances_display_configs.Config()->size()) {
+      display_configs = (*instances_display_configs.Config())[instance_index];
+    }
+    if (display_configs.empty() && binding_displays_configs) {
       display_configs = *binding_displays_configs;
     }
 
