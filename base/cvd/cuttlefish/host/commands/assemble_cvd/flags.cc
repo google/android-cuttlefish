@@ -1122,7 +1122,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_touchpad_configs(touchpad_configs);
 
     const int memory_mb =
-        memory_mb_values.IsDefault() &&
+        memory_mb_values.IsDefaultForIndex(instance_index) &&
                 guest_configs[instance_index].memory_mb.has_value()
             ? *guest_configs[instance_index].memory_mb
             : memory_mb_values.ForIndex(instance_index);
@@ -1416,7 +1416,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
 
     const bool sdcard =
-        use_sdcard_values.IsDefault() &&
+        use_sdcard_values.IsDefaultForIndex(instance_index) &&
                 guest_configs[instance_index].use_sdcard.has_value()
             ? *guest_configs[instance_index].use_sdcard
             : use_sdcard_values.ForIndex(instance_index);

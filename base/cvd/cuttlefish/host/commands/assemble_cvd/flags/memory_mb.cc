@@ -40,10 +40,13 @@ constexpr char kFlagName[] = "memory_mb";
 Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags() {
   const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
   FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
-  return MemoryMbFlag(std::move(result.values), result.is_default);
+  return MemoryMbFlag(std::move(result.values), result.is_default,
+                      std::move(result.is_default_values));
 }
 
-MemoryMbFlag::MemoryMbFlag(std::vector<int> flag_values, bool is_default)
-    : FlagBase<int>(std::move(flag_values), is_default) {}
+MemoryMbFlag::MemoryMbFlag(std::vector<int> flag_values, bool is_default,
+                           std::vector<bool> is_default_values)
+    : FlagBase<int>(std::move(flag_values), is_default,
+                    std::move(is_default_values)) {}
 
 }  // namespace cuttlefish
