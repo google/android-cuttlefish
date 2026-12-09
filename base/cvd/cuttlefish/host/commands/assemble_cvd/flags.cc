@@ -1347,6 +1347,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
     instance.set_guest_uses_bgra_framebuffers(
         guest_configs[instance_index].supports_bgra_framebuffers);
+    instance.set_guest_supports_cross_domain_sharable_query_ring(
+        guest_configs[instance_index]
+            .cross_domain_sharable_query_ring_supported);
 
     if (!frames_socket_path_vec[instance_index].empty()) {
       instance.set_frames_socket_path(frames_socket_path_vec[instance_index]);

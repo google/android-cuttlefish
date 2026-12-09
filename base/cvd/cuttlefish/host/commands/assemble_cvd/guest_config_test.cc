@@ -456,5 +456,38 @@ TEST(GuestConfigTest, ParseTxtDiceHandoverEmptyFirmwareTableFails) {
   EXPECT_THAT(ParseGuestConfigTxt(path, config), IsError());
 }
 
+TEST(GuestConfigTest, ParseTextProtoCrossDomainSharableQueryRingSupported) {
+  const std::string path = WriteTempGuestConfig(R"(
+graphics {
+  cross_domain_sharable_query_ring_supported: true
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_TRUE(config.cross_domain_sharable_query_ring_supported);
+}
+
+TEST(GuestConfigTest, ParseTextProtoCrossDomainSharableQueryRingDefaultFalse) {
+  const std::string path = WriteTempGuestConfig("device_type: Phone\n");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_FALSE(config.cross_domain_sharable_query_ring_supported);
+}
+
+TEST(GuestConfigTest, ParseTxtCrossDomainSharableQueryRingSupported) {
+  const std::string path = WriteTempGuestConfig(
+      "cross_domain_sharable_query_ring=supported\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_TRUE(config.cross_domain_sharable_query_ring_supported);
+}
+
+TEST(GuestConfigTest, ParseTxtCrossDomainSharableQueryRingDefaultFalse) {
+  const std::string path = WriteTempGuestConfig("config=phone\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_FALSE(config.cross_domain_sharable_query_ring_supported);
+}
+
 }  // namespace
 }  // namespace cuttlefish
