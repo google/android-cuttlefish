@@ -1,3 +1,5 @@
+load("@rules_cc//cc:cc_import.bzl", "cc_import")
+load("@rules_rust_bindgen//:defs.bzl", "rust_bindgen_toolchain")
 load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
 
 package(default_visibility = ["//visibility:public"])
@@ -7,6 +9,23 @@ filegroup(name = "empty")
 cf_build_test(
     name = "toolchain_build_test",
     srcs = ["toolchain.MODULE.bazel"],
+)
+
+cc_import(
+    name = "libclang_import",
+    shared_library = "@llvm_bindgen_llvm//:libclang",
+)
+
+rust_bindgen_toolchain(
+    name = "bindgen_toolchain_impl",
+    bindgen = "@rules_rust_bindgen//3rdparty:bindgen",
+    libclang = ":libclang_import",
+)
+
+toolchain(
+    name = "bindgen_toolchain",
+    toolchain = ":bindgen_toolchain_impl",
+    toolchain_type = "@rules_rust_bindgen//:toolchain_type",
 )
 
 platform(

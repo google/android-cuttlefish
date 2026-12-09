@@ -1,0 +1,21 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+rust_library(
+    name = "kmr_ta_nonsecure",
+    srcs = glob(["security/keymint/aidl/default/ta/**/*.rs"]),
+    crate_name = "kmr_ta_nonsecure",
+    edition = "2021",
+    deps = [
+        "@android_system_keymint//:kmr_common",
+        "@android_system_keymint//:kmr_crypto_boring",
+        "@android_system_keymint//:kmr_ta",
+        "@android_system_keymint//:kmr_wire",
+        "@secure_env_crates//:hex",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+    ],
+)

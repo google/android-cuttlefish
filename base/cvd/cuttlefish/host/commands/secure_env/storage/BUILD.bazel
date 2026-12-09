@@ -4,6 +4,11 @@ package(
     default_visibility = ["//:android_cuttlefish"],
 )
 
+exports_files([
+    "tpm_storage.cpp",
+    "tpm_storage.h",
+])
+
 cf_cc_library(
     name = "insecure_json_storage",
     srcs = ["insecure_json_storage.cpp"],

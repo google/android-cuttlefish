@@ -1,0 +1,134 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library", "rust_test")
+load("@rules_rust_bindgen//:defs.bzl", "rust_bindgen")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+genrule(
+    name = "gen_kmr_proto",
+    srcs = ["storage.proto"],
+    outs = [
+        "kmr_proto_lib.rs",
+        "storage.rs",
+    ],
+    cmd = """
+        OUT_DIR=$$(dirname $(location kmr_proto_lib.rs))
+        $(location @protobuf//:protoc) \
+            --plugin=protoc-gen-rust2=$(location @secure_env_crates//:protobuf-codegen__protoc-gen-rust) \
+            --rust2_out=$$OUT_DIR \
+            -I $$(dirname $(location storage.proto)) \
+            $(location storage.proto)
+        echo 'pub mod storage;' > $(location kmr_proto_lib.rs)
+    """,
+    tools = [
+        "@protobuf//:protoc",
+        "@secure_env_crates//:protobuf-codegen__protoc-gen-rust",
+    ],
+)
+
+rust_library(
+    name = "kmr_proto",
+    srcs = [":gen_kmr_proto"],
+    crate_name = "kmr_proto",
+    crate_root = "kmr_proto_lib.rs",
+    edition = "2021",
+    deps = [
+        "@secure_env_crates//:protobuf",
+    ],
+)
+
+cc_library(
+    name = "secure_env_ffi_headers",
+    hdrs = ["//cuttlefish/host/commands/secure_env:secure_env_ffi.h"],
+)
+
+rust_bindgen(
+    name = "secure_env_ffi_bindgen",
+    bindgen_flags = [
+        "--allowlist-function=tpm_hmac",
+        "--allowlist-function=secure_env_log",
+    ],
+    cc_lib = ":secure_env_ffi_headers",
+    header = "//cuttlefish/host/commands/secure_env:secure_env_ffi.h",
+    merge_cc_lib_objects_into_rlib = False,
+)
+
+filegroup(
+    name = "secure_env_ffi_bindgen_rs",
+    srcs = [":secure_env_ffi_bindgen"],
+    output_group = "bindgen_bindings",
+)
+
+rust_library(
+    name = "secure_env_ffi",
+    srcs = [":secure_env_ffi_bindgen_rs"],
+    crate_name = "secure_env_ffi",
+    edition = "2021",
+)
+
+rust_library(
+    name = "secure_env_common",
+    srcs = [
+        "common.rs",
+        "logger.rs",
+    ],
+    crate_name = "secure_env_common",
+    crate_root = "common.rs",
+    edition = "2021",
+    deps = [
+        ":secure_env_ffi",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:nix",
+    ],
+)
+
+rust_library(
+    name = "kmr_cf",
+    srcs = [
+        "lib.rs",
+        "sdd.rs",
+        "tpm.rs",
+    ],
+    crate_name = "kmr_cf",
+    crate_root = "lib.rs",
+    edition = "2021",
+    deps = [
+        ":kmr_proto",
+        ":secure_env_common",
+        ":secure_env_ffi",
+        "@android_hardware_interfaces//:kmr_ta_nonsecure",
+        "@android_system_keymint//:kmr_common",
+        "@android_system_keymint//:kmr_crypto_boring",
+        "@android_system_keymint//:kmr_ta",
+        "@android_system_keymint//:kmr_wire",
+        "@secure_env_crates//:hex",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:nix",
+        "@secure_env_crates//:protobuf",
+    ],
+)
+
+rust_static_library(
+    name = "kmr_cf_ffi",
+    srcs = ["ffi.rs"],
+    crate_name = "kmr_cf_ffi",
+    edition = "2021",
+    deps = [
+        ":kmr_cf",
+        "@android_system_keymint//:kmr_wire",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+    ],
+)
+
+cc_library(
+    name = "kmr_ta",
+    hdrs = ["kmr_ta.h"],
+    deps = [
+        ":kmr_cf_ffi",
+    ],
+)
