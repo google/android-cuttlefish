@@ -490,6 +490,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:instance_nums",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/config:mte",
+        "//cuttlefish/host/libs/config:secure_env_weaver",
         "//cuttlefish/host/libs/config:secure_hals",
         "//cuttlefish/host/libs/config:ti50_emulator",
         "//cuttlefish/host/libs/config:vmm_mode",
