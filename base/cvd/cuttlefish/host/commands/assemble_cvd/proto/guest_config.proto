@@ -66,6 +66,10 @@ message Graphics {
 
   // Default displays for the guest when no display flags are specified.
   repeated Display displays = 10;
+
+  // Whether the guest supports cross-domain sharable query rings (required for
+  // broccolini / sandboxed gfxstream_guest_angle).
+  bool cross_domain_sharable_query_ring_supported = 11;
 }
 
 message Audio {

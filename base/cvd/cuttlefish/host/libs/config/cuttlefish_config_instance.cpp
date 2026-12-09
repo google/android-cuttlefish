@@ -828,6 +828,17 @@ void CuttlefishConfig::MutableInstanceSpecific::
   (*Dictionary())[kGuestUsesBgraFramebuffers] = uses_bgra;
 }
 
+static constexpr char kGuestSupportsCrossDomainSharableQueryRing[] =
+    "guest_supports_cross_domain_sharable_query_ring";
+bool CuttlefishConfig::InstanceSpecific::
+    guest_supports_cross_domain_sharable_query_ring() const {
+  return (*Dictionary())[kGuestSupportsCrossDomainSharableQueryRing].asBool();
+}
+void CuttlefishConfig::MutableInstanceSpecific::
+    set_guest_supports_cross_domain_sharable_query_ring(bool supported) {
+  (*Dictionary())[kGuestSupportsCrossDomainSharableQueryRing] = supported;
+}
+
 static constexpr char kRestartSubprocesses[] = "restart_subprocesses";
 bool CuttlefishConfig::InstanceSpecific::restart_subprocesses() const {
   return (*Dictionary())[kRestartSubprocesses].asBool();

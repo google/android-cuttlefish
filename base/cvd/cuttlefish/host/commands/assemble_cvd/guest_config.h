@@ -62,6 +62,7 @@ struct GuestConfig {
   bool hctr2_supported = false;
   bool gfxstream_supported = false;
   bool gfxstream_gl_program_binary_link_status_supported = false;
+  bool cross_domain_sharable_query_ring_supported = false;
   bool guest_lavapipe_supported = false;
   bool venus_supported = false;
   bool vhost_user_vsock = false;

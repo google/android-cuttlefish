@@ -152,6 +152,10 @@ Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
     guest_config.gfxstream_gl_program_binary_link_status_supported =
         graphics_config.gfxstream_gl_program_binary_link_status_supported();
   }
+  if (graphics_config.has_cross_domain_sharable_query_ring_supported()) {
+    guest_config.cross_domain_sharable_query_ring_supported =
+        graphics_config.cross_domain_sharable_query_ring_supported();
+  }
   if (graphics_config.has_bgra_framebuffers_supported()) {
     guest_config.supports_bgra_framebuffers =
         graphics_config.bgra_framebuffers_supported();
@@ -343,6 +347,8 @@ Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
       MapHasValue(info, "gfxstream", "supported");
   guest_config.gfxstream_gl_program_binary_link_status_supported =
       MapHasValue(info, "gfxstream_gl_program_binary_link_status", "supported");
+  guest_config.cross_domain_sharable_query_ring_supported =
+      MapHasValue(info, "cross_domain_sharable_query_ring", "supported");
 
   if (const auto res = MapGetResult(info, "gpu_mode_candidates");
       res.has_value()) {
@@ -475,6 +481,8 @@ PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
       .Member("gfxstream_supported", config.gfxstream_supported)
       .Member("gfxstream_gl_program_binary_link_status_supported",
               config.gfxstream_gl_program_binary_link_status_supported)
+      .Member("cross_domain_sharable_query_ring_supported",
+              config.cross_domain_sharable_query_ring_supported)
       .Member("vhost_user_vsock", config.vhost_user_vsock)
       .Member("supports_bgra_framebuffers", config.supports_bgra_framebuffers)
       .Member("mouse_supported", config.mouse_supported)

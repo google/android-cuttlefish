@@ -543,6 +543,7 @@ class CuttlefishConfig {
     GuestRendererPreload guest_renderer_preload() const;
     std::string guest_vulkan_driver() const;
     bool guest_uses_bgra_framebuffers() const;
+    bool guest_supports_cross_domain_sharable_query_ring() const;
     std::string frames_socket_path() const;
 
     std::string gpu_vhost_user_mode() const;
@@ -797,6 +798,7 @@ class CuttlefishConfig {
     void set_guest_renderer_preload(GuestRendererPreload preload);
     void set_guest_vulkan_driver(const std::string& driver);
     void set_guest_uses_bgra_framebuffers(bool uses_bgra);
+    void set_guest_supports_cross_domain_sharable_query_ring(bool supported);
     void set_frames_socket_path(const std::string& frame_socket_path);
 
     void set_enable_gpu_udmabuf(bool enable_gpu_udmabuf);
