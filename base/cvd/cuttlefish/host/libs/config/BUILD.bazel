@@ -502,6 +502,19 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "secure_env_weaver",
+    srcs = ["secure_env_weaver.cc"],
+    hdrs = ["secure_env_weaver.h"],
+    deps = [
+        "//cuttlefish/io:filesystem",
+        "//cuttlefish/io:reader_seeker",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "secure_hals",
     srcs = ["secure_hals.cpp"],
     hdrs = ["secure_hals.h"],
@@ -580,6 +593,20 @@ cf_cc_test(
         ":media",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
+    ],
+)
+
+cf_cc_test(
+    name = "secure_env_weaver_test",
+    srcs = ["secure_env_weaver_test.cc"],
+    deps = [
+        "//cuttlefish/host/libs/config:secure_env_weaver",
+        "//cuttlefish/io:in_memory_fs",
+        "//cuttlefish/io:reader_writer_seeker",
+        "//cuttlefish/io:write_exact",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 
