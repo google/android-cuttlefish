@@ -135,4 +135,21 @@ TouchpadsConfigsFlagComponent() {
       .addMultibinding<FlagFeature, TouchpadsConfigsFlag>();
 }
 
+std::vector<CuttlefishConfig::TouchpadConfig> ResolveTouchpadConfigs(
+    const std::vector<CuttlefishConfig::TouchpadConfig>& cli_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& preset_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& guest_touchpads,
+    bool explicit_config_preset) {
+  if (!cli_touchpads.empty()) {
+    return cli_touchpads;
+  }
+  if (explicit_config_preset && !preset_touchpads.empty()) {
+    return preset_touchpads;
+  }
+  if (!guest_touchpads.empty()) {
+    return guest_touchpads;
+  }
+  return preset_touchpads;
+}
+
 }  // namespace cuttlefish

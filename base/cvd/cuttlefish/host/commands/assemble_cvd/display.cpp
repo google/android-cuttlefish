@@ -17,6 +17,7 @@
 
 #include <stddef.h>
 
+#include <optional>
 #include <ostream>
 #include <string>
 #include <unordered_set>
@@ -202,6 +203,49 @@ DisplaysConfigsFragmentComponent() {
   return fruit::createComponent()
       .bind<DisplaysConfigsFragment, DisplaysConfigsFragmentImpl>()
       .addMultibinding<ConfigFragment, DisplaysConfigsFragment>();
+}
+
+std::vector<CuttlefishConfig::DisplayConfig> ResolveDisplayConfigs(
+    const DisplayConfigInputs& inputs) {
+  auto warn_if_explicit_xy = [&]() {
+    if (inputs.explicit_xy_res && inputs.fallback_xy_res.has_value()) {
+      LOG(WARNING) << "Ignoring --x_res and --y_res when --display specified.";
+    }
+  };
+
+  if (inputs.proto_displays.has_value() && !inputs.proto_displays->empty()) {
+    warn_if_explicit_xy();
+    return *inputs.proto_displays;
+  }
+  if (!inputs.cli_displays.empty()) {
+    warn_if_explicit_xy();
+    return inputs.cli_displays;
+  }
+  if (inputs.explicit_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (inputs.explicit_config_preset && !inputs.preset_displays.empty()) {
+    return inputs.preset_displays;
+  }
+  if (inputs.explicit_config_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (!inputs.guest_displays.empty()) {
+    return inputs.guest_displays;
+  }
+  if (!inputs.preset_displays.empty()) {
+    return inputs.preset_displays;
+  }
+  if (inputs.fallback_xy_res.has_value()) {
+    return {*inputs.fallback_xy_res};
+  }
+  return {};
 }
 
 }  // namespace cuttlefish

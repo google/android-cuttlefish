@@ -17,6 +17,7 @@
 
 #include <stddef.h>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,25 @@ class DisplaysConfigs {
   virtual void SetPresetConfigs(
       std::vector<std::vector<CuttlefishConfig::DisplayConfig>> configs) = 0;
 };
+
+struct DisplayConfigInputs {
+  std::optional<std::vector<CuttlefishConfig::DisplayConfig>> proto_displays;
+  std::vector<CuttlefishConfig::DisplayConfig> cli_displays;
+  std::vector<CuttlefishConfig::DisplayConfig> preset_displays;
+  std::vector<CuttlefishConfig::DisplayConfig> guest_displays;
+  bool explicit_config_preset = false;
+  bool explicit_config_xy_res = false;
+  bool explicit_xy_res = false;
+  std::optional<CuttlefishConfig::DisplayConfig> fallback_xy_res;
+};
+
+// Resolves per-instance displays with precedence:
+// explicit CLI --displays_{bin,text}proto > explicit CLI
+// --display/--display0..3 > explicit CLI --x_res/--y_res > explicit CLI
+// --config preset > guest_config > implicit preset (from android-info.txt) >
+// fallback x_res/y_res.
+std::vector<CuttlefishConfig::DisplayConfig> ResolveDisplayConfigs(
+    const DisplayConfigInputs& inputs);
 
 // Component to parse the --display command line flag and update the
 // DisplayConfigs.

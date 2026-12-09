@@ -205,9 +205,134 @@ TEST_F(ConfigFlagPrecedenceTest,
 
   const TouchpadsConfigs& touchpads =
       *injector_->getMultibindings<TouchpadsConfigs>()[0];
+  const ConfigFlag& config_flag = *injector_->getMultibindings<ConfigFlag>()[0];
+  EXPECT_FALSE(config_flag.IsDefault());
+  EXPECT_TRUE(config_flag.HasExplicitPresetFlag(0, "memory_mb"));
+  EXPECT_TRUE(config_flag.HasExplicitPresetFlag(1, "touchpad"));
   ASSERT_THAT(touchpads.GetPresetConfigs(0), SizeIs(1));
   ASSERT_THAT(touchpads.GetPresetConfigs(1), SizeIs(1));
   EXPECT_EQ(touchpads.GetPresetConfigs(1)[0].width, 420);
+}
+
+TEST_F(ConfigFlagPrecedenceTest, ExplicitPresetFlagTrackingPerInstance) {
+  RunConfigFlags({"config=phone\n", "config=glasses\n"});
+  const ConfigFlag& implicit_cfg =
+      *injector_->getMultibindings<ConfigFlag>()[0];
+  EXPECT_TRUE(implicit_cfg.IsDefault());
+  EXPECT_FALSE(implicit_cfg.HasExplicitPresetFlag(0, "memory_mb"));
+  EXPECT_FALSE(implicit_cfg.HasExplicitPresetFlag(1, "touchpad"));
+
+  RunConfigFlags({"config=phone\n", "config=phone\n"},
+                 {"--config=auto,glasses"});
+  const ConfigFlag& explicit_cfg =
+      *injector_->getMultibindings<ConfigFlag>()[0];
+  EXPECT_FALSE(explicit_cfg.IsDefault());
+  EXPECT_TRUE(
+      explicit_cfg.HasExplicitPresetFlag(0, "enable_vhal_proxy_server"));
+  EXPECT_FALSE(explicit_cfg.HasExplicitPresetFlag(0, "touchpad"));
+  EXPECT_TRUE(explicit_cfg.HasExplicitPresetFlag(1, "touchpad"));
+  EXPECT_TRUE(explicit_cfg.HasExplicitPresetFlag(1, "x_res"));
+  EXPECT_FALSE(
+      explicit_cfg.HasExplicitPresetFlag(1, "enable_vhal_proxy_server"));
+}
+
+TEST(ConfigPrecedenceTest, TouchpadPrecedenceAcrossAllTiers) {
+  using Type = CuttlefishConfig::TouchpadConfig::Type;
+  const std::vector<CuttlefishConfig::TouchpadConfig> cli = {
+      {.width = 800, .height = 400, .type = Type::kTouchNavigation}};
+  const std::vector<CuttlefishConfig::TouchpadConfig> preset = {
+      {.width = 420, .height = 70, .type = Type::kTouchpad}};
+  const std::vector<CuttlefishConfig::TouchpadConfig> guest = {
+      {.width = 420, .height = 70, .type = Type::kTouchNavigation}};
+
+  // Explicit CLI > explicit --config > guest_config > implicit preset.
+  EXPECT_EQ(ResolveTouchpadConfigs(cli, preset, guest, true)[0].width, 800);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, guest, true)[0].type,
+            Type::kTouchpad);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, guest, false)[0].type,
+            Type::kTouchNavigation);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, {}, false)[0].type,
+            Type::kTouchpad);
+  EXPECT_THAT(ResolveTouchpadConfigs({}, {}, {}, false), IsEmpty());
+}
+
+TEST(ConfigPrecedenceTest, DisplayPrecedenceAcrossAllTiers) {
+  const CuttlefishConfig::DisplayConfig proto = {
+      .width = 1080, .height = 2400, .dpi = 428, .refresh_rate_hz = 60};
+  const CuttlefishConfig::DisplayConfig cli = {
+      .width = 800, .height = 600, .dpi = 200, .refresh_rate_hz = 60};
+  const CuttlefishConfig::DisplayConfig preset = {
+      .width = 1920, .height = 1080, .dpi = 140, .refresh_rate_hz = 60};
+  const CuttlefishConfig::DisplayConfig guest = {
+      .width = 450, .height = 450, .dpi = 160, .refresh_rate_hz = 60};
+  const CuttlefishConfig::DisplayConfig xy = {
+      .width = 720, .height = 1348, .dpi = 280, .refresh_rate_hz = 60};
+
+  // 1. Non-empty proto beats everything.
+  EXPECT_EQ(ResolveDisplayConfigs({.proto_displays = {{proto}},
+                                   .cli_displays = {cli},
+                                   .preset_displays = {preset},
+                                   .guest_displays = {guest},
+                                   .explicit_config_preset = true,
+                                   .explicit_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            1080);
+
+  // 2. Empty proto falls through to CLI --display.
+  EXPECT_EQ(
+      ResolveDisplayConfigs(
+          {.proto_displays = std::vector<CuttlefishConfig::DisplayConfig>{},
+           .cli_displays = {cli},
+           .preset_displays = {preset},
+           .guest_displays = {guest},
+           .explicit_config_preset = true,
+           .fallback_xy_res = xy})[0]
+          .width,
+      800);
+
+  // 3. Explicit --x_res/--y_res beats explicit --config and guest_config
+  //    (and yields headless when fallback_xy_res is nullopt).
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = {preset},
+                                   .guest_displays = {guest},
+                                   .explicit_config_preset = true,
+                                   .explicit_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            720);
+  EXPECT_THAT(ResolveDisplayConfigs({.preset_displays = {preset},
+                                     .guest_displays = {guest},
+                                     .explicit_config_preset = true,
+                                     .explicit_xy_res = true}),
+              IsEmpty());
+
+  // 4. Explicit --config (display* or x_res/y_res) beats guest_config.
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = {preset},
+                                   .guest_displays = {guest},
+                                   .explicit_config_preset = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            1920);
+  EXPECT_EQ(ResolveDisplayConfigs({.guest_displays = {guest},
+                                   .explicit_config_preset = true,
+                                   .explicit_config_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            720);
+
+  // 5. guest_config beats implicit preset (display* and x_res/y_res).
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = {preset},
+                                   .guest_displays = {guest},
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            450);
+
+  // 6-7. Implicit preset display* beats fallback x_res/y_res; otherwise x_res.
+  EXPECT_EQ(ResolveDisplayConfigs(
+                {.preset_displays = {preset}, .fallback_xy_res = xy})[0]
+                .width,
+            1920);
+  EXPECT_EQ(ResolveDisplayConfigs({.fallback_xy_res = xy})[0].width, 720);
 }
 
 }  // namespace

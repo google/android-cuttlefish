@@ -158,9 +158,20 @@ class ConfigFlagImpl : public ConfigFlag {
                   return {};
                 })) {}
 
+  bool IsDefault() const override { return is_default_; }
   const std::vector<std::vector<std::string>>& PerInstancePresetArgs()
       const override {
     return per_instance_preset_args_;
+  }
+  bool HasExplicitPresetFlag(size_t instance_index,
+                             absl::string_view flag) const override {
+    if (is_default_ || per_instance_preset_flag_names_.empty()) {
+      return false;
+    }
+    const size_t idx = instance_index < per_instance_preset_flag_names_.size()
+                           ? instance_index
+                           : 0;
+    return per_instance_preset_flag_names_[idx].contains(flag);
   }
 
   std::string Name() const override { return "ConfigFlagImpl"; }
@@ -182,6 +193,7 @@ class ConfigFlagImpl : public ConfigFlag {
     }
     std::map<std::string, std::vector<std::string>> flags;
     per_instance_preset_args_.assign(configs_.size(), {});
+    per_instance_preset_flag_names_.assign(configs_.size(), {});
     VLOG(0) << "Launching CVD using --config='" << VectorizedFlagValue(configs_)
             << "'";
     for (size_t i = 0; i < configs_.size(); ++i) {
@@ -201,6 +213,7 @@ class ConfigFlagImpl : public ConfigFlag {
         } else {
           value = config_values[flag].asString();
         }
+        per_instance_preset_flag_names_[i].insert(flag);
         if (IsHandledPerInstanceByFeature(flag)) {
           per_instance_preset_args_[i].push_back("--" + flag + "=" + value);
           continue;
@@ -291,6 +304,8 @@ class ConfigFlagImpl : public ConfigFlag {
   SystemImageDirFlag& system_image_dir_flag_;
   std::vector<std::string> configs_;
   std::vector<std::vector<std::string>> per_instance_preset_args_;
+  std::vector<std::set<std::string, std::less<>>>
+      per_instance_preset_flag_names_;
   bool is_default_;
   Flag flag_;
 };
@@ -312,12 +327,14 @@ ConfigFlagComponent() {
   return fruit::createComponent()
       .addMultibinding<FlagFeature, ConfigReader>()
       .bind<ConfigFlag, ConfigFlagImpl>()
-      .addMultibinding<FlagFeature, ConfigFlag>();
+      .addMultibinding<FlagFeature, ConfigFlag>()
+      .addMultibinding<ConfigFlag, ConfigFlag>();
 }
 
 fruit::Component<ConfigFlag> ConfigFlagPlaceholder() {
   return fruit::createComponent()
       .addMultibinding<FlagFeature, ConfigFlag>()
+      .addMultibinding<ConfigFlag, ConfigFlag>()
       .bind<ConfigFlag, ConfigFlagPlaceholderImpl>();
 }
 
