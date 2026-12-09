@@ -18,51 +18,46 @@
 #include "absl/log/log.h"
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 #include "json/value.h"
 
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
 
 namespace cuttlefish {
 namespace {
 
-class FastbootConfigFragmentImpl : public FastbootConfigFragment {
- public:
-  INJECT(FastbootConfigFragmentImpl(FastbootConfig& config))
-      : config_(config) {}
-
-  std::string Name() const override { return "FastbootConfigFragmentImpl"; }
-
-  Json::Value Serialize() const override {
-    Json::Value json;
-    json[kProxyFastboot] = config_.ProxyFastboot();
-    return json;
-  }
-
-  bool Deserialize(const Json::Value& json) override {
-    if (!json.isMember(kProxyFastboot) ||
-        json[kProxyFastboot].type() != Json::booleanValue) {
-      LOG(ERROR) << "Invalid value for " << kProxyFastboot;
-      return false;
-    }
-    if (!config_.SetProxyFastboot(json[kProxyFastboot].asBool())) {
-      LOG(ERROR) << "Failed to set whether to run the fastboot proxy";
-    }
-    return true;
-  }
-
- private:
-  static constexpr char kProxyFastboot[] = "proxy_fastboot";
-  FastbootConfig& config_;
-};
+constexpr char kProxyFastboot[] = "proxy_fastboot";
 
 }  // namespace
+
+FastbootConfigFragment::FastbootConfigFragment(FastbootConfig& config)
+    : config_(config) {}
+
+std::string FastbootConfigFragment::Name() const {
+  return "FastbootConfigFragmentImpl";
+}
+
+Json::Value FastbootConfigFragment::Serialize() const {
+  Json::Value json;
+  json[kProxyFastboot] = config_.ProxyFastboot();
+  return json;
+}
+
+bool FastbootConfigFragment::Deserialize(const Json::Value& json) {
+  if (!json.isMember(kProxyFastboot) ||
+      json[kProxyFastboot].type() != Json::booleanValue) {
+    LOG(ERROR) << "Invalid value for " << kProxyFastboot;
+    return false;
+  }
+  config_.SetProxyFastboot(json[kProxyFastboot].asBool());
+  return true;
+}
 
 fruit::Component<fruit::Required<FastbootConfig>, FastbootConfigFragment>
 FastbootConfigFragmentComponent() {
   return fruit::createComponent()
-      .bind<FastbootConfigFragment, FastbootConfigFragmentImpl>()
+      .registerConstructor<FastbootConfigFragment(FastbootConfig&)>()
       .addMultibinding<ConfigFragment, FastbootConfigFragment>();
 }
 
