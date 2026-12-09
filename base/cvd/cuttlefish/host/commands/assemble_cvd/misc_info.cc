@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <iterator>
 #include <set>
 #include <string>
@@ -24,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
@@ -33,6 +35,7 @@
 #include "fmt/format.h"
 
 #include "cuttlefish/common/libs/utils/contains.h"
+#include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/libs/avb/avb.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/result/result.h"
@@ -53,15 +56,23 @@ constexpr char kRsa4096Algorithm[] = "SHA256_RSA4096";
 constexpr std::array kNonPartitionKeysToMerge = {
     "ab_update", "default_system_dev_certificate"};
 // based on build/make/tools/releasetools/common.py:AVB_PARTITIONS
+//
+// Partitions covered by one of the build's chained vbmeta_* partitions (for
+// example system_dlkm through vbmeta_system_dlkm) are skipped in
+// GetVbmetaArgs, so listing them here only matters for builds that verify
+// them from the top-level vbmeta image (e.g., Android 14 vendor builds or
+// targets mounting vendor_dlkm unchained).
 constexpr std::array kVbmetaPartitions = {"boot",
                                           "init_boot",
                                           "odm",
                                           "odm_dlkm",
+                                          "system_dlkm",
                                           "vbmeta_system",
                                           "vbmeta_system_dlkm",
                                           "vbmeta_vendor_dlkm",
                                           "vendor",
-                                          "vendor_boot"};
+                                          "vendor_boot",
+                                          "vendor_dlkm"};
 
 Result<std::string> GetExpected(const MiscInfo& misc_info,
                                 const std::string& key) {
@@ -144,6 +155,32 @@ Result<std::string> GetPubKeyPath(const absl::string_view algorithm) {
   } else {
     return CF_ERR("Unexpected algorithm.  No key available.");
   }
+}
+
+// Returns the partitions whose descriptors live in one of the build's chained
+// vbmeta_* partitions, as listed in the "avb_<vbmeta_partition>" misc_info
+// values (e.g. "avb_vbmeta_system_dlkm=system_dlkm"). Like
+// build/make/tools/releasetools/add_img_to_target_files.py, these must not be
+// included in the top-level vbmeta image a second time.
+std::set<std::string, std::less<void>> ChainedVbmetaSubPartitions(
+    const MiscInfo& misc_info) {
+  std::set<std::string, std::less<void>> result;
+  for (const char* const partition : kVbmetaPartitions) {
+    if (!absl::StartsWith(partition, "vbmeta_") ||
+        !misc_info.contains(absl::StrCat("avb_", partition, "_key_path"))) {
+      continue;
+    }
+    const Result<std::string> covered_partitions =
+        GetExpected(misc_info, absl::StrCat("avb_", partition));
+    if (!covered_partitions.has_value()) {
+      continue;
+    }
+    for (const absl::string_view covered :
+         absl::StrSplit(*covered_partitions, ' ', absl::SkipEmpty())) {
+      result.emplace(covered);
+    }
+  }
+  return result;
 }
 
 }  // namespace
@@ -267,11 +304,13 @@ Result<VbmetaArgs> GetVbmetaArgs(const MiscInfo& misc_info,
     }
   }
 
-  for (const auto& partition : kVbmetaPartitions) {
+  const std::set<std::string, std::less<void>> chained_sub_partitions =
+      ChainedVbmetaSubPartitions(misc_info);
+  for (const char* const partition : kVbmetaPartitions) {
     // The key_path value should exist, but it is a build system path
     // We use a host artifacts relative path instead
     if (Contains(misc_info, fmt::format("avb_{}_key_path", partition))) {
-      const auto partition_algorithm = CF_EXPECT(
+      const std::string partition_algorithm = CF_EXPECT(
           GetExpected(misc_info, fmt::format("avb_{}_algorithm", partition)));
       result.chained_partitions.emplace_back(ChainPartition{
           .name = partition,
@@ -280,9 +319,19 @@ Result<VbmetaArgs> GetVbmetaArgs(const MiscInfo& misc_info,
               fmt::format("avb_{}_rollback_index_location", partition))),
           .key_path = CF_EXPECT(GetPubKeyPath(partition_algorithm)),
       });
+    } else if (chained_sub_partitions.contains(partition)) {
+      VLOG(0) << "Not including " << partition
+              << " in vbmeta: it is verified through a chained vbmeta "
+                 "partition";
     } else {
-      result.included_partitions.emplace_back(
-          fmt::format("{}/IMAGES/{}.img", image_path, partition));
+      const std::string partition_image =
+          absl::StrCat(image_path, "/IMAGES/", partition, ".img");
+      if (FileExists(partition_image)) {
+        result.included_partitions.emplace_back(partition_image);
+      } else {
+        VLOG(0) << "Not including " << partition
+                << " in vbmeta: " << partition_image << " does not exist";
+      }
     }
   }
   return result;
