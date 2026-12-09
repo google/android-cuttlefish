@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
+#include <vector>
+
 #include "gflags/gflags.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
+#include "cuttlefish/host/commands/assemble_cvd/flags/blank_data_image_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/result/result_matchers.h"
 
 namespace cuttlefish {
@@ -48,6 +52,53 @@ TEST(PerInstanceUnsetFlagsTest, UseSdcardPerInstanceUnset) {
   EXPECT_TRUE(flag->ForIndex(0));
   EXPECT_TRUE(flag->IsDefaultForIndex(0));
   EXPECT_FALSE(flag->ForIndex(1));
+  EXPECT_FALSE(flag->IsDefaultForIndex(1));
+}
+
+TEST(PerInstanceUnsetFlagsTest, BlankDataImageMbPerInstanceUnset) {
+  gflags::FlagSaver saver;
+  gflags::SetCommandLineOption("blank_data_image_mb", "16384,unset,unset");
+
+  std::vector<GuestConfig> guests(3);
+  guests[0].blank_data_image_mb = 4096;
+  guests[1].blank_data_image_mb = 12288;
+
+  auto flag = BlankDataImageMbFlag::FromGlobalGflags(guests);
+  ASSERT_THAT(flag, IsOk());
+  EXPECT_EQ(flag->ForIndex(0), 16384);
+  EXPECT_FALSE(flag->IsDefaultForIndex(0));
+  EXPECT_EQ(flag->ForIndex(1), 12288);
+  EXPECT_TRUE(flag->IsDefaultForIndex(1));
+  EXPECT_EQ(flag->ForIndex(2), 8192);
+  EXPECT_TRUE(flag->IsDefaultForIndex(2));
+}
+
+TEST(PerInstanceUnsetFlagsTest, BlankDataImageMbDefaultResizesForGuestConfigs) {
+  gflags::FlagSaver saver;
+  std::vector<GuestConfig> guests(2);
+  guests[1].blank_data_image_mb = 12288;
+
+  auto flag = BlankDataImageMbFlag::FromGlobalGflags(guests);
+  ASSERT_THAT(flag, IsOk());
+  EXPECT_EQ(flag->ForIndex(0), 8192);
+  EXPECT_TRUE(flag->IsDefaultForIndex(0));
+  EXPECT_EQ(flag->ForIndex(1), 12288);
+  EXPECT_TRUE(flag->IsDefaultForIndex(1));
+}
+
+TEST(PerInstanceUnsetFlagsTest, BlankDataImageMbSingleExplicitDoesNotUseGuest) {
+  gflags::FlagSaver saver;
+  gflags::SetCommandLineOption("blank_data_image_mb", "16384");
+
+  std::vector<GuestConfig> guests(2);
+  guests[0].blank_data_image_mb = 4096;
+  guests[1].blank_data_image_mb = 12288;
+
+  auto flag = BlankDataImageMbFlag::FromGlobalGflags(guests);
+  ASSERT_THAT(flag, IsOk());
+  EXPECT_EQ(flag->ForIndex(0), 16384);
+  EXPECT_FALSE(flag->IsDefaultForIndex(0));
+  EXPECT_EQ(flag->ForIndex(1), 16384);
   EXPECT_FALSE(flag->IsDefaultForIndex(1));
 }
 

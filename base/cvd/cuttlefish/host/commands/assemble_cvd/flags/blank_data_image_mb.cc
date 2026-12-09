@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/blank_data_image_mb.h"
 
+#include <stddef.h>
+
 #include <utility>
 #include <vector>
 
@@ -43,17 +45,26 @@ Result<BlankDataImageMbFlag> BlankDataImageMbFlag::FromGlobalGflags(
   FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
 
   if (guest_configs.size() > result.values.size()) {
-    result.values.resize(guest_configs.size(), -1);
-    for (int i = result.values.size(); i < guest_configs.size(); i++) {
+    CF_EXPECT(!result.values.empty());
+    result.values.resize(guest_configs.size(), result.values[0]);
+    result.is_default_values.resize(guest_configs.size(),
+                                    result.is_default_values[0]);
+  }
+  for (size_t i = 0; i < guest_configs.size(); i++) {
+    if (result.is_default_values[i] &&
+        guest_configs[i].blank_data_image_mb > 0) {
       result.values[i] = guest_configs[i].blank_data_image_mb;
     }
   }
 
-  return BlankDataImageMbFlag(std::move(result.values), result.is_default);
+  return BlankDataImageMbFlag(std::move(result.values), result.is_default,
+                              std::move(result.is_default_values));
 }
 
 BlankDataImageMbFlag::BlankDataImageMbFlag(std::vector<int> flag_values,
-                                           bool is_default)
-    : FlagBase<int>(std::move(flag_values), is_default) {}
+                                           bool is_default,
+                                           std::vector<bool> is_default_values)
+    : FlagBase<int>(std::move(flag_values), is_default,
+                    std::move(is_default_values)) {}
 
 }  // namespace cuttlefish

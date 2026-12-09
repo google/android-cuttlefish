@@ -31,7 +31,8 @@ class BlankDataImageMbFlag : public FlagBase<int> {
   ~BlankDataImageMbFlag() override = default;
 
  private:
-  explicit BlankDataImageMbFlag(std::vector<int> flag_values, bool is_default);
+  explicit BlankDataImageMbFlag(std::vector<int> flag_values, bool is_default,
+                                std::vector<bool> is_default_values);
 };
 
 }  // namespace cuttlefish

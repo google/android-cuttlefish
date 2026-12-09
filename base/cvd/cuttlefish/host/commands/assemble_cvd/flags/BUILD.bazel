@@ -302,6 +302,8 @@ cf_cc_test(
     name = "per_instance_unset_test",
     srcs = ["per_instance_unset_test.cc"],
     deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
         "//cuttlefish/host/commands/assemble_cvd/flags:memory_mb",
         "//cuttlefish/host/commands/assemble_cvd/flags:use_sdcard",
         "//cuttlefish/result:result_matchers",
