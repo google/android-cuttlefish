@@ -1,0 +1,8 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_hardware_interfaces",
+    build_file = "@//build_external/android_hardware_interfaces:BUILD.android_hardware_interfaces.bazel",
+    commit = "ad6c3f901a7d9bcd7129c59c6b2bd59348c8e356",
+    remote = "https://android.googlesource.com/platform/hardware/interfaces",
+)

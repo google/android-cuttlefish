@@ -6,6 +6,11 @@ package(
 
 cf_build_test(name = "storage_build_test")
 
+exports_files([
+    "tpm_storage.cpp",
+    "tpm_storage.h",
+])
+
 cf_cc_library(
     name = "insecure_json_storage",
     srcs = ["insecure_json_storage.cpp"],

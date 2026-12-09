@@ -1,0 +1,41 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_proc_macro")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+rust_proc_macro(
+    name = "hal_wire_derive",
+    srcs = glob(["hals/derive/src/**/*.rs"]),
+    crate_name = "hal_wire_derive",
+    edition = "2021",
+    deps = [
+        "@secure_env_crates//:proc-macro2",
+        "@secure_env_crates//:quote",
+        "@secure_env_crates//:syn",
+    ],
+)
+
+rust_library(
+    name = "hal_wire",
+    srcs = glob(["hals/wire/src/**/*.rs"]),
+    crate_name = "hal_wire",
+    edition = "2021",
+    proc_macro_deps = [
+        "@secure_env_crates//:enumn",
+    ],
+    deps = [
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+    ],
+)
+
+rust_library(
+    name = "hal_ta",
+    srcs = glob(["hals/ta/src/**/*.rs"]),
+    crate_name = "hal_ta",
+    edition = "2021",
+    deps = [
+        ":hal_wire",
+    ],
+)

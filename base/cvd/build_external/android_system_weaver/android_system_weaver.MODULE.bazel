@@ -1,0 +1,8 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_system_weaver",
+    build_file = "@//build_external/android_system_weaver:BUILD.android_system_weaver.bazel",
+    commit = "af0d7040c61b2efa5ea286a23ff39d63e1a8e0cc",
+    remote = "https://android.googlesource.com/platform/system/weaver",
+)
