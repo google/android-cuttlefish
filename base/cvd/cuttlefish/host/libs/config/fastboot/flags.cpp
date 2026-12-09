@@ -22,10 +22,10 @@
 #include "fruit/fruit_forward_decls.h"
 #include "fruit/macro.h"
 
-#include "cuttlefish/flag_parser/flag.h"
-#include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_flags.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/result/result.h"
 
@@ -45,26 +45,16 @@ class FastbootConfigFlagImpl : public FastbootConfigFlag {
   }
 
   Result<void> Process(std::vector<std::string>& args) override {
-    bool proxy_fastboot = true;
-    Flag proxy_fastboot_flag = GflagsCompatFlag(kName, proxy_fastboot);
-    CF_EXPECT(ConsumeFlags({proxy_fastboot_flag}, args),
-              "Failed to parse proxy_fastboot config flags");
-    config_.SetProxyFastboot(proxy_fastboot);
+    config_ = CF_EXPECT(ParseFastbootFlags(args));
     return {};
   }
 
   bool WriteGflagsCompatHelpXml(std::ostream& out) const override {
-    bool proxy_fastboot = config_.ProxyFastboot();
-    Flag proxy_fastboot_flag =
-        GflagsCompatFlag(kName, proxy_fastboot).Help(kHelp);
-    WriteGflagsCompatXml({proxy_fastboot_flag}, out);
+    WriteFastbootFlagsHelpXml(config_, out);
     return true;
   }
 
  private:
-  static constexpr char kName[] = "proxy_fastboot";
-  static constexpr char kHelp[] = "Enstablish fastboot TCP proxy";
-
   FastbootConfig& config_;
   ConfigFlag& config_flag_;
 };

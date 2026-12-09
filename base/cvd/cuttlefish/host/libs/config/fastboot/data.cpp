@@ -14,32 +14,14 @@
  * limitations under the License.
  */
 #include "fruit/component.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/host/libs/config/fastboot/fastboot.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
 
 namespace cuttlefish {
-namespace {
-
-class FastbootConfigImpl : public FastbootConfig {
- public:
-  INJECT(FastbootConfigImpl()) {}
-
-  bool ProxyFastboot() const override { return proxy_fastboot_; }
-
-  bool SetProxyFastboot(bool proxy) override {
-    proxy_fastboot_ = proxy;
-    return true;
-  }
-
- private:
-  bool proxy_fastboot_;
-};
-
-}  // namespace
 
 fruit::Component<FastbootConfig> FastbootConfigComponent() {
-  return fruit::createComponent().bind<FastbootConfig, FastbootConfigImpl>();
+  return fruit::createComponent().registerConstructor<FastbootConfig()>();
 }
 
 }  // namespace cuttlefish

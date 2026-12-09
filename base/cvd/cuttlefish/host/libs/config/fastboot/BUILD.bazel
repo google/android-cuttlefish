@@ -5,6 +5,23 @@ package(
 )
 
 cf_cc_library(
+    name = "fastboot_config",
+    srcs = ["fastboot_config.cpp"],
+    hdrs = ["fastboot_config.h"],
+)
+
+cf_cc_library(
+    name = "fastboot_flags",
+    srcs = ["fastboot_flags.cpp"],
+    hdrs = ["fastboot_flags.h"],
+    deps = [
+        ":fastboot_config",
+        "//cuttlefish/flag_parser",
+        "//cuttlefish/result",
+    ],
+)
+
+cf_cc_library(
     name = "fastboot",
     srcs = [
         "config.cpp",
@@ -14,7 +31,8 @@ cf_cc_library(
     ],
     hdrs = ["fastboot.h"],
     deps = [
-        "//cuttlefish/flag_parser",
+        ":fastboot_config",
+        ":fastboot_flags",
         "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:boot_flow",
         "//cuttlefish/host/libs/config:config_flag",

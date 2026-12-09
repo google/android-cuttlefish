@@ -15,25 +15,32 @@
  */
 #pragma once
 
+#include <string>
+
 #include "fruit/fruit.h"
+#include "json/value.h"
 
 #include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 
 namespace cuttlefish {
 
-class FastbootConfig {
+class FastbootConfigFragment : public ConfigFragment {
  public:
-  virtual ~FastbootConfig() = default;
+  explicit FastbootConfigFragment(FastbootConfig& config);
 
-  virtual bool ProxyFastboot() const = 0;
-  virtual bool SetProxyFastboot(bool) = 0;
+  std::string Name() const override;
+  Json::Value Serialize() const override;
+  bool Deserialize(const Json::Value& json) override;
+
+ private:
+  FastbootConfig& config_;
 };
 
-class FastbootConfigFragment : public ConfigFragment {};
 class FastbootConfigFlag : public FlagFeature {};
 
 fruit::Component<FastbootConfig> FastbootConfigComponent();
