@@ -44,7 +44,6 @@ cf_cc_library(
         ":netlink",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/result",
-        "//linux_headers",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
     ],
@@ -59,7 +58,6 @@ cf_cc_test(
         "//allocd/test:nft_messages_helper",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
-        "//linux_headers",
         "@abseil-cpp//absl/strings:string_view",
     ],
 )
@@ -90,6 +88,5 @@ cf_cc_test(
         "//allocd/test:nft_messages_helper",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
-        "//linux_headers",
     ],
 )
