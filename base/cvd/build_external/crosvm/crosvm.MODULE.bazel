@@ -3,6 +3,14 @@ CROSVM_REMOTE = "https://chromium.googlesource.com/crosvm/crosvm"
 
 CROSVM_REV = "7644716341320502d04d9b9e96d8bed591bb0c16"
 
+# rutabaga_gfx lives in its own repository (split out of crosvm). Crosvm at
+# CROSVM_REV still consumes rutabaga_gfx 0.1.80 from crates.io (which predates
+# broccolini), so broccolini is built in its own crate_universe repository
+# pinned here until crosvm updates past rutabaga_gfx 0.1.90.
+RUTABAGA_REMOTE = "https://github.com/magma-gpu/rutabaga_gfx.git"
+
+RUTABAGA_REV = "aefe66714318166a778920d26598ed93aa212578"
+
 # note that this won't use the same source checkout as the git_repository directive below
 #
 # The following `annotation` directives modify the generated bazel rules for
@@ -123,7 +131,56 @@ crosvm_bin.from_specs(
     # Executable dependencies are an unstable cargo feature.
     host_tools = "@rust_host_tools_nightly",
 )
-use_repo(crosvm_bin, "crosvm_bin")
+crosvm_bin.spec(
+    artifact = "bin",
+    features = [
+        "gfxstream",
+        "vulkano",
+    ],
+    git = RUTABAGA_REMOTE,
+    package = "broccolini",
+    repositories = ["broccolini_bin"],
+    rev = RUTABAGA_REV,
+)
+crosvm_bin.annotation(
+    crate = "broccolini",
+    gen_all_binaries = True,
+    repositories = ["broccolini_bin"],
+    rustc_flags = [
+        # Look for shared libraries in the same directory as the binary,
+        # or in the adjacent lib64 directory.
+        "-Clink-arg=-Wl,-rpath,$$ORIGIN",
+        "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib64",
+    ],
+    deps = [
+        "@@//:gfxstream_backend_import",
+    ],
+)
+crosvm_bin.annotation(
+    crate = "rutabaga_gfx",
+    crate_features = [
+        "gfxstream",
+        "vulkano",
+    ],
+    gen_build_script = "off",
+    repositories = ["broccolini_bin"],
+    rustc_flags = [
+        "--cfg=gfxstream_unstable",
+        # Look for shared libraries in the same directory as this object,
+        # or in the adjacent lib64 directory.
+        "-Clink-arg=-Wl,-rpath,$$ORIGIN",
+        "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib64",
+    ],
+    deps = [
+        "@@//:gfxstream_backend_import",
+    ],
+)
+crosvm_bin.from_specs(
+    name = "broccolini_bin",
+    # Executable dependencies are an unstable cargo feature.
+    host_tools = "@rust_host_tools_nightly",
+)
+use_repo(crosvm_bin, "broccolini_bin", "crosvm_bin")
 
 git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
 
