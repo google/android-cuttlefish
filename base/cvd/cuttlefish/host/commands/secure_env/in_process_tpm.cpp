@@ -37,7 +37,9 @@ typedef int SOCKET;
 #pragma clang diagnostic pop
 #include "Manufacture_fp.h"
 #define delete delete_
-#include "Platform_fp.h"
+#include "platform_public_interface.h"
+int _plat__NVEnable(void* platParameter, size_t paramSize);
+int _plat__NVNeedsManufacture(void);
 #undef delete
 #undef DEBUG
 }
@@ -114,7 +116,7 @@ class InProcessTpm::Impl {
     tcti_context_.v1.version = 1;
     tcti_context_.v1.transmit = Impl::Transmit;
     tcti_context_.v1.receive = Impl::Receive;
-    _plat__NVEnable(NULL);
+    _plat__NVEnable(NULL, 0);
     if (_plat__NVNeedsManufacture()) {
       // Can't use android logging here due to a macro conflict with TPM
       // internals
