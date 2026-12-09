@@ -48,31 +48,30 @@ uint32_t tpm_hmac(void* trm, const uint8_t* data, uint32_t data_len,
 
 void secure_env_log(const char* file, unsigned int line, int severity,
                     const char* tag, const char* msg) {
-  android::base::LogSeverity severity_enum;
+  file = file ? file : "unknown";
+  tag = tag ? tag : "secure_env";
+  msg = msg ? msg : "";
   switch (severity) {
     case 0:
-      severity_enum = android::base::LogSeverity::VERBOSE;
+      VLOG(1).AtLocation(file, line) << tag << ": " << msg;
       break;
     case 1:
-      severity_enum = android::base::LogSeverity::DEBUG;
+      VLOG(0).AtLocation(file, line) << tag << ": " << msg;
       break;
     case 2:
-      severity_enum = android::base::LogSeverity::INFO;
+      LOG(INFO).AtLocation(file, line) << tag << ": " << msg;
       break;
     case 3:
-      severity_enum = android::base::LogSeverity::WARNING;
-      break;
-    default:
-    case 4:
-      severity_enum = android::base::LogSeverity::ERROR;
-      break;
-    case 5:
-      severity_enum = android::base::LogSeverity::FATAL_WITHOUT_ABORT;
+      LOG(WARNING).AtLocation(file, line) << tag << ": " << msg;
       break;
     case 6:
-      severity_enum = android::base::LogSeverity::FATAL;
+      LOG(FATAL).AtLocation(file, line) << tag << ": " << msg;
+      break;
+    case 4:
+    case 5:
+    default:
+      LOG(ERROR).AtLocation(file, line) << tag << ": " << msg;
       break;
   }
-  android::base::LogMessage::LogLine(file, line, severity_enum, tag, msg);
 }
 }
