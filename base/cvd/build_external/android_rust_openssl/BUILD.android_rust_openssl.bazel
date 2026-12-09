@@ -1,0 +1,28 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+rust_library(
+    name = "openssl",
+    srcs = glob(["src/**/*.rs"]),
+    aliases = {
+        "@@//build_external/boringssl:bssl_sys": "ffi",
+    },
+    crate_features = ["unstable_boringssl"],
+    crate_name = "openssl",
+    edition = "2018",
+    proc_macro_deps = [
+        "@secure_env_crates//:openssl-macros",
+    ],
+    rustc_flags = ["--cfg=boringssl"],
+    deps = [
+        "@@//build_external/boringssl:bssl_sys",
+        "@secure_env_crates//:bitflags",
+        "@secure_env_crates//:cfg-if",
+        "@secure_env_crates//:foreign-types",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:once_cell",
+    ],
+)

@@ -58,7 +58,7 @@ Result<JNIEnv*> GetOrAttachJNIEnvironment(JavaVM* jvm) {
   JNIEnv* env;
   auto resp = jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
   if (resp != JNI_OK) {
-    resp = jvm->AttachCurrentThread(&env, nullptr);
+    resp = jvm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr);
     CF_EXPECT(resp == JNI_OK, "JVM thread attach failed.");
     struct VmThreadDetacher {
       VmThreadDetacher(JavaVM* vm) : mVm(vm) {}
@@ -85,7 +85,7 @@ Result<std::unique_ptr<JCardSimInterface>> JCardSimInterface::Create() {
   args.version = JNI_VERSION_1_6;
   args.nOptions = 1;
   std::string option_str = std::string("-Djava.class.path=") + JcardSimLib();
-  options[0].optionString = option_str.c_str();
+  options[0].optionString = option_str.data();
   args.options = options;
   args.ignoreUnrecognized = JNI_FALSE;
 

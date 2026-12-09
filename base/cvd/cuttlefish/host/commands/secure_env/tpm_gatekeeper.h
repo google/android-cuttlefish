@@ -37,7 +37,7 @@ class TpmGatekeeper : public gatekeeper::GateKeeper {
   bool GetAuthTokenKey(const uint8_t** auth_token_key,
                        uint32_t* length) const override;
 
-  void GetPasswordKey(const uint8_t** pasword_key, uint32_t* length) override;
+  void GetPasswordKey(const uint8_t** password_key, uint32_t* length) override;
 
   void ComputePasswordSignature(uint8_t* signature, uint32_t signature_length,
                                 const uint8_t* key, uint32_t key_length,

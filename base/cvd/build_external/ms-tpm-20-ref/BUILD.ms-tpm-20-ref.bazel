@@ -4,18 +4,27 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 # Use the provided configuration, plus patches in build_external/ms-tpm-20-ref.
 cc_library(
     name = "tpm_configuration",
-    srcs = glob(["TPMCmd/TpmConfiguration/**/*.h"]),
-    includes = ["TPMCmd/TpmConfiguration"],
+    hdrs = glob(["TPMCmd/TpmConfiguration/**/*.h"]),
+    includes = [
+        "TPMCmd/TpmConfiguration",
+        "TPMCmd/TpmConfiguration/TpmConfiguration",
+    ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
+    ],
 )
 
 # From PLATFORM_H in bootstrap
 cc_library(
     name = "platform_headers",
-    srcs = glob(["TPMCmd/Platform/**/*.h"]),
+    hdrs = glob(["TPMCmd/Platform/**/*.h"]),
     # From PLATFORM_INC in TPMCmd/Makefile.am
     includes = [
         "TPMCmd/Platform/include",
         "TPMCmd/Platform/include/prototypes",
+    ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
     ],
     deps = [":tpm_configuration"],
 )
@@ -23,18 +32,21 @@ cc_library(
 # From SIMULATOR_H in bootstrap
 cc_library(
     name = "simulator_headers",
-    srcs = glob(["TPMCmd/Simulator/**/*.h"]),
+    hdrs = glob(["TPMCmd/Simulator/**/*.h"]),
     # From SIMULATOR_INC in TPMCmd/Makefile.am
     includes = [
         "TPMCmd/Simulator/include",
         "TPMCmd/Simulator/include/prototypes",
+    ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
     ],
 )
 
 # From TPM_H in bootstrap; added .inl files
 cc_library(
     name = "tpm_headers",
-    srcs = glob([
+    hdrs = glob([
         "TPMCmd/tpm/**/*.h",
         "TPMCmd/tpm/**/*.inl",
     ]),
@@ -52,11 +64,15 @@ cc_library(
         "TPMCmd/tpm/include/private/prototypes",
         "TPMCmd/tpm/include/public",
     ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
+    ],
 )
 
 cc_library(
     name = "platform",
     srcs = glob(["TPMCmd/Platform/**/*.c"]),
+    linkstatic = True,
     copts = [
         "-std=gnu11",
         "-Werror",
@@ -70,6 +86,9 @@ cc_library(
         "SYM_LIB=Ossl",
         "MATH_LIB=TpmBigNum",
         "BN_MATH_LIB=Ossl",
+    ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
     ],
     deps = [
         ":platform_headers",
@@ -80,6 +99,7 @@ cc_library(
 cc_library(
     name = "tpm",
     srcs = glob(["TPMCmd/tpm/**/*.c"]),
+    linkstatic = True,
     copts = [
         "-std=gnu11",
         "-Werror",
@@ -93,6 +113,9 @@ cc_library(
         "SYM_LIB=Ossl",
         "MATH_LIB=TpmBigNum",
         "BN_MATH_LIB=Ossl",
+    ],
+    visibility = [
+        "@//cuttlefish/host/commands/secure_env:__subpackages__",
     ],
     deps = [
         ":platform_headers",
@@ -108,6 +131,7 @@ cc_library(
         "TPMCmd/Simulator/src/TPMCmdp.c",
         "TPMCmd/Simulator/src/TcpServer.c",
     ],
+    linkstatic = True,
     copts = [
         "-std=gnu11",
         "-Werror",

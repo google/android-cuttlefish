@@ -8,6 +8,15 @@ llvm.toolchain(
 )
 use_repo(llvm, "llvm_toolchain")
 
+llvm.toolchain(
+    name = "llvm_bindgen",
+    llvm_versions = {
+        "": "20.1.3",
+    },
+)
+use_repo(llvm, "llvm_bindgen_llvm")
+
 register_toolchains(
     "@llvm_toolchain//:all",
+    "//toolchain:bindgen_toolchain",
 )

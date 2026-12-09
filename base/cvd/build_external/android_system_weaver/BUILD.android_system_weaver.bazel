@@ -1,0 +1,42 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+rust_library(
+    name = "weaver_wire",
+    srcs = glob(["wire/src/**/*.rs"]),
+    crate_name = "weaver_wire",
+    edition = "2021",
+    proc_macro_deps = [
+        "@android_system_security//:hal_wire_derive",
+        "@secure_env_crates//:enumn",
+    ],
+    deps = [
+        "@android_system_security//:hal_wire",
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:zeroize",
+    ],
+)
+
+rust_library(
+    name = "weaver_ta",
+    srcs = glob(["ta/src/**/*.rs"]),
+    crate_name = "weaver_ta",
+    edition = "2021",
+    proc_macro_deps = [
+        "@android_system_security//:hal_wire_derive",
+    ],
+    deps = [
+        ":weaver_wire",
+        "@android_system_security//:hal_ta",
+        "@android_system_security//:hal_wire",
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:zeroize",
+    ],
+)

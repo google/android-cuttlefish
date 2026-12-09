@@ -126,9 +126,11 @@ TpmRemoteProvisioningContext::GenerateBcc(bool testMode) const {
     stage2_seed.resize(32);
     RAND_bytes(stage2_seed.data(), stage2_seed.size());
   } else {
-    uds_seed = DeriveBytesFromHbk("UdsKey", 32);
-    stage1_seed = DeriveBytesFromHbk("Stage1Key", 32);
-    stage2_seed = DeriveBytesFromHbk("Stage2Key", 32);
+    uds_seed = TpmRemoteProvisioningContext::DeriveBytesFromHbk("UdsKey", 32);
+    stage1_seed =
+        TpmRemoteProvisioningContext::DeriveBytesFromHbk("Stage1Key", 32);
+    stage2_seed =
+        TpmRemoteProvisioningContext::DeriveBytesFromHbk("Stage2Key", 32);
   }
 
   std::vector<uint8_t> uds_priv(ED25519_PRIVATE_KEY_LEN);

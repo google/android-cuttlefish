@@ -1,0 +1,13 @@
+diff --git a/src/tss2-esys/esys_crypto.h b/src/tss2-esys/esys_crypto.h
+index 84dfdd34..d8a7566b 100644
+--- a/src/tss2-esys/esys_crypto.h
++++ b/src/tss2-esys/esys_crypto.h
+@@ -18,6 +18,8 @@
+ #include "util/tpm2b.h"      // for TPM2B
+ #if defined(OSSL)
+ #include "esys_crypto_ossl.h"
++#elif defined(BSSL)
++#include "esys_crypto_bssl.h"
+ #elif defined(MBED)
+ #include "esys_crypto_mbed.h"
+ #else

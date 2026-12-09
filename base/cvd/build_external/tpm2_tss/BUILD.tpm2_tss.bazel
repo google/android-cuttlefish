@@ -1,0 +1,159 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+_TPM2_TSS_COPTS = [
+    "-DMAXLOGLEVEL=6",
+    "-DBSSL",
+    "-Wno-unused-parameter",
+    "-Wno-sign-compare",
+]
+
+cc_library(
+    name = "tpm2_tss2_util",
+    srcs = glob(
+        [
+            "src/util/*.c",
+            "src/util-io/*.c",
+        ],
+        exclude = ["src/util/log.c"],
+    ) + ["@//build_external/tpm2_tss:log.cpp"],
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+    ],
+    deps = [
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:str_format",
+    ],
+)
+
+cc_library(
+    name = "tpm2_tss2_mu",
+    srcs = glob(["src/tss2-mu/*.c"]),
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+        "src/tss2-mu",
+    ],
+    deps = [
+        ":tpm2_tss2_util",
+    ],
+)
+
+cc_library(
+    name = "tpm2_tss2_sys",
+    srcs = glob([
+        "src/tss2-sys/*.c",
+        "src/tss2-sys/api/*.c",
+    ]),
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+        "src/tss2-sys",
+        "src/tss2-sys/api",
+    ],
+    deps = [
+        ":tpm2_tss2_mu",
+        ":tpm2_tss2_util",
+    ],
+)
+
+cc_library(
+    name = "tpm2_tss2_tcti",
+    srcs = [
+        "src/tss2-tcti/tcti-common.c",
+        "src/tss2-tcti/tcti-device.c",
+        "src/tss2-tcti/tctildr-nodl.c",
+        "src/tss2-tcti/tctildr.c",
+    ],
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+        "src/tss2-tcti",
+    ],
+    deps = [
+        ":tpm2_tss2_mu",
+        ":tpm2_tss2_util",
+    ],
+)
+
+cc_library(
+    name = "tpm2_tss2_rc",
+    srcs = glob(["src/tss2-rc/*.c"]),
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+        "src/tss2-rc",
+    ],
+    deps = [
+        ":tpm2_tss2_sys",
+    ],
+)
+
+cc_library(
+    name = "tpm2_tss2_esys",
+    srcs = glob([
+        "src/tss2-esys/api/*.c",
+    ]) + [
+        "src/tss2-esys/esys_context.c",
+        "src/tss2-esys/esys_crypto.c",
+        "src/tss2-esys/esys_free.c",
+        "src/tss2-esys/esys_iutil.c",
+        "src/tss2-esys/esys_mu.c",
+        "src/tss2-esys/esys_tr.c",
+        "@//build_external/tpm2_tss:esys_crypto_bssl.c",
+    ],
+    hdrs = glob([
+        "include/tss2/*.h",
+        "src/**/*.h",
+    ]),
+    copts = _TPM2_TSS_COPTS,
+    includes = [
+        "include",
+        "include/tss2",
+        "src",
+        "src/tss2-esys",
+    ],
+    deps = [
+        ":tpm2_tss2_mu",
+        ":tpm2_tss2_sys",
+        ":tpm2_tss2_tcti",
+        ":tpm2_tss2_util",
+        "@//build_external/tpm2_tss:esys_crypto_bssl_hdr",
+        "@boringssl//:crypto",
+    ],
+)

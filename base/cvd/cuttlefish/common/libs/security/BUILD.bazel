@@ -1,4 +1,4 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -9,4 +9,63 @@ cf_build_test(name = "security_build_test")
 cf_cc_library(
     name = "oemlock",
     hdrs = ["oemlock.h"],
+)
+
+cf_cc_library(
+    name = "gatekeeper_channel",
+    hdrs = ["gatekeeper_channel.h"],
+    deps = [
+        "//cuttlefish/common/libs/transport:channel",
+        "@android_system_gatekeeper//:gatekeeper",
+    ],
+)
+
+cf_cc_library(
+    name = "gatekeeper_channel_sharedfd",
+    srcs = ["gatekeeper_channel_sharedfd.cpp"],
+    hdrs = ["gatekeeper_channel_sharedfd.h"],
+    copts = ["-fno-rtti"],
+    deps = [
+        ":gatekeeper_channel",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/transport:channel",
+        "//cuttlefish/common/libs/transport:channel_sharedfd",
+        "@abseil-cpp//absl/log",
+        "@android_system_gatekeeper//:gatekeeper",
+    ],
+)
+
+cf_cc_library(
+    name = "keymaster_channel",
+    srcs = ["keymaster_channel.cpp"],
+    hdrs = ["keymaster_channel.h"],
+    copts = ["-fno-rtti"],
+    deps = [
+        "@android_system_keymaster//:portable",
+    ],
+)
+
+cf_cc_library(
+    name = "keymaster_channel_sharedfd",
+    srcs = ["keymaster_channel_sharedfd.cpp"],
+    hdrs = ["keymaster_channel_sharedfd.h"],
+    copts = ["-fno-rtti"],
+    deps = [
+        ":keymaster_channel",
+        "//cuttlefish/common/libs/fs",
+        "@abseil-cpp//absl/log",
+        "@android_system_keymaster//:portable",
+    ],
+)
+
+cf_cc_test(
+    name = "keymaster_channel_test",
+    srcs = ["keymaster_channel_test.cpp"],
+    copts = ["-fno-rtti"],
+    deps = [
+        ":keymaster_channel",
+        ":keymaster_channel_sharedfd",
+        "//cuttlefish/common/libs/fs",
+        "@android_system_keymaster//:portable",
+    ],
 )

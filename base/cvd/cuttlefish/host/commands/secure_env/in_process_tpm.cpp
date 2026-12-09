@@ -37,7 +37,9 @@ typedef int SOCKET;
 #pragma clang diagnostic pop
 #include "Manufacture_fp.h"
 #define delete delete_
-#include "Platform_fp.h"
+#include "platform_public_interface.h"
+int _plat__NVEnable(void* platParameter, size_t paramSize);
+int _plat__NVNeedsManufacture(void);
 #undef delete
 #undef DEBUG
 }
@@ -70,6 +72,13 @@ class InProcessTpm::Impl {
 
   static TSS2_RC Receive(TSS2_TCTI_CONTEXT* context, size_t* size,
                          uint8_t* response, int32_t /* timeout */) {
+    if (size == nullptr) {
+      return TSS2_TCTI_RC_BAD_REFERENCE;
+    }
+    if (response == nullptr) {
+      *size = TPM2_MAX_COMMAND_SIZE;
+      return TSS2_RC_SUCCESS;
+    }
     auto impl = FromContext(context);
     // TODO(schuffelen): Use the timeout argument
     std::vector<uint8_t> request;
@@ -114,7 +123,7 @@ class InProcessTpm::Impl {
     tcti_context_.v1.version = 1;
     tcti_context_.v1.transmit = Impl::Transmit;
     tcti_context_.v1.receive = Impl::Receive;
-    _plat__NVEnable(NULL);
+    _plat__NVEnable(NULL, 0);
     if (_plat__NVNeedsManufacture()) {
       // Can't use android logging here due to a macro conflict with TPM
       // internals

@@ -1,0 +1,48 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+rust_library(
+    name = "weaver_cf",
+    srcs = ["lib.rs"],
+    crate_name = "weaver_cf",
+    edition = "2021",
+    deps = [
+        "//cuttlefish/host/commands/secure_env/rust:secure_env_common",
+        "@android_system_security//:hal_ta",
+        "@android_system_security//:hal_wire",
+        "@android_system_weaver//:weaver_ta",
+        "@android_system_weaver//:weaver_wire",
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:nix",
+        "@secure_env_crates//:serde",
+        "@secure_env_crates//:serde_json",
+        "@secure_env_crates//:subtle",
+        "@secure_env_crates//:zeroize",
+    ],
+)
+
+rust_static_library(
+    name = "weaver_cf_ffi",
+    srcs = ["ffi.rs"],
+    crate_name = "weaver_cf_ffi",
+    edition = "2021",
+    deps = [
+        ":weaver_cf",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+    ],
+)
+
+cc_library(
+    name = "weaver_ta",
+    hdrs = ["weaver_ta.h"],
+    deps = [
+        ":weaver_cf_ffi",
+    ],
+)

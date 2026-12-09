@@ -31,9 +31,9 @@ void PrimaryKeyBuilder::SigningKey() {
   public_area_.objectAttributes |= TPMA_OBJECT_SIGN_ENCRYPT;
   public_area_.objectAttributes |= TPMA_OBJECT_USERWITHAUTH;
   public_area_.objectAttributes |= TPMA_OBJECT_SENSITIVEDATAORIGIN;
-  public_area_.parameters.keyedHashDetail.scheme = (TPMT_KEYEDHASH_SCHEME){
+  public_area_.parameters.keyedHashDetail.scheme = {
       .scheme = TPM2_ALG_HMAC,
-      .details.hmac.hashAlg = TPM2_ALG_SHA256,
+      .details = {.hmac = {.hashAlg = TPM2_ALG_SHA256}},
   };
 }
 
@@ -45,10 +45,11 @@ void PrimaryKeyBuilder::ParentKey() {
   public_area_.objectAttributes |= TPMA_OBJECT_FIXEDTPM;
   public_area_.objectAttributes |= TPMA_OBJECT_FIXEDPARENT;
   public_area_.objectAttributes |= TPMA_OBJECT_SENSITIVEDATAORIGIN;
-  public_area_.parameters.symDetail.sym = (TPMT_SYM_DEF_OBJECT){
+  // The default maximum AES key size in the simulator is 128.
+  public_area_.parameters.symDetail.sym = {
       .algorithm = TPM2_ALG_AES,
-      .keyBits.aes = 128,  // The default maximum AES key size in the simulator.
-      .mode.aes = TPM2_ALG_CFB,
+      .keyBits = {.aes = 128},
+      .mode = {.aes = TPM2_ALG_CFB},
   };
 }
 

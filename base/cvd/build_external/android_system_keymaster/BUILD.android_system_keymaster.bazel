@@ -130,10 +130,63 @@ cc_library(
         "include/keymaster/soft_key_factory.h",
         "include/keymaster/wrapped_key.h",
     ],
-    cxxopts = ["-std=c++20"],
+    cxxopts = [
+        "-std=c++20",
+        "-include",
+        "new",
+    ],
     strip_include_prefix = "include",
     deps = [
         "@android_hardware_libhardware//:keymaster",
+        "@android_system_libcppbor",
+        "@boringssl//:crypto",
+    ],
+)
+
+cc_library(
+    name = "soft_attestation_cert",
+    srcs = [
+        "contexts/soft_attestation_cert.cpp",
+    ],
+    hdrs = [
+        "include/keymaster/contexts/soft_attestation_cert.h",
+    ],
+    cxxopts = ["-std=c++20"],
+    strip_include_prefix = "include",
+    deps = [
+        ":portable",
+    ],
+)
+
+cc_library(
+    name = "puresoftkeymasterdevice_host",
+    srcs = [
+        "contexts/pure_soft_keymaster_context.cpp",
+        "contexts/pure_soft_remote_provisioning_context.cpp",
+        "contexts/soft_attestation_context.cpp",
+        "contexts/soft_keymaster_logger.cpp",
+        "km_openssl/soft_keymaster_enforcement.cpp",
+    ],
+    hdrs = [
+        "include/keymaster/contexts/pure_soft_keymaster_context.h",
+        "include/keymaster/contexts/pure_soft_remote_provisioning_context.h",
+        "include/keymaster/contexts/soft_attestation_context.h",
+        "include/keymaster/soft_keymaster_logger.h",
+    ],
+    copts = [
+        "-DKEYMASTER_NAME_TAGS",
+        "-fno-rtti",
+    ],
+    cxxopts = [
+        "-std=c++20",
+        "-include",
+        "new",
+    ],
+    strip_include_prefix = "include",
+    deps = [
+        ":portable",
+        ":soft_attestation_cert",
+        "@android_system_libbase//:file_logging",
         "@android_system_libcppbor",
         "@boringssl//:crypto",
     ],
