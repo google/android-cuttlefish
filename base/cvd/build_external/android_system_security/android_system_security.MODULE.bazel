@@ -1,0 +1,8 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_system_security",
+    build_file = "@//build_external/android_system_security:BUILD.android_system_security.bazel",
+    commit = "6823d078a9fcd51c373209b48dd45247451a5172",
+    remote = "https://android.googlesource.com/platform/system/security",
+)
