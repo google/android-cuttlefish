@@ -65,10 +65,9 @@ cc_library(
     copts = [
         "-std=c++20",
     ],
+    # @opus keeps its public headers in a private target.
+    features = ["-layering_check"],
     includes = ["."],
-    linkopts = [
-        "-lopus",
-    ],
     deps = [
         "@crc32c",
         "@dav1d//:dav1d_api",
@@ -77,6 +76,7 @@ cc_library(
         "@libsrtp2",
         "@libvpx",
         "@libyuv",
+        "@opus",
         "@sframe",
     ],
 )
