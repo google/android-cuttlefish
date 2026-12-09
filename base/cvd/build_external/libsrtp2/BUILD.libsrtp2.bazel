@@ -53,6 +53,12 @@ cc_library(
         "include/srtp_priv.h",
         "include/stream_list_priv.h",
     ],
+    # Sources include "err.h", which is also a C library header, and
+    # `includes` only yields -isystem.
+    copts = [
+        "-iquote",
+        "external/" + repo_name() + "/crypto/include",
+    ],
     defines = [
         "GCM",
         "HAVE_CONFIG_H",

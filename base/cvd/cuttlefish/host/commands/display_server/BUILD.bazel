@@ -21,6 +21,10 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
+    linkopts = select({
+        "@platforms//os:linux": ["-lrt"],  # for shm_unlink
+        "//conditions:default": [],
+    }),
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/fs:fd",

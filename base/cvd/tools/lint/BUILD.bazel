@@ -10,6 +10,6 @@ dwyu_make_cc_info_mapping(
 
 native_binary(
     name = "clang_tidy",
-    src = "@llvm_toolchain//:clang-tidy",
-    out = "clang_tidy",
+    src = "@llvm//tools:clang-tidy",
+    out = "clang-tidy",
 )

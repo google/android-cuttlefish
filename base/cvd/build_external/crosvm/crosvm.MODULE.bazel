@@ -101,6 +101,13 @@ crosvm_bin.annotation(
         "@@//:virglrenderer_import",
     ],
 )
+# The toolchain's sysroot has no wayland or libcap headers, so the
+# gpu_display and minijail-sys build scripts use the host's.
+crosvm_bin.annotation(
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
+    crate = "gpu_display",
+    repositories = ["crosvm_bin"],
+)
 crosvm_bin.annotation(
     build_script_data = ["@@//:compile_seccomp_policy_exe"],
     build_script_data_glob = ["seccomp/**"],
@@ -116,25 +123,52 @@ crosvm_bin.annotation(
 # git_repository.
 crosvm_bin.annotation(
     additive_build_file_content = """
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
 genrule(
-    name = "libminijailpreload_so",
+    name = "libminijailpreload_objs",
     srcs = [":build_script_build"],
-    outs = ["libminijailpreload.so"],
-    cmd = '''for f in $(locations :build_script_build); do
-        if [ -f "$$f/libminijailpreload.so" ]; then
-            cp "$$f/libminijailpreload.so" $@ && exit 0
-        elif [ "$$(basename "$$f")" = "libminijailpreload.so" ]; then
-            cp "$$f" $@ && exit 0
+    outs = [
+        "libminijailpreload.pic.o",
+        "libminijail.pic.a",
+    ],
+    cmd = '''out_o=""
+    out_a=""
+    for out in $(OUTS); do
+        case "$$out" in
+            */libminijailpreload.pic.o) out_o="$$out" ;;
+            */libminijail.pic.a) out_a="$$out" ;;
+        esac
+    done
+    for f in $(locations :build_script_build); do
+        if [ -f "$$f/libminijailpreload.pic.o" ]; then
+            cp "$$f/libminijailpreload.pic.o" "$$out_o"
+        elif [ "$$(basename "$$f")" = "libminijailpreload.pic.o" ]; then
+            cp "$$f" "$$out_o"
+        fi
+        if [ -f "$$f/libminijail.pic.a" ]; then
+            cp "$$f/libminijail.pic.a" "$$out_a"
+        elif [ "$$(basename "$$f")" = "libminijail.pic.a" ]; then
+            cp "$$f" "$$out_a"
         fi
     done
-    echo "libminijailpreload.so not found in $(locations :build_script_build)" >&2
-    exit 1''',
+    test -s "$$out_o" || { echo "libminijailpreload.pic.o not found in $(locations :build_script_build)" >&2; exit 1; }
+    test -s "$$out_a" || { echo "libminijail.pic.a not found in $(locations :build_script_build)" >&2; exit 1; }''',
+)
+
+cc_binary(
+    name = "libminijailpreload.so",
+    srcs = [":libminijailpreload_objs"],
+    linkshared = True,
+    deps = ["@@libcap+//:cap"],
 )
 """,
     build_script_data = ["@@//:minijail_sources"],
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
     crate = "minijail-sys",
+    deps = ["@@libcap+//:cap"],
     extra_aliased_targets = {
-        "minijail_sys_libminijailpreload_so": "libminijailpreload_so",
+        "minijail_sys_libminijailpreload_so": "libminijailpreload.so",
     },
     patch_args = ["-p1"],
     # crates_universe checks out only a subdirectory of the repository, so the

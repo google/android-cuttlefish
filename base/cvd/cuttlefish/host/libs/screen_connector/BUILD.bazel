@@ -44,6 +44,10 @@ cf_cc_library(
         "ring_buffer_manager.h",
     ],
     include_cleaner_enabled = False,
+    linkopts = select({
+        "@platforms//os:linux": ["-lrt"],  # for shm_unlink
+        "//conditions:default": [],
+    }),
     deps = [
         ":video_frame_buffer",
         "//cuttlefish/common/libs/fs:fd",
