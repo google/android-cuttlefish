@@ -33,7 +33,7 @@ class TpmRemoteProvisioningContext
   TpmRemoteProvisioningContext(TpmResourceManager& resource_manager);
   ~TpmRemoteProvisioningContext() override = default;
   std::vector<uint8_t> DeriveBytesFromHbk(const std::string& context,
-                                          size_t numBytes) const override;
+                                          size_t num_bytes) const override;
   std::unique_ptr<cppbor::Map> CreateDeviceInfo(
       uint32_t csrVersion) const override;
   cppcose::ErrMsgOr<std::vector<uint8_t>> BuildProtectedDataPayload(

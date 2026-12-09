@@ -45,7 +45,7 @@ class TpmKeymasterEnforcement : public keymaster::KeymasterEnforcement {
   keymaster_error_t GetHmacSharingParameters(
       keymaster::HmacSharingParameters* params) override;
   keymaster_error_t ComputeSharedHmac(
-      const keymaster::HmacSharingParametersArray& params_array,
+      const keymaster::HmacSharingParametersArray& hmac_array,
       keymaster::KeymasterBlob* sharingCheck) override;
 
   keymaster::VerifyAuthorizationResponse VerifyAuthorization(
