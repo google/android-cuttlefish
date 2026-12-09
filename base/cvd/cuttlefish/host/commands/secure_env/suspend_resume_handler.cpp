@@ -94,12 +94,18 @@ Result<void> SnapshotCommandHandler::SuspendResumeHandler() {
       CF_EXPECT(WriteSuspendRequest(snapshot_sockets_.keymaster));
       CF_EXPECT(WriteSuspendRequest(snapshot_sockets_.gatekeeper));
       CF_EXPECT(WriteSuspendRequest(snapshot_sockets_.oemlock));
+      if (snapshot_sockets_.jcardsim.has_value()) {
+        CF_EXPECT(WriteSuspendRequest(snapshot_sockets_.jcardsim.value()));
+      }
       CF_EXPECT(WriteSuspendRequest(snapshot_sockets_.weaver));
       // Wait for ACKs from worker threads.
       CF_EXPECT(ReadSuspendAck(snapshot_sockets_.rust));
       CF_EXPECT(ReadSuspendAck(snapshot_sockets_.keymaster));
       CF_EXPECT(ReadSuspendAck(snapshot_sockets_.gatekeeper));
       CF_EXPECT(ReadSuspendAck(snapshot_sockets_.oemlock));
+      if (snapshot_sockets_.jcardsim.has_value()) {
+        CF_EXPECT(ReadSuspendAck(snapshot_sockets_.jcardsim.value()));
+      }
       CF_EXPECT(ReadSuspendAck(snapshot_sockets_.weaver));
       // Write response to run_cvd.
       auto response = LauncherResponse::kSuccess;
@@ -115,6 +121,9 @@ Result<void> SnapshotCommandHandler::SuspendResumeHandler() {
       CF_EXPECT(WriteResumeRequest(snapshot_sockets_.keymaster));
       CF_EXPECT(WriteResumeRequest(snapshot_sockets_.gatekeeper));
       CF_EXPECT(WriteResumeRequest(snapshot_sockets_.oemlock));
+      if (snapshot_sockets_.jcardsim.has_value()) {
+        CF_EXPECT(WriteResumeRequest(snapshot_sockets_.jcardsim.value()));
+      }
       CF_EXPECT(WriteResumeRequest(snapshot_sockets_.weaver));
       // Write response to run_cvd.
       auto response = LauncherResponse::kSuccess;
