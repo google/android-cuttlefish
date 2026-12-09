@@ -108,6 +108,7 @@
 #include "cuttlefish/host/libs/config/instance_nums.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
+#include "cuttlefish/host/libs/config/secure_env_weaver.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
@@ -443,9 +444,18 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   if (guest_configs[0].ti50_emulator.empty() ||
       IsLegacyTi50Emulator(
           DefaultHostArtifactsPath(guest_configs[0].ti50_emulator), fs)) {
-    static constexpr char kDefaultSecure[] =
-        "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure,weaver";
-    SetCommandLineOptionWithMode("secure_hals", kDefaultSecure,
+    const std::string secure_env_path = SecureEnvBinary();
+    const bool secure_env_supports_weaver =
+        SecureEnvSupportsWeaver(secure_env_path, fs);
+    if (!secure_env_supports_weaver) {
+      LOG(INFO) << "Disabling default Weaver HAL because '" << secure_env_path
+                << "' does not support --weaver_fd_out";
+    }
+    const char* const default_secure =
+        secure_env_supports_weaver
+            ? "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure,weaver"
+            : "oemlock,guest_keymint_insecure,guest_gatekeeper_insecure";
+    SetCommandLineOptionWithMode("secure_hals", default_secure,
                                  google::FlagSettingMode::SET_FLAGS_DEFAULT);
   } else {
     // Keep host secure_env's oemlock on /dev/hvc10 and disable
