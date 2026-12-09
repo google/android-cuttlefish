@@ -101,6 +101,13 @@ crosvm_bin.annotation(
         "@@//:virglrenderer_import",
     ],
 )
+# The toolchain's sysroot has no wayland or libcap headers, so the
+# gpu_display and minijail-sys build scripts use the host's.
+crosvm_bin.annotation(
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
+    crate = "gpu_display",
+    repositories = ["crosvm_bin"],
+)
 crosvm_bin.annotation(
     build_script_data = ["@@//:compile_seccomp_policy_exe"],
     build_script_data_glob = ["seccomp/**"],
@@ -132,7 +139,9 @@ genrule(
 )
 """,
     build_script_data = ["@@//:minijail_sources"],
+    build_script_env = {"CFLAGS": "-idirafter /usr/include"},
     crate = "minijail-sys",
+    deps = ["@@libcap+//:cap"],
     extra_aliased_targets = {
         "minijail_sys_libminijailpreload_so": "libminijailpreload_so",
     },
