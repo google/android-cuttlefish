@@ -155,7 +155,7 @@ TEST(VmFlagsParserTest, ParseTwoInstancesMemoryFlagPartialJson) {
       << "Invalid Json string";
   auto serialized_data = LaunchCvdParserTester(json_configs);
   ASSERT_THAT(serialized_data, IsOk());
-  EXPECT_TRUE(FindConfig(*serialized_data, "--memory_mb=2048,4096"))
+  EXPECT_TRUE(FindConfig(*serialized_data, "--memory_mb=unset,4096"))
       << "memory_mb flag is missing or wrongly formatted";
 }
 
@@ -216,7 +216,7 @@ TEST(VmFlagsParserTest, ParseTwoInstancesSdCardFlagPartialJson) {
       << "Invalid Json string";
   auto serialized_data = LaunchCvdParserTester(json_configs);
   ASSERT_THAT(serialized_data, IsOk());
-  EXPECT_TRUE(FindConfig(*serialized_data, "--use_sdcard=true,false"))
+  EXPECT_TRUE(FindConfig(*serialized_data, "--use_sdcard=unset,false"))
       << "use_sdcard flag is missing or wrongly formatted";
 }
 

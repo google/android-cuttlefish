@@ -29,7 +29,8 @@ class MemoryMbFlag : public FlagBase<int> {
   ~MemoryMbFlag() override = default;
 
  private:
-  explicit MemoryMbFlag(std::vector<int> flag_values, bool is_default);
+  explicit MemoryMbFlag(std::vector<int> flag_values, bool is_default,
+                        std::vector<bool> is_default_values);
 };
 
 }  // namespace cuttlefish
