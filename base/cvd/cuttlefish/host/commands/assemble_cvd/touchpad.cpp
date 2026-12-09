@@ -15,9 +15,12 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/touchpad.h"
 
+#include <stddef.h>
+
 #include <ostream>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "fruit/component.h"
@@ -49,10 +52,29 @@ class TouchpadsConfigsImpl : public TouchpadsConfigs {
     touchpad_configs_ = configs;
   }
 
+  const std::vector<CuttlefishConfig::TouchpadConfig>& GetPresetConfigs(
+      size_t instance_index) const override {
+    static const std::vector<CuttlefishConfig::TouchpadConfig> kEmpty;
+    if (preset_touchpad_configs_.empty()) {
+      return kEmpty;
+    }
+    const size_t idx =
+        instance_index < preset_touchpad_configs_.size() ? instance_index : 0;
+    return preset_touchpad_configs_[idx];
+  }
+
+  void SetPresetConfigs(
+      std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> configs)
+      override {
+    preset_touchpad_configs_ = std::move(configs);
+  }
+
   std::string Name() const override { return "TouchpadsConfigsImpl"; }
 
  private:
   std::vector<CuttlefishConfig::TouchpadConfig> touchpad_configs_;
+  std::vector<std::vector<CuttlefishConfig::TouchpadConfig>>
+      preset_touchpad_configs_;
 };
 
 }  // namespace
@@ -79,6 +101,16 @@ class TouchpadsConfigsFlagImpl : public TouchpadsConfigsFlag {
 
   Result<void> Process(std::vector<std::string>& args) override {
     touchpad_configs_.SetConfigs(CF_EXPECT(ParseTouchpadConfigsFromArgs(args)));
+    std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> preset_configs;
+    preset_configs.reserve(
+        config_flag_dependency_.PerInstancePresetArgs().size());
+    for (const std::vector<std::string>& instance_args :
+         config_flag_dependency_.PerInstancePresetArgs()) {
+      std::vector<std::string> args_copy = instance_args;
+      preset_configs.push_back(
+          CF_EXPECT(ParseTouchpadConfigsFromArgs(args_copy)));
+    }
+    touchpad_configs_.SetPresetConfigs(std::move(preset_configs));
     return {};
   }
 

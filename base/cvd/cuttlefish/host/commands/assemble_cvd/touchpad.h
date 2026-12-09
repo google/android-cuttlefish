@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include <string>
 #include <vector>
 
@@ -38,6 +40,11 @@ class TouchpadsConfigs {
       const = 0;
   virtual void SetConfigs(
       const std::vector<CuttlefishConfig::TouchpadConfig>& configs) = 0;
+
+  virtual const std::vector<CuttlefishConfig::TouchpadConfig>& GetPresetConfigs(
+      size_t instance_index) const = 0;
+  virtual void SetPresetConfigs(
+      std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> configs) = 0;
 };
 
 // Component to parse the --touchpad command line flag and update the

@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include <string>
 #include <vector>
 
@@ -39,6 +41,11 @@ class DisplaysConfigs {
       const = 0;
   virtual void SetConfigs(
       const std::vector<CuttlefishConfig::DisplayConfig>& configs) = 0;
+
+  virtual const std::vector<CuttlefishConfig::DisplayConfig>& GetPresetConfigs(
+      size_t instance_index) const = 0;
+  virtual void SetPresetConfigs(
+      std::vector<std::vector<CuttlefishConfig::DisplayConfig>> configs) = 0;
 };
 
 // Component to parse the --display command line flag and update the

@@ -1073,6 +1073,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     if (auto configs = displays_configs_bindings[0]->GetConfigs();
         !configs.empty()) {
       binding_displays_configs = configs;
+    } else if (auto preset_configs =
+                   displays_configs_bindings[0]->GetPresetConfigs(
+                       instance_index);
+               !preset_configs.empty()) {
+      binding_displays_configs = preset_configs;
     }
 
     std::vector<CuttlefishConfig::DisplayConfig> display_configs;
@@ -1113,6 +1118,10 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     CF_EXPECT_EQ(touchpad_configs_bindings.size(), 1,
                  "Expected a single binding?");
     auto touchpad_configs = touchpad_configs_bindings[0]->GetConfigs();
+    if (touchpad_configs.empty()) {
+      touchpad_configs =
+          touchpad_configs_bindings[0]->GetPresetConfigs(instance_index);
+    }
     if (touchpad_configs.empty() &&
         !guest_configs[instance_index].touchpads.empty()) {
       touchpad_configs = guest_configs[instance_index].touchpads;

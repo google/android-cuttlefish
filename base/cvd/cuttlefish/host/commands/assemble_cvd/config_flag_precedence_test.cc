@@ -33,15 +33,21 @@
 #include "gtest/gtest.h"
 
 #include "cuttlefish/host/commands/assemble_cvd/assemble_cvd_flags.h"
+#include "cuttlefish/host/commands/assemble_cvd/display.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
+#include "cuttlefish/host/commands/assemble_cvd/touchpad.h"
 #include "cuttlefish/host/libs/config/config_flag.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/result/result.h"
 #include "cuttlefish/result/result_matchers.h"
 
 namespace cuttlefish {
 namespace {
+
+using ::testing::IsEmpty;
+using ::testing::SizeIs;
 
 namespace fs = std::filesystem;
 
@@ -76,7 +82,11 @@ void WriteFile(const fs::path& path, const std::string& contents) {
 fruit::Component<> TestFlagsComponent(SystemImageDirFlag* system_image_dir) {
   return fruit::createComponent()
       .bindInstance(*system_image_dir)
-      .install(ConfigFlagComponent);
+      .install(ConfigFlagComponent)
+      .install(DisplaysConfigsComponent)
+      .install(DisplaysConfigsFlagComponent)
+      .install(TouchpadsConfigsComponent)
+      .install(TouchpadsConfigsFlagComponent);
 }
 
 class ConfigFlagPrecedenceTest : public ::testing::Test {
@@ -163,6 +173,41 @@ TEST_F(ConfigFlagPrecedenceTest, AsymmetricMultiInstancePresetsPadWithUnset) {
   EXPECT_EQ(mem->ForIndex(0), 4096);
   EXPECT_EQ(mem->ForIndex(1), 8192);
   EXPECT_EQ(mem->ForIndex(2), 1536);
+}
+
+TEST_F(ConfigFlagPrecedenceTest, PerInstancePresetsDoNotLeakAcrossInstances) {
+  RunConfigFlags({"config=phone\n", "config=auto\n", "config=glasses\n"},
+                 {"--touchpad=width=800,height=400,type=touch_navigation"});
+
+  const DisplaysConfigs& displays =
+      *injector_->getMultibindings<DisplaysConfigs>()[0];
+  const TouchpadsConfigs& touchpads =
+      *injector_->getMultibindings<TouchpadsConfigs>()[0];
+
+  EXPECT_THAT(displays.GetConfigs(), IsEmpty());
+  EXPECT_THAT(displays.GetPresetConfigs(0), IsEmpty());
+  ASSERT_THAT(displays.GetPresetConfigs(1), SizeIs(2));
+  EXPECT_EQ(displays.GetPresetConfigs(1)[0].width, 1920);
+  EXPECT_EQ(displays.GetPresetConfigs(1)[1].width, 400);
+  EXPECT_THAT(displays.GetPresetConfigs(2), IsEmpty());
+
+  ASSERT_THAT(touchpads.GetConfigs(), SizeIs(1));
+  EXPECT_EQ(touchpads.GetConfigs()[0].width, 800);
+  EXPECT_THAT(touchpads.GetPresetConfigs(0), IsEmpty());
+  EXPECT_THAT(touchpads.GetPresetConfigs(1), IsEmpty());
+  ASSERT_THAT(touchpads.GetPresetConfigs(2), SizeIs(1));
+  EXPECT_EQ(touchpads.GetPresetConfigs(2)[0].width, 420);
+}
+
+TEST_F(ConfigFlagPrecedenceTest,
+       SingleExplicitConfigBroadcastsPresetToAllInstances) {
+  RunConfigFlags({"config=phone\n", "config=phone\n"}, {"--config=glasses"});
+
+  const TouchpadsConfigs& touchpads =
+      *injector_->getMultibindings<TouchpadsConfigs>()[0];
+  ASSERT_THAT(touchpads.GetPresetConfigs(0), SizeIs(1));
+  ASSERT_THAT(touchpads.GetPresetConfigs(1), SizeIs(1));
+  EXPECT_EQ(touchpads.GetPresetConfigs(1)[0].width, 420);
 }
 
 }  // namespace

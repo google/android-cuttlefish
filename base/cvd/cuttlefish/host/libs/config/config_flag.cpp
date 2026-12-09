@@ -129,6 +129,16 @@ bool ShouldPadWithUnset(absl::string_view flag) {
   return Contains(kFlags, flag);
 }
 
+// Non-gflag flags consumed per-instance by dedicated FlagFeatures via
+// ConfigFlag::PerInstancePresetArgs(), so they stay separate from explicit CLI
+// flags and do not leak across instances.
+bool IsHandledPerInstanceByFeature(absl::string_view flag) {
+  static constexpr std::array kFlags = {
+      "display", "display0", "display1", "display2", "display3", "touchpad",
+  };
+  return Contains(kFlags, flag);
+}
+
 class ConfigFlagImpl : public ConfigFlag {
  public:
   INJECT(ConfigFlagImpl(ConfigReader& cr, SystemImageDirFlag& s))
@@ -148,6 +158,11 @@ class ConfigFlagImpl : public ConfigFlag {
                   return {};
                 })) {}
 
+  const std::vector<std::vector<std::string>>& PerInstancePresetArgs()
+      const override {
+    return per_instance_preset_args_;
+  }
+
   std::string Name() const override { return "ConfigFlagImpl"; }
   std::unordered_set<FlagFeature*> Dependencies() const override {
     return {
@@ -166,6 +181,7 @@ class ConfigFlagImpl : public ConfigFlag {
       }
     }
     std::map<std::string, std::vector<std::string>> flags;
+    per_instance_preset_args_.assign(configs_.size(), {});
     VLOG(0) << "Launching CVD using --config='" << VectorizedFlagValue(configs_)
             << "'";
     for (size_t i = 0; i < configs_.size(); ++i) {
@@ -184,6 +200,10 @@ class ConfigFlagImpl : public ConfigFlag {
           value = Json::writeString(factory, config_values[flag]);
         } else {
           value = config_values[flag].asString();
+        }
+        if (IsHandledPerInstanceByFeature(flag)) {
+          per_instance_preset_args_[i].push_back("--" + flag + "=" + value);
+          continue;
         }
         if (ShouldPadWithUnset(flag)) {
           CF_EXPECTF(
@@ -270,6 +290,7 @@ class ConfigFlagImpl : public ConfigFlag {
   ConfigReader& config_reader_;
   SystemImageDirFlag& system_image_dir_flag_;
   std::vector<std::string> configs_;
+  std::vector<std::vector<std::string>> per_instance_preset_args_;
   bool is_default_;
   Flag flag_;
 };
