@@ -38,11 +38,8 @@ func TestCvdCreateSubstituteOnly(t *testing.T) {
 	}
 
 	create_args := e2etests.CreateArgs{
-		Args: []string {
+		Args: []string{
 			"--enable_wifi=false",
-			// TODO: Remove this override once the Bazel-built secure_env
-			// includes the Weaver TA.
-			"--secure_hals=oemlock,guest_keymint_insecure,guest_gatekeeper_insecure",
 		},
 	}
 
