@@ -99,7 +99,6 @@ cc_binary(
         "-Wno-unused-variable",
     ],
     deps = [
-        "@//linux_headers",
         "@android_system_libbase//:file_logging",
         "@gflags",
         "@grpc//:grpc",
