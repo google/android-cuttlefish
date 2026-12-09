@@ -15,11 +15,12 @@
  */
 #pragma once
 
-#include <set>
+#include <string>
 
-#include "absl/strings/string_view.h"
 #include "fruit/fruit.h"
+#include "json/value.h"
 
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -28,29 +29,18 @@
 
 namespace cuttlefish {
 
-enum class AdbMode {
-  VsockTunnel,
-  VsockHalfTunnel,
-  NativeVsock,
-  Tcp,
-  Unknown,
-};
-
-AdbMode StringToAdbMode(absl::string_view mode);
-std::string AdbModeToString(AdbMode mode);
-
-class AdbConfig {
+class AdbConfigFragment : public ConfigFragment {
  public:
-  virtual ~AdbConfig() = default;
-  virtual const std::set<AdbMode>& Modes() const = 0;
-  virtual bool SetModes(const std::set<AdbMode>&) = 0;
-  virtual bool SetModes(std::set<AdbMode>&&) = 0;
+  explicit AdbConfigFragment(AdbConfig& config);
 
-  virtual bool RunConnector() const = 0;
-  virtual bool SetRunConnector(bool) = 0;
+  std::string Name() const override;
+  Json::Value Serialize() const override;
+  bool Deserialize(const Json::Value& json) override;
+
+ private:
+  AdbConfig& config_;
 };
 
-class AdbConfigFragment : public ConfigFragment {};
 class AdbConfigFlag : public FlagFeature {};
 
 fruit::Component<AdbConfig> AdbConfigComponent();

@@ -20,7 +20,7 @@
 #include "fruit/component.h"
 
 #include "cuttlefish/common/libs/utils/host_info.h"
-#include "cuttlefish/host/libs/config/adb/adb.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"

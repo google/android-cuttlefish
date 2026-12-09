@@ -20,71 +20,62 @@
 #include "absl/log/log.h"
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 #include "json/value.h"
 
 #include "cuttlefish/host/libs/config/adb/adb.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 
 namespace cuttlefish {
 namespace {
 
-class AdbConfigFragmentImpl : public AdbConfigFragment {
- public:
-  INJECT(AdbConfigFragmentImpl(AdbConfig& config)) : config_(config) {}
-
-  std::string Name() const override { return "AdbConfigFragmentImpl"; }
-
-  Json::Value Serialize() const override {
-    Json::Value json;
-    json[kMode] = Json::Value(Json::arrayValue);
-    for (const auto& mode : config_.Modes()) {
-      json[kMode].append(AdbModeToString(mode));
-    }
-    json[kConnectorEnabled] = config_.RunConnector();
-    return json;
-  }
-  bool Deserialize(const Json::Value& json) override {
-    if (!json.isMember(kMode) || json[kMode].type() != Json::arrayValue) {
-      LOG(ERROR) << "Invalid value for " << kMode;
-      return false;
-    }
-    std::set<AdbMode> modes;
-    for (auto& mode : json[kMode]) {
-      if (mode.type() != Json::stringValue) {
-        LOG(ERROR) << "Invalid mode type" << mode;
-        return false;
-      }
-      modes.insert(StringToAdbMode(mode.asString()));
-    }
-    if (!config_.SetModes(std::move(modes))) {
-      LOG(ERROR) << "Failed to set adb modes";
-      return false;
-    }
-
-    if (!json.isMember(kConnectorEnabled) ||
-        json[kConnectorEnabled].type() != Json::booleanValue) {
-      LOG(ERROR) << "Invalid value for " << kConnectorEnabled;
-      return false;
-    }
-    if (!config_.SetRunConnector(json[kConnectorEnabled].asBool())) {
-      LOG(ERROR) << "Failed to set whether to run the adb connector";
-    }
-    return true;
-  }
-
- private:
-  static constexpr char kMode[] = "mode";
-  static constexpr char kConnectorEnabled[] = "connector_enabled";
-  AdbConfig& config_;
-};
+constexpr char kMode[] = "mode";
+constexpr char kConnectorEnabled[] = "connector_enabled";
 
 }  // namespace
+
+AdbConfigFragment::AdbConfigFragment(AdbConfig& config) : config_(config) {}
+
+std::string AdbConfigFragment::Name() const { return "AdbConfigFragmentImpl"; }
+
+Json::Value AdbConfigFragment::Serialize() const {
+  Json::Value json;
+  json[kMode] = Json::Value(Json::arrayValue);
+  for (const AdbMode mode : config_.Modes()) {
+    json[kMode].append(AdbModeToString(mode));
+  }
+  json[kConnectorEnabled] = config_.RunConnector();
+  return json;
+}
+
+bool AdbConfigFragment::Deserialize(const Json::Value& json) {
+  if (!json.isMember(kMode) || json[kMode].type() != Json::arrayValue) {
+    LOG(ERROR) << "Invalid value for " << kMode;
+    return false;
+  }
+  std::set<AdbMode> modes;
+  for (const Json::Value& mode : json[kMode]) {
+    if (mode.type() != Json::stringValue) {
+      LOG(ERROR) << "Invalid mode type" << mode;
+      return false;
+    }
+    modes.insert(StringToAdbMode(mode.asString()));
+  }
+  config_.SetModes(std::move(modes));
+
+  if (!json.isMember(kConnectorEnabled) ||
+      json[kConnectorEnabled].type() != Json::booleanValue) {
+    LOG(ERROR) << "Invalid value for " << kConnectorEnabled;
+    return false;
+  }
+  config_.SetRunConnector(json[kConnectorEnabled].asBool());
+  return true;
+}
 
 fruit::Component<fruit::Required<AdbConfig>, AdbConfigFragment>
 AdbConfigFragmentComponent() {
   return fruit::createComponent()
-      .bind<AdbConfigFragment, AdbConfigFragmentImpl>()
+      .registerConstructor<AdbConfigFragment(AdbConfig&)>()
       .addMultibinding<ConfigFragment, AdbConfigFragment>();
 }
 

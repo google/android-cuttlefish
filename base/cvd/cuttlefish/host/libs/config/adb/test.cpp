@@ -18,66 +18,42 @@
 #include <string>
 #include <vector>
 
-#include "fruit/component.h"
-#include "fruit/injector.h"
-#include "fruit/macro.h"
-#include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
 #include "cuttlefish/host/libs/config/adb/adb.h"
-#include "cuttlefish/host/libs/config/config_flag.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/result/result_matchers.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_flags.h"
+#include "cuttlefish/result/assert.h"
 
 namespace cuttlefish {
 
-struct TestData {
-  INJECT(TestData(AdbConfig& config, AdbConfigFragment& fragment))
-      : config(config), fragment(fragment) {}
-
-  AdbConfig& config;
-  AdbConfigFragment& fragment;
-};
-
-fruit::Component<TestData> TestComponent() {
-  return fruit::createComponent()
-      .install(AdbConfigComponent)
-      .install(AdbConfigFlagComponent)
-      .install(AdbConfigFragmentComponent)
-      .install(ConfigFlagPlaceholder);
-}
-
 TEST(AdbConfigTest, SetFromFlags) {
-  fruit::Injector<TestData> injector(TestComponent);
-  TestData& data = injector.get<TestData&>();
   std::vector<std::string> args = {
       "--adb_mode=vsock_tunnel,vsock_half_tunnel,native_vsock,unknown",
       "--run_adb_connector=false",
   };
-  auto flags = injector.getMultibindings<FlagFeature>();
-  auto processed = FlagFeature::ProcessFlags(flags, args);
-  ASSERT_THAT(processed, IsOk());
+  const AdbConfig config = CF_ASSERT(ParseAdbFlags(args));
   ASSERT_TRUE(args.empty());
 
-  std::set<AdbMode> modes = {AdbMode::VsockTunnel, AdbMode::VsockHalfTunnel,
-                             AdbMode::NativeVsock, AdbMode::Unknown};
-  ASSERT_EQ(data.config.Modes(), modes);
-  ASSERT_FALSE(data.config.RunConnector());
+  const std::set<AdbMode> modes = {AdbMode::VsockTunnel,
+                                   AdbMode::VsockHalfTunnel,
+                                   AdbMode::NativeVsock, AdbMode::Unknown};
+  ASSERT_EQ(config.Modes(), modes);
+  ASSERT_FALSE(config.RunConnector());
 }
 
 TEST(AdbConfigTest, SerializeDeserialize) {
-  fruit::Injector<TestData> injector1(TestComponent);
-  TestData& data1 = injector1.get<TestData&>();
-  ASSERT_TRUE(
-      data1.config.SetModes({AdbMode::VsockTunnel, AdbMode::VsockHalfTunnel,
-                             AdbMode::NativeVsock, AdbMode::Unknown}));
-  ASSERT_TRUE(data1.config.SetRunConnector(false));
+  AdbConfig config1;
+  AdbConfigFragment fragment1(config1);
+  config1.SetModes({AdbMode::VsockTunnel, AdbMode::VsockHalfTunnel,
+                    AdbMode::NativeVsock, AdbMode::Unknown});
+  config1.SetRunConnector(false);
 
-  fruit::Injector<TestData> injector2(TestComponent);
-  TestData& data2 = injector2.get<TestData&>();
-  ASSERT_TRUE(data2.fragment.Deserialize(data1.fragment.Serialize()));
-  ASSERT_EQ(data1.config.Modes(), data2.config.Modes());
-  ASSERT_EQ(data1.config.RunConnector(), data2.config.RunConnector());
+  AdbConfig config2;
+  AdbConfigFragment fragment2(config2);
+  ASSERT_TRUE(fragment2.Deserialize(fragment1.Serialize()));
+  ASSERT_EQ(config1.Modes(), config2.Modes());
+  ASSERT_EQ(config1.RunConnector(), config2.RunConnector());
 }
 
 }  // namespace cuttlefish
