@@ -3,7 +3,7 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "tpm2_tss",
     build_file = "@//build_external/tpm2_tss:BUILD.tpm2_tss.bazel",
-    commit = "70da4f245a575948712a7c2cf52de84213dc9db8",  # 2.4.0
+    commit = "b2d9cc978cd12e6b3782025273e98df8206af278",  # 4.2.3
     patch_strip = 1,
     patches = [
         "@//build_external/tpm2_tss:0001-boringssl-support.patch",

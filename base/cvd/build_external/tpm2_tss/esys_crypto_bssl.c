@@ -5,73 +5,90 @@
  ******************************************************************************/
 
 #ifdef HAVE_CONFIG_H
-#include <config.h>
+#include "config.h"
 #endif
 
-#include <openssl/bn.h>
-#include <openssl/cipher.h>
-#include <openssl/crypto.h>
-#include <openssl/evp.h>
-#include <openssl/hmac.h>
-#include <openssl/aes.h>
-#include <openssl/rand.h>
-#include <openssl/rsa.h>
-#include <openssl/engine.h>
-#include <openssl/mem.h>
-#include <openssl/ec.h>
-#include <openssl/ec_key.h>
-#include <stdio.h>
+#include <inttypes.h>         // for PRIu16
+#include <openssl/bn.h>       // for BN_free, BN_bin2bn, BN_bn2bin_padded
+#include <openssl/ec.h>       // for EC_POINT_free, EC_POINT_new, EC_GRO...
+#include <openssl/evp.h>      // for EVP_MD_CTX_free, EVP_MD_CTX_new...
+#include <openssl/hmac.h>     // for HMAC_CTX
+#include <openssl/obj_mac.h>  // for NID_sm2, NID_X9_62_prime192v1, NID_...
+#include <openssl/mem.h>      // for OPENSSL_free
+#include <openssl/rand.h>     // for RAND_bytes
+#include <openssl/rsa.h>      // for RSA_public_encrypt, RSA_padding_add...
+#include <stdlib.h>           // for calloc
+#include <string.h>           // for strlen
+#include "esys_crypto.h"      // for iesys_crypto_hash_get_digest_size
+#include "esys_crypto_bssl.h" // for OSSL_FREE
+#include "tss2_esys.h"        // for ESYS_CRYPTO_CONTEXT_BLOB
+#include "tss2_mu.h"          // for Tss2_MU_TPMS_ECC_POINT_Marshal
 
-#include "tss2_esys.h"
-
-#include "esys_crypto.h"
-#include "esys_crypto_bssl.h"
-
-#include "esys_iutil.h"
-#include "esys_mu.h"
 #define LOGMODULE esys_crypto
-#include "util/log.h"
-#include "util/aux_util.h"
+#include "util/log.h" // for goto_error, return_error, UNUSED
 
 /** Context to hold temporary values for iesys_crypto */
-typedef struct _IESYS_CRYPTO_CONTEXT {
+typedef struct ESYS_CRYPTO_CONTEXT_BLOB {
     enum {
         IESYS_CRYPTOSSL_TYPE_HASH = 1,
         IESYS_CRYPTOSSL_TYPE_HMAC,
     } type; /**< The type of context to hold; hash or hmac */
     union {
         struct {
-            EVP_MD_CTX  *ossl_context;
             const EVP_MD *ossl_hash_alg;
-            size_t hash_len;
-        } hash; /**< the state variables for a hash context */
+            EVP_MD_CTX *ossl_context;
+            size_t      hash_len;
+        } hash; /**< the state variables for a HASH context */
         struct {
-            HMAC_CTX *ossl_context;
+            HMAC_CTX     *ossl_context;
             const EVP_MD *ossl_hash_alg;
-            size_t hmac_len;
-        } hmac; /**< the state variables for an hmac context */
+            size_t        hmac_len;
+        } hmac; /**< the state variables for an HMAC context */
     };
 } IESYS_CRYPTOSSL_CONTEXT;
 
-const EVP_MD *
-get_bssl_hash_md(TPM2_ALG_ID hashAlg)
-{
+static IESYS_CRYPTOSSL_CONTEXT *
+iesys_cryptbssl_context_new() {
+    IESYS_CRYPTOSSL_CONTEXT *ctx;
+
+    if (!(ctx = calloc(1, sizeof(IESYS_CRYPTOSSL_CONTEXT))))
+        return NULL;
+
+    return ctx;
+}
+
+static void
+iesys_cryptbssl_context_free(IESYS_CRYPTOSSL_CONTEXT *ctx) {
+    if (!ctx)
+        return;
+
+    EVP_MD_CTX_free(ctx->hash.ossl_context);
+    SAFE_FREE(ctx);
+}
+
+static const EVP_MD *
+get_ossl_hash_md(TPM2_ALG_ID hashAlg) {
     switch (hashAlg) {
     case TPM2_ALG_SHA1:
         return EVP_sha1();
-        break;
     case TPM2_ALG_SHA256:
         return EVP_sha256();
-        break;
     case TPM2_ALG_SHA384:
         return EVP_sha384();
-        break;
     case TPM2_ALG_SHA512:
         return EVP_sha512();
-        break;
     default:
         return NULL;
     }
+}
+
+static int
+iesys_cryptbssl_context_set_hash_md(IESYS_CRYPTOSSL_CONTEXT *ctx, TPM2_ALG_ID hashAlg) {
+    ctx->hash.ossl_hash_alg = get_ossl_hash_md(hashAlg);
+    if (!ctx->hash.ossl_hash_alg)
+        return 0;
+
+    return 1;
 }
 
 /** Provide the context for the computation of a hash digest.
@@ -85,46 +102,44 @@ get_bssl_hash_md(TPM2_ALG_ID hashAlg)
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_hash_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
-                           TPM2_ALG_ID hashAlg)
-{
+iesys_cryptbssl_hash_start(ESYS_CRYPTO_CONTEXT_BLOB **context,
+                           TPM2_ALG_ID                hashAlg,
+                           void                      *userdata) {
+    UNUSED(userdata);
+
     TSS2_RC r = TSS2_RC_SUCCESS;
-    LOG_TRACE("call: context=%p hashAlg=%"PRIu16, context, hashAlg);
+    LOG_TRACE("call: context=%p hashAlg=%" PRIu16, context, hashAlg);
     return_if_null(context, "Context is NULL", TSS2_ESYS_RC_BAD_REFERENCE);
     return_if_null(context, "Null-Pointer passed for context", TSS2_ESYS_RC_BAD_REFERENCE);
-    IESYS_CRYPTOSSL_CONTEXT *mycontext;
-    mycontext = calloc(1, sizeof(IESYS_CRYPTOSSL_CONTEXT));
+
+    IESYS_CRYPTOSSL_CONTEXT *mycontext = iesys_cryptbssl_context_new();
     return_if_null(mycontext, "Out of Memory", TSS2_ESYS_RC_MEMORY);
     mycontext->type = IESYS_CRYPTOSSL_TYPE_HASH;
 
-    if (!(mycontext->hash.ossl_hash_alg = get_bssl_hash_md(hashAlg))) {
-        goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED,
-                   "Unsupported hash algorithm (%"PRIu16")", cleanup, hashAlg);
+    if (!iesys_cryptbssl_context_set_hash_md(mycontext, hashAlg)) {
+        goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED, "Unsupported hash algorithm (%" PRIu16 ")",
+                   cleanup, hashAlg);
     }
 
     if (iesys_crypto_hash_get_digest_size(hashAlg, &mycontext->hash.hash_len)) {
-        goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED,
-                   "Unsupported hash algorithm (%"PRIu16")", cleanup, hashAlg);
+        goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED, "Unsupported hash algorithm (%" PRIu16 ")",
+                   cleanup, hashAlg);
     }
 
-    if (!(mycontext->hash.ossl_context =  EVP_MD_CTX_create())) {
+    if (!(mycontext->hash.ossl_context = EVP_MD_CTX_create())) {
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Error EVP_MD_CTX_create", cleanup);
     }
 
-    if (1 != EVP_DigestInit_ex(mycontext->hash.ossl_context,
-                               mycontext->hash.ossl_hash_alg,
-                               NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Errror EVP_DigestInit_ex", cleanup);
+    if (1 != EVP_DigestInit(mycontext->hash.ossl_context, mycontext->hash.ossl_hash_alg)) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Errror EVP_DigestInit", cleanup);
     }
 
-    *context = (IESYS_CRYPTO_CONTEXT_BLOB *) mycontext;
+    *context = (ESYS_CRYPTO_CONTEXT_BLOB *)mycontext;
 
     return TSS2_RC_SUCCESS;
 
- cleanup:
-    if (mycontext->hash.ossl_context)
-        EVP_MD_CTX_destroy(mycontext->hash.ossl_context);
-    SAFE_FREE(mycontext);
+cleanup:
+    iesys_cryptbssl_context_free(mycontext);
 
     return r;
 }
@@ -140,16 +155,18 @@ iesys_cryptbssl_hash_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
  * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters.
  */
 TSS2_RC
-iesys_cryptbssl_hash_update(IESYS_CRYPTO_CONTEXT_BLOB * context,
-                            const uint8_t * buffer, size_t size)
-{
-    LOG_TRACE("called for context %p, buffer %p and size %zd", context, buffer,
-              size);
+iesys_cryptbssl_hash_update(ESYS_CRYPTO_CONTEXT_BLOB *context,
+                            const uint8_t            *buffer,
+                            size_t                    size,
+                            void                     *userdata) {
+    UNUSED(userdata);
+
+    LOG_TRACE("called for context %p, buffer %p and size %zd", context, buffer, size);
     if (context == NULL || buffer == NULL) {
         LOG_ERROR("Null-Pointer passed");
         return TSS2_ESYS_RC_BAD_REFERENCE;
     }
-    IESYS_CRYPTOSSL_CONTEXT *mycontext = (IESYS_CRYPTOSSL_CONTEXT *) context;
+    IESYS_CRYPTOSSL_CONTEXT *mycontext = (IESYS_CRYPTOSSL_CONTEXT *)context;
     if (mycontext->type != IESYS_CRYPTOSSL_TYPE_HASH) {
         LOG_ERROR("bad context");
         return TSS2_ESYS_RC_BAD_REFERENCE;
@@ -164,27 +181,6 @@ iesys_cryptbssl_hash_update(IESYS_CRYPTO_CONTEXT_BLOB * context,
     return TSS2_RC_SUCCESS;
 }
 
-/** Update the digest value of a digest object from a TPM2B object.
- *
- * The context of a digest object will be updated according to the hash
- * algorithm of the context.
- * @param[in,out] context The context of the digest object which will be updated.
- * @param[in] b The TPM2B object for the update.
- * @retval TSS2_RC_SUCCESS on success.
- * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters.
- */
-TSS2_RC
-iesys_cryptbssl_hash_update2b(IESYS_CRYPTO_CONTEXT_BLOB * context, TPM2B * b)
-{
-    LOG_TRACE("called for context-pointer %p and 2b-pointer %p", context, b);
-    if (context == NULL || b == NULL) {
-        LOG_ERROR("Null-Pointer passed");
-        return TSS2_ESYS_RC_BAD_REFERENCE;
-    }
-    TSS2_RC ret = iesys_cryptbssl_hash_update(context, &b->buffer[0], b->size);
-    return ret;
-}
-
 /** Get the digest value of a digest object and close the context.
  *
  * The digest value will written to a passed buffer and the resources of the
@@ -197,17 +193,20 @@ iesys_cryptbssl_hash_update2b(IESYS_CRYPTO_CONTEXT_BLOB * context, TPM2B * b)
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_hash_finish(IESYS_CRYPTO_CONTEXT_BLOB ** context,
-                            uint8_t * buffer, size_t * size)
-{
+iesys_cryptbssl_hash_finish(ESYS_CRYPTO_CONTEXT_BLOB **context,
+                            uint8_t                   *buffer,
+                            size_t                    *size,
+                            void                      *userdata) {
+    UNUSED(userdata);
+
     unsigned int digest_size = 0;
 
-    LOG_TRACE("called for context-pointer %p, buffer %p and size-pointer %p",
-              context, buffer, size);
+    LOG_TRACE("called for context-pointer %p, buffer %p and size-pointer %p", context, buffer,
+              size);
     if (context == NULL || *context == NULL || buffer == NULL || size == NULL) {
         return_error(TSS2_ESYS_RC_BAD_REFERENCE, "Null-Pointer passed");
     }
-    IESYS_CRYPTOSSL_CONTEXT *mycontext = * context;
+    IESYS_CRYPTOSSL_CONTEXT *mycontext = *context;
     if (mycontext->type != IESYS_CRYPTOSSL_TYPE_HASH) {
         return_error(TSS2_ESYS_RC_BAD_REFERENCE, "bad context");
     }
@@ -216,20 +215,19 @@ iesys_cryptbssl_hash_finish(IESYS_CRYPTO_CONTEXT_BLOB ** context,
         return_error(TSS2_ESYS_RC_BAD_SIZE, "Buffer too small");
     }
 
-    if (1 != EVP_DigestFinal_ex(mycontext->hash.ossl_context, buffer, &digest_size)) {
+    if (1 != EVP_DigestFinal(mycontext->hash.ossl_context, buffer, &digest_size)) {
         return_error(TSS2_ESYS_RC_GENERAL_FAILURE, "Ossl error.");
     }
 
     if (digest_size != mycontext->hash.hash_len) {
-        return_error(TSS2_ESYS_RC_GENERAL_FAILURE,
-                     "Invalid size computed by EVP_DigestFinal_ex");
+        return_error(TSS2_ESYS_RC_GENERAL_FAILURE, "Invalid size computed by EVP_DigestFinal");
     }
 
     LOGBLOB_TRACE(buffer, mycontext->hash.hash_len, "read hash result");
 
     *size = mycontext->hash.hash_len;
-    EVP_MD_CTX_destroy(mycontext->hash.ossl_context);
-    free(mycontext);
+
+    iesys_cryptbssl_context_free(mycontext);
     *context = NULL;
 
     return TSS2_RC_SUCCESS;
@@ -241,22 +239,21 @@ iesys_cryptbssl_hash_finish(IESYS_CRYPTO_CONTEXT_BLOB ** context,
  * @param[in,out] context The context of the digest object.
  */
 void
-iesys_cryptbssl_hash_abort(IESYS_CRYPTO_CONTEXT_BLOB ** context)
-{
+iesys_cryptbssl_hash_abort(ESYS_CRYPTO_CONTEXT_BLOB **context, void *userdata) {
+    UNUSED(userdata);
+
     LOG_TRACE("called for context-pointer %p", context);
     if (context == NULL || *context == NULL) {
         LOG_DEBUG("Null-Pointer passed");
         return;
     }
-    IESYS_CRYPTOSSL_CONTEXT *mycontext =
-        (IESYS_CRYPTOSSL_CONTEXT *) * context;
+    IESYS_CRYPTOSSL_CONTEXT *mycontext = (IESYS_CRYPTOSSL_CONTEXT *)*context;
     if (mycontext->type != IESYS_CRYPTOSSL_TYPE_HASH) {
         LOG_DEBUG("bad context");
         return;
     }
 
-    EVP_MD_CTX_destroy(mycontext->hash.ossl_context);
-    free(mycontext);
+    iesys_cryptbssl_context_free(mycontext);
     *context = NULL;
 }
 
@@ -276,10 +273,12 @@ iesys_cryptbssl_hash_abort(IESYS_CRYPTO_CONTEXT_BLOB ** context)
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_hmac_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
+iesys_cryptbssl_hmac_start(ESYS_CRYPTO_CONTEXT_BLOB ** context,
                            TPM2_ALG_ID hashAlg,
-                           const uint8_t * key, size_t size)
+                           const uint8_t * key, size_t size,
+                               void *userdata)
 {
+    UNUSED(userdata);
     TSS2_RC r = TSS2_RC_SUCCESS;
 
     LOG_TRACE("called for context-pointer %p and hmacAlg %d", context, hashAlg);
@@ -291,7 +290,7 @@ iesys_cryptbssl_hmac_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
     IESYS_CRYPTOSSL_CONTEXT *mycontext = calloc(1, sizeof(IESYS_CRYPTOSSL_CONTEXT));
     return_if_null(mycontext, "Out of Memory", TSS2_ESYS_RC_MEMORY);
 
-    if (!(mycontext->hmac.ossl_hash_alg = get_bssl_hash_md(hashAlg))) {
+    if (!(mycontext->hmac.ossl_hash_alg = get_ossl_hash_md(hashAlg))) {
         goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED,
                    "Unsupported hash algorithm (%"PRIu16")", cleanup, hashAlg);
     }
@@ -314,7 +313,7 @@ iesys_cryptbssl_hmac_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
 
     mycontext->type = IESYS_CRYPTOSSL_TYPE_HMAC;
 
-    *context = (IESYS_CRYPTO_CONTEXT_BLOB *) mycontext;
+    *context = (ESYS_CRYPTO_CONTEXT_BLOB *) mycontext;
 
     return TSS2_RC_SUCCESS;
 
@@ -336,9 +335,11 @@ iesys_cryptbssl_hmac_start(IESYS_CRYPTO_CONTEXT_BLOB ** context,
  * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters.
  */
 TSS2_RC
-iesys_cryptbssl_hmac_update(IESYS_CRYPTO_CONTEXT_BLOB * context,
-                            const uint8_t * buffer, size_t size)
+iesys_cryptbssl_hmac_update(ESYS_CRYPTO_CONTEXT_BLOB * context,
+                            const uint8_t * buffer, size_t size,
+                               void *userdata)
 {
+    UNUSED(userdata);
     LOG_TRACE("called for context %p, buffer %p and size %zd",
               context, buffer, size);
     if (context == NULL || buffer == NULL) {
@@ -359,26 +360,6 @@ iesys_cryptbssl_hmac_update(IESYS_CRYPTO_CONTEXT_BLOB * context,
     return TSS2_RC_SUCCESS;
 }
 
-/** Update and HMAC digest value from a TPM2B object.
- *
- * The context of a digest object will be updated according to the hash
- * algorithm and the key of the context.
- * @param[in,out] context The context of the digest object which will be updated.
- * @param[in] b The TPM2B object for the update.
- * @retval TSS2_RC_SUCCESS on success.
- * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters.
- */
-TSS2_RC
-iesys_cryptbssl_hmac_update2b(IESYS_CRYPTO_CONTEXT_BLOB * context, TPM2B * b)
-{
-    LOG_TRACE("called for context-pointer %p and 2b-pointer %p", context, b);
-    if (context == NULL || b == NULL) {
-        return_error(TSS2_ESYS_RC_BAD_REFERENCE, "Null-Pointer passed");
-    }
-    TSS2_RC ret = iesys_cryptbssl_hmac_update(context, &b->buffer[0], b->size);
-    return ret;
-}
-
 /** Write the HMAC digest value to a byte buffer and close the context.
  *
  * The digest value will written to a passed buffer and the resources of the
@@ -392,9 +373,11 @@ iesys_cryptbssl_hmac_update2b(IESYS_CRYPTO_CONTEXT_BLOB * context, TPM2B * b)
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_hmac_finish(IESYS_CRYPTO_CONTEXT_BLOB ** context,
-                            uint8_t * buffer, size_t * size)
+iesys_cryptbssl_hmac_finish(ESYS_CRYPTO_CONTEXT_BLOB ** context,
+                            uint8_t * buffer, size_t * size,
+                               void *userdata)
 {
+    UNUSED(userdata);
     unsigned int out_len;
     TSS2_RC r = TSS2_RC_SUCCESS;
 
@@ -427,38 +410,16 @@ iesys_cryptbssl_hmac_finish(IESYS_CRYPTO_CONTEXT_BLOB ** context,
     return r;
 }
 
-/** Write the HMAC digest value to a TPM2B object and close the context.
- *
- * The digest value will written to a passed TPM2B object and the resources of
- * the HMAC object are released.
- * @param[in,out] context The context of the HMAC object.
- * @param[out] hmac The buffer for the digest value (caller-allocated).
- * @retval TSS2_RC_SUCCESS on success.
- * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters.
- * @retval TSS2_ESYS_RC_BAD_SIZE if the size passed is lower than the HMAC length.
- * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
- */
-TSS2_RC
-iesys_cryptbssl_hmac_finish2b(IESYS_CRYPTO_CONTEXT_BLOB ** context, TPM2B * hmac)
-{
-    LOG_TRACE("called for context-pointer %p and 2b-pointer %p", context, hmac);
-    if (context == NULL || *context == NULL || hmac == NULL) {
-        return_error(TSS2_ESYS_RC_BAD_REFERENCE, "Null-Pointer passed");
-    }
-    size_t s = hmac->size;
-    TSS2_RC ret = iesys_cryptbssl_hmac_finish(context, &hmac->buffer[0], &s);
-    hmac->size = s;
-    return ret;
-}
-
 /** Release the resources of an HAMC object.
  *
  * The assigned resources will be released and the context will be set to NULL.
  * @param[in,out] context The context of the HMAC object.
  */
 void
-iesys_cryptbssl_hmac_abort(IESYS_CRYPTO_CONTEXT_BLOB ** context)
+iesys_cryptbssl_hmac_abort(ESYS_CRYPTO_CONTEXT_BLOB ** context,
+                               void *userdata)
 {
+    UNUSED(userdata);
     LOG_TRACE("called for context-pointer %p", context);
     if (context == NULL || *context == NULL) {
         LOG_DEBUG("Null-Pointer passed");
@@ -489,22 +450,23 @@ iesys_cryptbssl_hmac_abort(IESYS_CRYPTO_CONTEXT_BLOB ** context)
  * NOTE: the TPM should not be used to obtain the random data
  */
 TSS2_RC
-iesys_cryptbssl_random2b(TPM2B_NONCE * nonce, size_t num_bytes)
-{
+iesys_cryptbssl_random2b(TPM2B_NONCE *nonce, size_t num_bytes, void *userdata) {
+    UNUSED(userdata);
+
+    int rc;
     const RAND_METHOD *rand_save = RAND_get_rand_method();
+    RAND_set_rand_method(RAND_OpenSSL());
 
     if (num_bytes == 0) {
-        nonce->size = sizeof(TPMU_HA);
+        nonce->size = sizeof(nonce->buffer);
     } else {
         nonce->size = num_bytes;
     }
 
-    if (1 != RAND_bytes(&nonce->buffer[0], nonce->size)) {
-        RAND_set_rand_method(rand_save);
-        return_error(TSS2_ESYS_RC_GENERAL_FAILURE,
-                     "Failure in random number generator.");
-    }
+    rc = RAND_bytes(&nonce->buffer[0], nonce->size);
     RAND_set_rand_method(rand_save);
+    if (rc != 1)
+        return_error(TSS2_ESYS_RC_GENERAL_FAILURE, "Failure in random number generator.");
     return TSS2_RC_SUCCESS;
 }
 
@@ -529,8 +491,10 @@ iesys_cryptbssl_pk_encrypt(TPM2B_PUBLIC * pub_tpm_key,
                            BYTE * in_buffer,
                            size_t max_out_size,
                            BYTE * out_buffer,
-                           size_t * out_size, const char *label)
+                           size_t * out_size, const char *label,
+                               void *userdata)
 {
+    UNUSED(userdata);
     const RAND_METHOD *rand_save = RAND_get_rand_method();
 
     TSS2_RC r = TSS2_RC_SUCCESS;
@@ -542,7 +506,7 @@ iesys_cryptbssl_pk_encrypt(TPM2B_PUBLIC * pub_tpm_key,
     int padding;
     char *label_copy = NULL;
 
-    if (!(hashAlg = get_bssl_hash_md(pub_tpm_key->publicArea.nameAlg))) {
+    if (!(hashAlg = get_ossl_hash_md(pub_tpm_key->publicArea.nameAlg))) {
         LOG_ERROR("Unsupported hash algorithm (%"PRIu16")",
                   pub_tpm_key->publicArea.nameAlg);
         RAND_set_rand_method(rand_save);
@@ -594,14 +558,6 @@ iesys_cryptbssl_pk_encrypt(TPM2B_PUBLIC * pub_tpm_key,
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
                    "Could not create evp key.", cleanup);
     }
-#if OPENSSL_VERSION_NUMBER < 0x10100000L
-    if (!BN_bin2bn(pub_tpm_key->publicArea.unique.rsa.buffer,
-                           pub_tpm_key->publicArea.unique.rsa.size,
-                           rsa_key->n)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Could not create rsa n.", cleanup);
-    }
-#else
     BIGNUM *n = NULL;
     if (!(n = BN_bin2bn(pub_tpm_key->publicArea.unique.rsa.buffer,
                         pub_tpm_key->publicArea.unique.rsa.size,
@@ -614,7 +570,6 @@ iesys_cryptbssl_pk_encrypt(TPM2B_PUBLIC * pub_tpm_key,
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
                    "Could not set rsa n.", cleanup);
     }
-#endif
 
     if (1 != EVP_PKEY_set1_RSA(evp_rsa_key, rsa_key)) {
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
@@ -690,8 +645,7 @@ iesys_cryptbssl_pk_encrypt(TPM2B_PUBLIC * pub_tpm_key,
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE The internal crypto engine failed.
  */
 static TSS2_RC
-tpm_pub_to_ossl_pub(EC_GROUP *group, TPM2B_PUBLIC *key, EC_POINT **tpm_pub_key)
-{
+tpm_pub_to_ossl_pub(EC_GROUP *group, TPM2B_PUBLIC *key, EC_POINT **tpm_pub_key) {
 
     TSS2_RC r = TSS2_RC_SUCCESS;
     BIGNUM *bn_x = NULL;
@@ -699,39 +653,30 @@ tpm_pub_to_ossl_pub(EC_GROUP *group, TPM2B_PUBLIC *key, EC_POINT **tpm_pub_key)
 
     /* Create the big numbers for the coordinates of the point */
     if (!(bn_x = BN_bin2bn(&key->publicArea.unique.ecc.x.buffer[0],
-                           key->publicArea.unique.ecc.x.size,
-                           NULL))) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Create big num from byte buffer.", cleanup);
+                           key->publicArea.unique.ecc.x.size, NULL))) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create big num from byte buffer.", cleanup);
     }
 
     if (!(bn_y = BN_bin2bn(&key->publicArea.unique.ecc.y.buffer[0],
-                           key->publicArea.unique.ecc.y.size,
-                           NULL))) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Create big num from byte buffer.", cleanup);
+                           key->publicArea.unique.ecc.y.size, NULL))) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create big num from byte buffer.", cleanup);
     }
 
     /* Create the ec point with the affine coordinates of the TPM point */
     if (!(*tpm_pub_key = EC_POINT_new(group))) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Create point.", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create point.", cleanup);
     }
 
-    if (1 != EC_POINT_set_affine_coordinates_GFp(group,
-                                                 *tpm_pub_key, bn_x,
-                                                 bn_y, NULL)) {
+    if (1 != EC_POINT_set_affine_coordinates(group, *tpm_pub_key, bn_x, bn_y, NULL)) {
         OSSL_FREE(*tpm_pub_key, EC_POINT);
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Set affine coordinates", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Set affine coordinates", cleanup);
     }
 
     if (1 != EC_POINT_is_on_curve(group, *tpm_pub_key, NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "The TPM point is not on the curve", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "The TPM point is not on the curve", cleanup);
     }
 
- cleanup:
+cleanup:
     OSSL_FREE(bn_x, BN);
     OSSL_FREE(bn_y, BN);
 
@@ -756,24 +701,28 @@ tpm_pub_to_ossl_pub(EC_GROUP *group, TPM2B_PUBLIC *key, EC_POINT **tpm_pub_key)
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE The internal crypto engine failed.
  */
 TSS2_RC
-iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC *key,
-                               size_t max_out_size,
+iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC        *key,
+                               size_t               max_out_size,
                                TPM2B_ECC_PARAMETER *Z,
-                               TPMS_ECC_POINT *Q,
-                               BYTE * out_buffer,
-                               size_t * out_size)
-{
-    TSS2_RC r = TSS2_RC_SUCCESS;
-    EC_GROUP *group = NULL;               /* Group defines the used curve */
-    EC_KEY *eph_ec_key = NULL;            /* Ephemeral ec key of application */
-    const EC_POINT *eph_pub_key = NULL;   /* Public part of ephemeral key */
-    EC_POINT *tpm_pub_key = NULL;         /* Public part of TPM key */
+                               TPMS_ECC_POINT      *Q,
+                               BYTE                *out_buffer,
+                               size_t              *out_size,
+                               void                *userdata) {
+    UNUSED(userdata);
+
+    TSS2_RC       r = TSS2_RC_SUCCESS;
+    EC_GROUP     *group = NULL; /* Group defines the used curve */
+    EVP_PKEY_CTX *ctx = NULL;
+    EVP_PKEY     *eph_pkey = NULL;
+    const EC_POINT *eph_pub_key = NULL; /* Public part of ephemeral key */
+    const BIGNUM   *eph_priv_key = NULL;
+    EC_POINT *tpm_pub_key = NULL; /* Public part of TPM key */
     EC_POINT *mul_eph_tpm = NULL;
-    BIGNUM *bn_x = NULL;
-    BIGNUM *bn_y = NULL;
-    size_t key_size;
-    int curveId;
-    size_t offset;
+    BIGNUM   *bn_x = NULL;
+    BIGNUM   *bn_y = NULL;
+    size_t    key_size;
+    int       curveId;
+    size_t    offset;
 
     /* Set ossl constant for curve type and create group for curve */
     switch (key->publicArea.parameters.eccDetail.curveID) {
@@ -797,37 +746,39 @@ iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC *key,
         curveId = NID_secp521r1;
         key_size = 66;
         break;
+#ifdef NID_sm2
+    case TPM2_ECC_SM2_P256:
+        curveId = NID_sm2;
+        key_size = 32;
+        break;
+#endif
     default:
-        return_error(TSS2_ESYS_RC_NOT_IMPLEMENTED,
-                     "ECC curve not implemented.");
+        return_error(TSS2_ESYS_RC_NOT_IMPLEMENTED, "ECC curve not implemented.");
     }
 
     if (!(group = EC_GROUP_new_by_curve_name(curveId))) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Create group for curve", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create group for curve", cleanup);
     }
 
     /* Create ephemeral key */
-    if (!(eph_ec_key = EC_KEY_new())) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Create ec key", cleanup);
-    }
-    if (1 !=   EC_KEY_set_group(eph_ec_key , group)) {
-
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Set group", cleanup);
+    if ((ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, NULL)) == NULL || EVP_PKEY_keygen_init(ctx) <= 0) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Initialize ec key generation", cleanup);
     }
 
-    if (1 != EC_KEY_generate_key(eph_ec_key)) {
+    if (EVP_PKEY_CTX_set_ec_paramgen_curve_nid(ctx, curveId) <= 0
+        || EVP_PKEY_keygen(ctx, &eph_pkey) <= 0) {
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Generate ec key", cleanup);
     }
 
-    if (!(eph_pub_key =  EC_KEY_get0_public_key(eph_ec_key))) {
+    EC_KEY *eph_ec_key = EVP_PKEY_get0_EC_KEY(eph_pkey);
+
+    if (!(eph_pub_key = EC_KEY_get0_public_key(eph_ec_key))) {
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Get public key", cleanup);
     }
 
+    eph_priv_key = EC_KEY_get0_private_key(eph_ec_key);
     if (1 != EC_POINT_is_on_curve(group, eph_pub_key, NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Ephemeral public key is on curve",cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Ephemeral public key is on curve", cleanup);
     }
 
     /* Write affine coordinates of ephemeral pub key to TPM point Q */
@@ -839,20 +790,16 @@ iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC *key,
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create bignum", cleanup);
     }
 
-    if (1 != EC_POINT_get_affine_coordinates_GFp(group, eph_pub_key, bn_x,
-                                                 bn_y, NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Get affine x coordinate", cleanup);
+    if (1 != EC_POINT_get_affine_coordinates(group, eph_pub_key, bn_x, bn_y, NULL)) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Get affine coordinates", cleanup);
     }
 
     if (1 != BN_bn2bin_padded(&Q->x.buffer[0], key_size, bn_x)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Write big num byte buffer", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Write big num byte buffer", cleanup);
     }
 
     if (1 != BN_bn2bin_padded(&Q->y.buffer[0], key_size, bn_y)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Write big num byte buffer", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Write big num byte buffer", cleanup);
     }
 
     Q->x.size = key_size;
@@ -862,44 +809,38 @@ iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC *key,
     r = tpm_pub_to_ossl_pub(group, key, &tpm_pub_key);
     goto_if_error(r, "Convert TPM pub point to ossl pub point", cleanup);
 
-    /* Multiply the ephemeral private key with TPM public key */
-    const BIGNUM * eph_priv_key = EC_KEY_get0_private_key(eph_ec_key);
-
     if (!(mul_eph_tpm = EC_POINT_new(group))) {
         goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Create point.", cleanup);
     }
 
-    if (1 != EC_POINT_mul(group, mul_eph_tpm, NULL,
-                          tpm_pub_key, eph_priv_key, NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "ec point multiplication", cleanup);
+    /* Multiply the ephemeral private key with TPM public key */
+    if (1 != EC_POINT_mul(group, mul_eph_tpm, NULL, tpm_pub_key, eph_priv_key, NULL)) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "ec point multiplication", cleanup);
     }
 
     /* Write the x-part of the affine coordinate to Z */
-    if (1 != EC_POINT_get_affine_coordinates_GFp(group, mul_eph_tpm, bn_x,
-                                                 bn_y, NULL)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Get affine x coordinate", cleanup);
+    if (1 != EC_POINT_get_affine_coordinates(group, mul_eph_tpm, bn_x, bn_y, NULL)) {
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Get affine x coordinate", cleanup);
     }
 
     if (1 != BN_bn2bin_padded(&Z->buffer[0], key_size, bn_x)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Write big num byte buffer", cleanup);
+        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Write big num byte buffer", cleanup);
     }
 
     Z->size = key_size;
 
     /* Write the public ephemeral key in TPM format to out buffer */
     offset = 0;
-    r = Tss2_MU_TPMS_ECC_POINT_Marshal(Q,  &out_buffer[0], max_out_size, &offset);
+    r = Tss2_MU_TPMS_ECC_POINT_Marshal(Q, &out_buffer[0], max_out_size, &offset);
     goto_if_error(r, "Error marshaling", cleanup);
     *out_size = offset;
 
- cleanup:
+cleanup:
     OSSL_FREE(mul_eph_tpm, EC_POINT);
     OSSL_FREE(tpm_pub_key, EC_POINT);
-    OSSL_FREE(group,EC_GROUP);
-    OSSL_FREE(eph_ec_key, EC_KEY);
+    OSSL_FREE(group, EC_GROUP);
+    OSSL_FREE(ctx, EVP_PKEY_CTX);
+    OSSL_FREE(eph_pkey, EVP_PKEY);
     /* Note: free of eph_pub_key already done by free of eph_ec_key */
     OSSL_FREE(bn_x, BN);
     OSSL_FREE(bn_y, BN);
@@ -911,84 +852,40 @@ iesys_cryptbssl_get_ecdh_point(TPM2B_PUBLIC *key,
  * @param[in] key key used for AES.
  * @param[in] tpm_sym_alg AES type in TSS2 notation (must be TPM2_ALG_AES).
  * @param[in] key_bits Key size in bits.
- * @param[in] tpm_mode Block cipher mode of opertion in TSS2 notation (CFB).
+ * @param[in] tpm_mode Block cipher mode of operation in TSS2 notation (CFB).
  *            For parameter encryption only CFB can be used.
- * @param[in] blk_len Length Block length of AES.
- * @param[in,out] buffer Data to be encrypted. The encrypted date will be stored
+ * @param[in,out] buffer Data to be encrypted. The encrypted data will be stored
  *                in this buffer.
  * @param[in] buffer_size size of data to be encrypted.
- * @param[in] iv The initialization vector. The size is equal to blk_len.
+ * @param[in] iv The initialization vector.
+ * @param[in] userdata User data pointer (unused).
  * @retval TSS2_RC_SUCCESS on success, or TSS2_ESYS_RC_BAD_VALUE and
  * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters,
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_sym_aes_encrypt(uint8_t * key,
-                                TPM2_ALG_ID tpm_sym_alg,
+iesys_cryptbssl_sym_aes_encrypt(uint8_t          *key,
+                                TPM2_ALG_ID       tpm_sym_alg,
                                 TPMI_AES_KEY_BITS key_bits,
-                                TPM2_ALG_ID tpm_mode,
-                                size_t blk_len,
-                                uint8_t * buffer,
-                                size_t buffer_size,
-                                uint8_t * iv)
-{
-    TSS2_RC r = TSS2_RC_SUCCESS;
-    const EVP_CIPHER  *cipher_alg = NULL;
-    EVP_CIPHER_CTX *ctx = NULL;
-    int cipher_len;
+                                TPM2_ALG_ID       tpm_mode,
+                                uint8_t          *buffer,
+                                size_t            buffer_size,
+                                uint8_t          *iv,
+                                void             *userdata) {
+    UNUSED(userdata);
+    UNUSED(tpm_sym_alg);
+    UNUSED(key_bits);
+    UNUSED(tpm_mode);
+    UNUSED(buffer_size);
+    UNUSED(iv);
 
     if (key == NULL || buffer == NULL) {
         return_error(TSS2_ESYS_RC_BAD_REFERENCE, "Bad reference");
     }
 
-    LOGBLOB_TRACE(buffer, buffer_size, "IESYS AES input");
-
-    /* Parameter blk_len needed for other crypto libraries */
-    (void)blk_len;
-
-    // This would use EVP_aes_128_cfb128 and EVP_aes_256_cfb128, but they are in
-    // BoringSSL decrepit only.
-    (void)key_bits;
-    (void)tpm_mode;
-
-    goto_error(r, TSS2_ESYS_RC_BAD_VALUE,
-               "AES algorithm not implemented or illegal mode (CFB expected).",
-               cleanup);
-
-    if (tpm_sym_alg != TPM2_ALG_AES) {
-        goto_error(r, TSS2_ESYS_RC_BAD_VALUE,
-                   "AES encrypt called with wrong algorithm.", cleanup);
-    }
-
-    /* Create and initialize the context */
-    if(!(ctx = EVP_CIPHER_CTX_new())) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Initialize cipher context", cleanup);
-    }
-
-    if (1 != EVP_EncryptInit_ex(ctx, cipher_alg, NULL, key, iv)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Initialize cipher operation", cleanup);
-    }
-    if (1 != EVP_EncryptInit_ex(ctx, NULL, NULL, key, iv)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Set key and iv", cleanup);
-    }
-
-    /* Perform the encryption */
-    if (1 != EVP_EncryptUpdate(ctx, buffer, &cipher_len, buffer, buffer_size)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Encrypt update", cleanup);
-    }
-
-    if (1 != EVP_EncryptFinal_ex(ctx, buffer, &cipher_len)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Encrypt final", cleanup);
-    }
-    LOGBLOB_TRACE(buffer, buffer_size, "IESYS AES output");
-
- cleanup:
-
-    OSSL_FREE(ctx,EVP_CIPHER_CTX);
-
-    return r;
+    /* EVP_aes_128_cfb128 and EVP_aes_256_cfb128 are in BoringSSL decrepit only. */
+    return_error(TSS2_ESYS_RC_BAD_VALUE,
+                 "AES algorithm not implemented or illegal mode (CFB expected).");
 }
 
 /** Decrypt data with AES.
@@ -996,97 +893,53 @@ iesys_cryptbssl_sym_aes_encrypt(uint8_t * key,
  * @param[in] key key used for AES.
  * @param[in] tpm_sym_alg AES type in TSS2 notation (must be TPM2_ALG_AES).
  * @param[in] key_bits Key size in bits.
- * @param[in] tpm_mode Block cipher mode of opertion in TSS2 notation (CFB).
+ * @param[in] tpm_mode Block cipher mode of operation in TSS2 notation (CFB).
  *            For parameter encryption only CFB can be used.
- * @param[in] blk_len Length Block length of AES.
- * @param[in,out] buffer Data to be decrypted. The decrypted date will be stored
+ * @param[in,out] buffer Data to be decrypted. The decrypted data will be stored
  *                in this buffer.
- * @param[in] buffer_size size of data to be encrypted.
- * @param[in] iv The initialization vector. The size is equal to blk_len.
+ * @param[in] buffer_size size of data to be decrypted.
+ * @param[in] iv The initialization vector.
+ * @param[in] userdata User data pointer (unused).
  * @retval TSS2_RC_SUCCESS on success, or TSS2_ESYS_RC_BAD_VALUE and
  * @retval TSS2_ESYS_RC_BAD_REFERENCE for invalid parameters,
  * @retval TSS2_ESYS_RC_GENERAL_FAILURE for errors of the crypto library.
  */
 TSS2_RC
-iesys_cryptbssl_sym_aes_decrypt(uint8_t * key,
-                                TPM2_ALG_ID tpm_sym_alg,
+iesys_cryptbssl_sym_aes_decrypt(uint8_t          *key,
+                                TPM2_ALG_ID       tpm_sym_alg,
                                 TPMI_AES_KEY_BITS key_bits,
-                                TPM2_ALG_ID tpm_mode,
-                                size_t blk_len,
-                                uint8_t * buffer,
-                                size_t buffer_size,
-                                uint8_t * iv)
-{
-    TSS2_RC r = TSS2_RC_SUCCESS;
-    const EVP_CIPHER *cipher_alg = NULL;
-    EVP_CIPHER_CTX *ctx = NULL;
-    int cipher_len = 0;
-
-    /* Parameter blk_len needed for other crypto libraries */
-    (void)blk_len;
+                                TPM2_ALG_ID       tpm_mode,
+                                uint8_t          *buffer,
+                                size_t            buffer_size,
+                                uint8_t          *iv,
+                                void             *userdata) {
+    UNUSED(userdata);
+    UNUSED(tpm_sym_alg);
+    UNUSED(key_bits);
+    UNUSED(tpm_mode);
+    UNUSED(buffer_size);
+    UNUSED(iv);
 
     if (key == NULL || buffer == NULL) {
         return_error(TSS2_ESYS_RC_BAD_REFERENCE, "Bad reference");
     }
 
-    if (tpm_sym_alg != TPM2_ALG_AES) {
-        goto_error(r, TSS2_ESYS_RC_BAD_VALUE,
-                   "AES encrypt called with wrong algorithm.", cleanup);
-    }
-
-    // This would use EVP_aes_128_cfb128 and EVP_aes_256_cfb128, but they are in
-    // BoringSSL decrepit only.
-    (void)key_bits;
-    (void)tpm_mode;
-
-    goto_error(r, TSS2_ESYS_RC_NOT_IMPLEMENTED,
-               "AES algorithm not implemented.", cleanup);
-
-    /* Create and initialize the context */
-    if(!(ctx = EVP_CIPHER_CTX_new())) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Initialize cipher context", cleanup);
-    }
-
-    LOGBLOB_TRACE(buffer, buffer_size, "IESYS AES input");
-
-    if (1 != EVP_DecryptInit_ex(ctx, cipher_alg, NULL, key, iv)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE,
-                   "Initialize cipher operation", cleanup);
-    }
-
-    if (1 != EVP_DecryptInit_ex(ctx, NULL, NULL, key, iv)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Set key and iv", cleanup);
-    }
-
-    /* Perform the decryption */
-    if (1 != EVP_DecryptUpdate(ctx, buffer, &cipher_len, buffer, buffer_size)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Encrypt update", cleanup);
-    }
-
-    if (1 != EVP_DecryptFinal_ex(ctx, buffer, &cipher_len)) {
-        goto_error(r, TSS2_ESYS_RC_GENERAL_FAILURE, "Encrypt final", cleanup);
-    }
-    LOGBLOB_TRACE(buffer, buffer_size, "IESYS AES output");
-
- cleanup:
-
-    OSSL_FREE(ctx,EVP_CIPHER_CTX);
-    return r;
+    /* EVP_aes_128_cfb128 and EVP_aes_256_cfb128 are in BoringSSL decrepit only. */
+    return_error(TSS2_ESYS_RC_BAD_VALUE,
+                 "AES algorithm not implemented or illegal mode (CFB expected).");
 }
-
 
 /** Initialize OpenSSL crypto backend.
  *
  * Initialize OpenSSL internal tables.
  *
- * @retval TSS2_RC_SUCCESS always returned because OpenSSL_add_all_algorithms
+ * @retval TSS2_RC_SUCCESS always returned
  * does not deliver
  * a return code.
  */
 TSS2_RC
-iesys_cryptbssl_init() {
-    ENGINE_load_builtin_engines();
-    OpenSSL_add_all_algorithms();
+iesys_cryptbssl_init(void *userdata) {
+    UNUSED(userdata);
+
     return TSS2_RC_SUCCESS;
 }

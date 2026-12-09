@@ -14,7 +14,10 @@ _TPM2_TSS_COPTS = [
 cc_library(
     name = "tpm2_tss2_util",
     srcs = glob(
-        ["src/util/*.c"],
+        [
+            "src/util/*.c",
+            "src/util-io/*.c",
+        ],
         exclude = ["src/util/log.c"],
     ) + ["@//build_external/tpm2_tss:log.cpp"],
     hdrs = glob([
