@@ -30,8 +30,6 @@
 #include "cuttlefish/host/commands/cvd/cli/parser/load_config.pb.h"
 #include "cuttlefish/result/result.h"
 
-#define UI_DEFAULTS_MEMORY_MB 2048
-
 namespace cuttlefish {
 namespace {
 
@@ -121,19 +119,19 @@ static uint32_t Cpus(const Instance& instance) {
   }
 }
 
-static uint32_t MemoryMb(const Instance& instance) {
+static std::string MemoryMb(const Instance& instance) {
   if (instance.vm().has_memory_mb()) {
-    return instance.vm().memory_mb();
+    return std::to_string(instance.vm().memory_mb());
   } else {
-    return UI_DEFAULTS_MEMORY_MB;
+    return "unset";
   }
 }
 
-static bool UseSdcard(const Instance& instance) {
+static std::string UseSdcard(const Instance& instance) {
   if (instance.vm().has_use_sdcard()) {
-    return instance.vm().use_sdcard();
+    return instance.vm().use_sdcard() ? "true" : "false";
   } else {
-    return CF_DEFAULTS_USE_SDCARD;
+    return "unset";
   }
 }
 

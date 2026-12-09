@@ -83,6 +83,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/super_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_cvdalloc.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_block.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
@@ -567,7 +568,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_BOOL_VALUE(use_random_serial));
   UseCvdallocFlag use_cvdalloc_values =
       CF_EXPECT(UseCvdallocFlag::FromGlobalGflags(defaults));
-  std::vector<bool> use_sdcard_vec = CF_EXPECT(GET_FLAG_BOOL_VALUE(use_sdcard));
+  UseSdcardFlag use_sdcard_values =
+      CF_EXPECT(UseSdcardFlag::FromGlobalGflags());
   std::vector<bool> pause_in_bootloader_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(pause_in_bootloader));
   std::vector<std::string> uuid_vec = CF_EXPECT(GET_FLAG_STR_VALUE(uuid));
@@ -1078,11 +1080,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     std::vector<CuttlefishConfig::DisplayConfig> display_configs;
     // assume displays proto input has higher priority than original display
     // inputs
-    if (instances_display_configs.Config()) {
-      if (instance_index < instances_display_configs.Config()->size()) {
-        display_configs = (*instances_display_configs.Config())[instance_index];
-      }  // else display_configs is an empty vector
-    } else if (binding_displays_configs) {
+    if (instances_display_configs.Config() &&
+        instance_index < instances_display_configs.Config()->size()) {
+      display_configs = (*instances_display_configs.Config())[instance_index];
+    }
+    if (display_configs.empty() && binding_displays_configs) {
       display_configs = *binding_displays_configs;
     }
 
@@ -1120,7 +1122,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_touchpad_configs(touchpad_configs);
 
     const int memory_mb =
-        memory_mb_values.IsDefault() &&
+        memory_mb_values.IsDefaultForIndex(instance_index) &&
                 guest_configs[instance_index].memory_mb.has_value()
             ? *guest_configs[instance_index].memory_mb
             : memory_mb_values.ForIndex(instance_index);
@@ -1414,8 +1416,10 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
 
     const bool sdcard =
-        FlagOrGuestDefault("use_sdcard", use_sdcard_vec[instance_index],
-                           guest_configs[instance_index].use_sdcard);
+        use_sdcard_values.IsDefaultForIndex(instance_index) &&
+                guest_configs[instance_index].use_sdcard.has_value()
+            ? *guest_configs[instance_index].use_sdcard
+            : use_sdcard_values.ForIndex(instance_index);
     instance.set_use_sdcard(sdcard);
     if (sdcard) {
       if (VmManagerIsQemu(tmp_config_obj) &&

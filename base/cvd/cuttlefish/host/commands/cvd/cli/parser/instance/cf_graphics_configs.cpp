@@ -33,7 +33,6 @@
 namespace cuttlefish {
 namespace {
 
-using cvd::config::Display;
 using cvd::config::EnvironmentSpecification;
 using cvd::config::Instance;
 
@@ -52,13 +51,7 @@ Result<std::optional<std::string>> GenerateDisplayFlag(
   for (const auto& in_instance : cfg.instances()) {
     auto& out_instance = *all_instances_displays.add_instances();
 
-    auto& in_disp_raw = in_instance.graphics().displays();
-    std::vector<Display> in_displays(in_disp_raw.begin(), in_disp_raw.end());
-    if (in_displays.empty()) {
-      in_displays.emplace_back();  // At least one display, with default values
-    }
-
-    for (const auto& in_display : in_displays) {
+    for (const auto& in_display : in_instance.graphics().displays()) {
       auto& out_display = *out_instance.add_displays();
       if (in_display.has_width()) {
         out_display.set_width(in_display.width());
