@@ -5,18 +5,44 @@ package(
 )
 
 cf_cc_library(
+    name = "adb_config",
+    srcs = [
+        "adb_config.cpp",
+        "strings.cpp",
+    ],
+    hdrs = ["adb_config.h"],
+    deps = [
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
+    name = "adb_flags",
+    srcs = ["adb_flags.cpp"],
+    hdrs = ["adb_flags.h"],
+    deps = [
+        ":adb_config",
+        "//cuttlefish/common/libs/utils:container",
+        "//cuttlefish/flag_parser",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "adb",
     srcs = [
         "config.cpp",
         "data.cpp",
         "flags.cpp",
         "launch.cpp",
-        "strings.cpp",
     ],
     hdrs = ["adb.h"],
     deps = [
-        "//cuttlefish/common/libs/utils:container",
-        "//cuttlefish/flag_parser",
+        ":adb_config",
+        ":adb_flags",
         "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:config_flag",
         "//cuttlefish/host/libs/config:config_fragment",
@@ -27,8 +53,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@abseil-cpp//absl/strings",
-        "@abseil-cpp//absl/strings:string_view",
         "@fruit",
         "@jsoncpp",
     ],
@@ -39,9 +63,8 @@ cf_cc_test(
     srcs = ["test.cpp"],
     deps = [
         ":adb",
-        "//cuttlefish/host/libs/config:config_flag",
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/result:result_matchers",
-        "@fruit",
+        ":adb_config",
+        ":adb_flags",
+        "//cuttlefish/result:assert",
     ],
 )

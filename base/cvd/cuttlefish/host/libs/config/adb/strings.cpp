@@ -19,7 +19,7 @@
 
 #include "absl/strings/string_view.h"
 
-#include "cuttlefish/host/libs/config/adb/adb.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
 
 namespace cuttlefish {
 

@@ -40,7 +40,7 @@
 #include "cuttlefish/common/libs/utils/known_paths.h"
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/files/file_exists.h"
-#include "cuttlefish/host/libs/config/adb/adb.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
