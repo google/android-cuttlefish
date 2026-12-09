@@ -40,6 +40,7 @@ cf_cc_binary(
         "//:shared_libs_enabled": [
             "//:absl_shared",
             "//:fmt_shared",
+            "//:gflags_shared",
             "//:grpc_protobuf_shared",
             "//:jsoncpp_shared",
             "//cuttlefish/common/libs/fs:fs_shared",

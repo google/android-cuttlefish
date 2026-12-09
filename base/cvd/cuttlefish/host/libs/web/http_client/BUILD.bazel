@@ -1,3 +1,4 @@
+load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
 load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
@@ -206,5 +207,39 @@ cf_cc_library(
         "//cuttlefish/host/libs/web/http_client:curl_global_init",
         "@abseil-cpp//absl/strings:string_view",
         "@curl",
+    ],
+)
+
+cc_shared_library(
+    name = "http_client_shared",
+    dynamic_deps = [
+        "//:absl_shared",
+        "//:curl_shared",
+        "//:fmt_shared",
+        "//:jsoncpp_shared",
+        "//cuttlefish/common/libs/fs:fs_shared",
+        "//cuttlefish/common/libs/utils:files_shared",
+        "//cuttlefish/result:result_shared",
+    ],
+    exports_filter = [
+        "//cuttlefish/host/libs/web/http_client:__subpackages__",
+    ],
+    shared_lib_name = "libcuttlefish_bazel_http_client.so",
+    user_link_flags = [
+        "-Wl,-rpath,$ORIGIN/",
+    ],
+    deps = [
+        ":curl_http_client",
+        ":curl_share",
+        ":curl_url",
+        ":http_client",
+        ":http_client_pool",
+        ":http_file",
+        ":http_json",
+        ":http_probe",
+        ":http_string",
+        ":retrying_http_client",
+        ":scrub_secrets",
+        ":url_escape",
     ],
 )

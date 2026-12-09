@@ -17,6 +17,7 @@ cf_cc_binary(
             "//:absl_shared",
             "//:boringssl_shared",
             "//:fmt_shared",
+            "//:gflags_shared",
             "//:grpc_protobuf_shared",
             "//cuttlefish/common/libs/fs:fs_shared",
             "//cuttlefish/result:result_shared",

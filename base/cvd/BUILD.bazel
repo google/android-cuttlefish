@@ -203,3 +203,31 @@ cc_shared_library(
         "@zlib",
     ],
 )
+
+cc_shared_library(
+    name = "curl_shared",
+    dynamic_deps = [
+        ":boringssl_shared",
+    ],
+    exports_filter = [
+        "@curl//:__subpackages__",
+    ],
+    shared_lib_name = "libcuttlefish_bazel_curl.so",
+    user_link_flags = [
+        "-Wl,-rpath,$ORIGIN/",
+    ],
+    deps = [
+        "@curl",
+    ],
+)
+
+cc_shared_library(
+    name = "gflags_shared",
+    exports_filter = [
+        "@gflags//:__subpackages__",
+    ],
+    shared_lib_name = "libcuttlefish_bazel_gflags.so",
+    deps = [
+        "@gflags",
+    ],
+)

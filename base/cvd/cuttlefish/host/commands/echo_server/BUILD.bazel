@@ -37,6 +37,7 @@ cf_cc_binary(
         "//:shared_libs_enabled": [
             "//:absl_shared",
             "//:boringssl_shared",
+            "//:gflags_shared",
             "//:grpc_protobuf_shared",
         ],
         "//conditions:default": [],

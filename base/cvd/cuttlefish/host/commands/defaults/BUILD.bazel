@@ -9,6 +9,24 @@ cf_build_test(name = "defaults_build_test")
 cf_cc_binary(
     name = "cf_defaults",
     srcs = ["defaults.cpp"],
+    dynamic_deps = select({
+        "//:shared_libs_enabled": [
+            "//:absl_shared",
+            "//:curl_shared",
+            "//:fmt_shared",
+            "//:jsoncpp_shared",
+            "//cuttlefish/common/libs/utils:files_shared",
+            "//cuttlefish/host/libs/web/http_client:http_client_shared",
+            "//cuttlefish/result:result_shared",
+        ],
+        "//conditions:default": [],
+    }),
+    linkopts = select({
+        "//:shared_libs_enabled": [
+            "-Wl,-rpath,$ORIGIN/../lib/cuttlefish-common/lib64",
+        ],
+        "//conditions:default": [],
+    }),
     deps = [
         "//cuttlefish/common/libs/key_equals_value",
         "//cuttlefish/host/libs/web/http_client:curl_http_client",
