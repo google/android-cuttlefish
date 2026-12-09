@@ -23,7 +23,6 @@
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
-#include "fruit/fruit.h"
 #include "gflags/gflags.h"
 #include "google/protobuf/text_format.h"
 #include "google/rpc/code.pb.h"
@@ -49,6 +48,7 @@
 #include "cuttlefish/host/frontend/webrtc/webrtc_commands.pb.h"
 #include "cuttlefish/host/libs/audio/channel_layout.h"
 #include "cuttlefish/host/libs/audio_connector/server.h"
+#include "cuttlefish/host/libs/config/custom_actions.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/host/libs/config/openwrt_args.h"
@@ -130,12 +130,6 @@ std::unique_ptr<AudioServer> CreateAudioServer() {
   close(FLAGS_audio_server_fd);
   return std::make_unique<AudioServer>(audio_server_fd);
 }
-
-fruit::Component<CustomActionConfigProvider> WebRtcComponent() {
-  return fruit::createComponent()
-      .install(ConfigFlagPlaceholder)
-      .install(CustomActionsComponent);
-};
 
 Result<void> ControlLoop(SharedFD control_socket,
                          DisplayHandler& display_handler,
@@ -578,13 +572,9 @@ int CuttlefishMain() {
     action_server_fds[server] = fd;
   }
 
-  fruit::Injector<CustomActionConfigProvider> injector(WebRtcComponent);
-  for (auto& fragment : injector.getMultibindings<ConfigFragment>()) {
-    CHECK(cvd_config->LoadFragment(*fragment))
-        << "Failed to load config fragment";
-  }
-
-  const auto& actions_provider = injector.get<CustomActionConfigProvider&>();
+  CustomActionConfig actions_provider;
+  CHECK(cvd_config->LoadFragment(actions_provider))
+      << "Failed to load custom actions config fragment";
 
   for (const auto& custom_action :
        actions_provider.CustomShellActions(instance.id())) {
