@@ -74,6 +74,26 @@ cf_cc_binary(
     srcs = [
         "metrics_transmitter.cc",
     ],
+    dynamic_deps = select({
+        "//:shared_libs_enabled": [
+            "//:absl_shared",
+            "//:curl_shared",
+            "//:fmt_shared",
+            "//:grpc_protobuf_shared",
+            "//:jsoncpp_shared",
+            "//cuttlefish/common/libs/fs:fs_shared",
+            "//cuttlefish/common/libs/utils:files_shared",
+            "//cuttlefish/host/libs/web/http_client:http_client_shared",
+            "//cuttlefish/result:result_shared",
+        ],
+        "//conditions:default": [],
+    }),
+    linkopts = select({
+        "//:shared_libs_enabled": [
+            "-Wl,-rpath,$ORIGIN/../../cuttlefish-common/lib64",
+        ],
+        "//conditions:default": [],
+    }),
     deps = [
         "//cuttlefish/common/libs/utils:tee_logging",
         "//cuttlefish/metrics/external_proto:clientanalytics_cc_proto",

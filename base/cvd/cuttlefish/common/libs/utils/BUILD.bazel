@@ -124,6 +124,7 @@ cc_shared_library(
     dynamic_deps = [
         "//:absl_shared",
         "//:fmt_shared",
+        "//:jsoncpp_shared",
         "//cuttlefish/common/libs/fs:fs_shared",
         "//cuttlefish/result:result_shared",
     ],
@@ -139,6 +140,7 @@ cc_shared_library(
     ],
     deps = [
         ":files",
+        ":json",
         ":users",
         "//cuttlefish/common/libs/utils:in_sandbox",
         "//cuttlefish/posix:rename",
