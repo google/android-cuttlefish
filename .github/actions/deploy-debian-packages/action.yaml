@@ -31,7 +31,7 @@ runs:
 
       pushd "${INPUTS_PATH}"
       for package in "${PACKAGES[@]}"; do
-        DEB=$(find . -type f -name "${package}_*.deb")
+        DEB=$(find . -maxdepth 1 -type f -name "${package}_*.deb")
         test -f "${DEB}"
         PKG=$(dpkg-deb -f "${DEB}" Package)
         VER=$(dpkg-deb -f "${DEB}" Version)
