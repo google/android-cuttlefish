@@ -34,7 +34,16 @@ index 51ddb56..f43ce71 100644
          let out_dir = env::var("OUT_DIR").unwrap();
          let profile = env::var("PROFILE").unwrap();
          let jobs = env::var("JOBS").unwrap_or("4".to_string());
-@@ -82,7 +98,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
+@@ -74,6 +90,8 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
+             .arg(&current_dir)
+             .arg("-j")
+             .arg(&jobs)
++            .arg("CC_STATIC_LIBRARY(libminijail.pic.a)")
++            .arg("libminijailpreload.pic.o")
+             .status()?;
+         if !status.success() {
+             std::process::exit(status.code().unwrap_or(1));
+@@ -82,7 +99,7 @@ fn set_up_libminijail() -> io::Result<PathBuf> {
          println!("cargo:rustc-link-lib=static=minijail.pic");
      }
  

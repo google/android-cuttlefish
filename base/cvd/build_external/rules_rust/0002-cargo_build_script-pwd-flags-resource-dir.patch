@@ -1,6 +1,6 @@
 --- a/cargo/private/cargo_build_script.bzl
 +++ b/cargo/private/cargo_build_script.bzl
-@@ -232,7 +232,28 @@
+@@ -232,7 +232,31 @@
              res.append(arg)
      return res
  
@@ -16,8 +16,11 @@
 +    res = []
 +    fix_next_arg = False
 +    for arg in args:
++        s, opt, path = arg.partition("-resource-dir=")
 +        if fix_next_arg and not paths.is_absolute(arg):
 +            res.append("${{pwd}}/{}".format(arg))
++        elif opt and not s and not paths.is_absolute(path):
++            res.append("{}${{pwd}}/{}".format(opt, path))
 +        else:
 +            res.append(arg)
 +
