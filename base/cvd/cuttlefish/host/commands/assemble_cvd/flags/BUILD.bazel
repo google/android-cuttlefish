@@ -309,6 +309,17 @@ cf_cc_library(
     ],
 )
 
+cf_cc_test(
+    name = "per_instance_unset_test",
+    srcs = ["per_instance_unset_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd/flags:memory_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:use_sdcard",
+        "//cuttlefish/result:result_matchers",
+        "@gflags",
+    ],
+)
+
 cf_cc_library(
     name = "qemu_binary_dir",
     srcs = ["qemu_binary_dir.cc"],
