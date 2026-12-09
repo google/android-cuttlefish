@@ -130,7 +130,11 @@ cc_library(
         "include/keymaster/soft_key_factory.h",
         "include/keymaster/wrapped_key.h",
     ],
-    cxxopts = ["-std=c++20"],
+    cxxopts = [
+        "-std=c++20",
+        "-include",
+        "new",
+    ],
     strip_include_prefix = "include",
     deps = [
         "@android_hardware_libhardware//:keymaster",

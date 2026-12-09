@@ -1,0 +1,15 @@
+diff --git a/include/gatekeeper/gatekeeper_messages.h b/include/gatekeeper/gatekeeper_messages.h
+index 0000000..1111111 100644
+--- a/include/gatekeeper/gatekeeper_messages.h
++++ b/include/gatekeeper/gatekeeper_messages.h
+@@ -162,8 +162,8 @@ struct GateKeeperMessage {
+     }
+ 
+     gatekeeper_error_t error;
+-    uint32_t user_id;
+-    uint32_t retry_timeout;
++    uint32_t user_id = 0;
++    uint32_t retry_timeout = 0;
+ };
+ 
+ struct VerifyRequest : public GateKeeperMessage {
