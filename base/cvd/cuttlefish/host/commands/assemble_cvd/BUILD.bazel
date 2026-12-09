@@ -458,6 +458,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd/flags:super_image",
         "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
         "//cuttlefish/host/commands/assemble_cvd/flags:use_cvdalloc",
+        "//cuttlefish/host/commands/assemble_cvd/flags:use_sdcard",
         "//cuttlefish/host/commands/assemble_cvd/flags:vendor_boot_image",
         "//cuttlefish/host/commands/assemble_cvd/flags:vhost_user_block",
         "//cuttlefish/host/commands/assemble_cvd/flags:vm_manager",
