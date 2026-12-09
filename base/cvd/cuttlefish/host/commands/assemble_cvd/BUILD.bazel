@@ -560,6 +560,23 @@ cf_cc_library(
 )
 
 cf_cc_test(
+    name = "config_flag_precedence_test",
+    srcs = ["config_flag_precedence_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:assemble_cvd_flags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:memory_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:config_flag",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings",
+        "@fruit",
+        "@gflags",
+    ],
+)
+
+cf_cc_test(
     name = "guest_config_test",
     srcs = ["guest_config_test.cc"],
     deps = [

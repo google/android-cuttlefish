@@ -117,7 +117,14 @@ class ConfigReader : public FlagFeature {
 // b/554046764
 bool ShouldPadWithUnset(absl::string_view flag) {
   static constexpr std::array kFlags = {
+      "dpi",
+      "enable_vhal_proxy_server",
       "gpu_mode",
+      "memory_mb",
+      "refresh_rate_hz",
+      "use_sdcard",
+      "x_res",
+      "y_res",
   };
   return Contains(kFlags, flag);
 }
