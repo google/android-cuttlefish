@@ -40,7 +40,7 @@ class JCardSimInterface {
 
   // This function transmits the data to JCardSimulator and
   // returns the response from simulator back to the caller.
-  Result<std::vector<uint8_t>> Transmit(const uint8_t* data, size_t len) const;
+  Result<std::vector<uint8_t>> Transmit(const uint8_t* bytes, size_t len) const;
 
  private:
   Result<void> PersonalizeKeymintApplet(JNIEnv* env);
@@ -51,7 +51,7 @@ class JCardSimInterface {
                                             uint8_t channel_number);
   Result<std::vector<uint8_t>> PreSharedKey();
   Result<std::vector<uint8_t>> InternalTransmit(JNIEnv* env,
-                                                const uint8_t* data,
+                                                const uint8_t* bytes,
                                                 size_t len) const;
 
   jobject jcardsim_proxy_inst_;

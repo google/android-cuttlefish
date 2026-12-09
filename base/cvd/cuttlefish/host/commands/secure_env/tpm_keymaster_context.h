@@ -83,7 +83,7 @@ class TpmKeymasterContext : public keymaster::KeymasterContext {
       size_t* algorithms_count) const override;
 
   keymaster_error_t UpgradeKeyBlob(
-      const keymaster::KeymasterKeyBlob& key_to_upgrade,
+      const keymaster::KeymasterKeyBlob& blob_to_upgrade,
       const keymaster::AuthorizationSet& upgrade_params,
       keymaster::KeymasterKeyBlob* upgraded_key) const override;
 
@@ -92,8 +92,8 @@ class TpmKeymasterContext : public keymaster::KeymasterContext {
       const keymaster::AuthorizationSet& additional_params,
       keymaster::UniquePtr<keymaster::Key>* key) const override;
 
-  keymaster_error_t AddRngEntropy(const uint8_t* buf,
-                                  size_t length) const override;
+  keymaster_error_t AddRngEntropy(const uint8_t* buffer,
+                                  size_t size) const override;
 
   keymaster::KeymasterEnforcement* enforcement_policy() override;
 
@@ -124,7 +124,7 @@ class TpmKeymasterContext : public keymaster::KeymasterContext {
   keymaster_error_t CheckConfirmationToken(
       const uint8_t* input_data, size_t input_data_size,
       const uint8_t confirmation_token[keymaster::kConfirmationTokenSize])
-      const;
+      const override;
 
   keymaster::RemoteProvisioningContext* GetRemoteProvisioningContext()
       const override;

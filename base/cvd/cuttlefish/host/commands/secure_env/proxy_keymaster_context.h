@@ -135,7 +135,7 @@ class ProxyKeymasterContext : public keymaster::KeymasterContext {
   keymaster_error_t CheckConfirmationToken(
       const uint8_t* input_data, size_t input_data_size,
       const uint8_t confirmation_token[keymaster::kConfirmationTokenSize])
-      const {
+      const override {
     return wrapped_.CheckConfirmationToken(input_data, input_data_size,
                                            confirmation_token);
   }
@@ -153,7 +153,7 @@ class ProxyKeymasterContext : public keymaster::KeymasterContext {
   }
   keymaster_error_t SetVerifiedBootInfo(
       std::string_view verified_boot_state, std::string_view bootloader_state,
-      const std::vector<uint8_t>& vbmeta_digest) {
+      const std::vector<uint8_t>& vbmeta_digest) override {
     return wrapped_.SetVerifiedBootInfo(verified_boot_state, bootloader_state,
                                         vbmeta_digest);
   }

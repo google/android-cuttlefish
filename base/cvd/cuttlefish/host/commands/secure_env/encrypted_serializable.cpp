@@ -48,6 +48,12 @@ static bool CreateKey(TpmResourceManager& resource_manager,  // in
     return false;
   }
 
+  // The default maximum AES key size in the simulator is 128.
+  TPMT_SYM_DEF_OBJECT sym_def = {
+      .algorithm = TPM2_ALG_AES,
+      .keyBits = {.aes = 128},
+      .mode = {.aes = TPM2_ALG_CFB},
+  };
   TPMT_PUBLIC public_area = {
       .type = TPM2_ALG_SYMCIPHER,
       .nameAlg = TPM2_ALG_SHA256,
@@ -55,13 +61,8 @@ static bool CreateKey(TpmResourceManager& resource_manager,  // in
           (TPMA_OBJECT_USERWITHAUTH | TPMA_OBJECT_DECRYPT |
            TPMA_OBJECT_SIGN_ENCRYPT | TPMA_OBJECT_FIXEDTPM |
            TPMA_OBJECT_FIXEDPARENT | TPMA_OBJECT_SENSITIVEDATAORIGIN),
-      .authPolicy.size = 0,
-      .parameters.symDetail.sym = {
-          .algorithm = TPM2_ALG_AES,
-          .keyBits.aes =
-              128,  // The default maximum AES key size in the simulator.
-          .mode.aes = TPM2_ALG_CFB,
-      },
+      .authPolicy = {.size = 0},
+      .parameters = {.symDetail = {.sym = sym_def}},
   };
 
   TPM2B_TEMPLATE public_template = {};

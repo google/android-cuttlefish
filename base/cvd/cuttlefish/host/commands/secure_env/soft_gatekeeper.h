@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 extern "C" {
 #include <crypto_scrypt.h>
 #include <openssl/rand.h>
