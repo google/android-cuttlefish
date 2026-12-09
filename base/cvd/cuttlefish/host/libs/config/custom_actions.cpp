@@ -15,6 +15,8 @@
  */
 #include "cuttlefish/host/libs/config/custom_actions.h"
 
+#include <stddef.h>
+
 #include <optional>
 #include <ostream>
 #include <string>
@@ -208,8 +210,8 @@ std::string DefaultCustomActionConfig() {
   return "";
 }
 
-int get_instance_order(const std::string& id_str) {
-  int instance_index = 0;
+size_t get_instance_order(const std::string& id_str) {
+  size_t instance_index = 0;
   const auto& config = CuttlefishConfig::Get();
   for (const auto& instance : config->Instances()) {
     if (instance.id() == id_str) {
@@ -257,92 +259,40 @@ class CustomActionConfigImpl : public CustomActionConfigProvider {
                 .Setter([this](absl::string_view arg) -> Result<void> {
                   // Load the custom action from the --config preset file.
                   if (arg == "unset" || arg == "\"unset\"") {
-                    AddEmptyJsonCustomActionConfigs();
+                    actions_.AddEmptyJsonCustomActionConfigs();
                     return {};
                   }
-                  auto custom_action_array =
+                  const Json::Value custom_action_array =
                       CF_EXPECT(ParseJson(arg),
                                 "Could not read custom actions config flag");
-                  CF_EXPECT(AddJsonCustomActionConfigs(custom_action_array));
+                  CF_EXPECT(
+                      actions_.AddJsonCustomActionConfigs(custom_action_array));
                   return {};
                 })) {}
 
   std::vector<CustomShellActionConfig> CustomShellActions(
       const std::string& id_str = std::string()) const override {
-    int instance_index = 0;
-    if (instance_actions_.empty()) {
-      // No Custom Action input, return empty vector
-      return {};
-    }
-
-    if (!id_str.empty()) {
-      instance_index = get_instance_order(id_str);
-    }
-    if (instance_index >= instance_actions_.size()) {
-      instance_index = 0;
-    }
-    return instance_actions_[instance_index].custom_shell_actions_;
+    return actions_.CustomShellActions(id_str);
   }
 
   std::vector<CustomActionServerConfig> CustomActionServers(
       const std::string& id_str = std::string()) const override {
-    int instance_index = 0;
-    if (instance_actions_.empty()) {
-      // No Custom Action input, return empty vector
-      return {};
-    }
-
-    if (!id_str.empty()) {
-      instance_index = get_instance_order(id_str);
-    }
-    if (instance_index >= instance_actions_.size()) {
-      instance_index = 0;
-    }
-    return instance_actions_[instance_index].custom_action_servers_;
+    return actions_.CustomActionServers(id_str);
   }
 
   std::vector<CustomDeviceStateActionConfig> CustomDeviceStateActions(
       const std::string& id_str = std::string()) const override {
-    int instance_index = 0;
-    if (instance_actions_.empty()) {
-      // No Custom Action input, return empty vector
-      return {};
-    }
-
-    if (!id_str.empty()) {
-      instance_index = get_instance_order(id_str);
-    }
-    if (instance_index >= instance_actions_.size()) {
-      instance_index = 0;
-    }
-    return instance_actions_[instance_index].custom_device_state_actions_;
+    return actions_.CustomDeviceStateActions(id_str);
   }
 
   // ConfigFragment
-  Json::Value Serialize() const override {
-    Json::Value actions_array(Json::arrayValue);
-    for (const auto& each_instance_actions_ : instance_actions_) {
-      actions_array.append(
-          ToJson(each_instance_actions_.custom_action_instance_id_));
-      for (const auto& action : each_instance_actions_.custom_shell_actions_) {
-        actions_array.append(ToJson(action));
-      }
-      for (const auto& action : each_instance_actions_.custom_action_servers_) {
-        actions_array.append(ToJson(action));
-      }
-      for (const auto& action :
-           each_instance_actions_.custom_device_state_actions_) {
-        actions_array.append(ToJson(action));
-      }
-    }
-    return actions_array;
-  }
+  Json::Value Serialize() const override { return actions_.Serialize(); }
   bool Deserialize(const Json::Value& custom_actions_json) override {
-    return AddJsonCustomActionConfigs(custom_actions_json);
+    return actions_.Deserialize(custom_actions_json);
   }
 
   // FlagFeature
-  std::string Name() const override { return "CustomActionConfig"; }
+  std::string Name() const override { return actions_.Name(); }
   std::unordered_set<FlagFeature*> Dependencies() const override {
     return {static_cast<FlagFeature*>(&config_)};
   }
@@ -353,14 +303,15 @@ class CustomActionConfigImpl : public CustomActionConfigProvider {
       // no custom action flag input
       custom_action_config_.push_back(DefaultCustomActionConfig());
     }
-    for (const auto& config : custom_action_config_) {
+    for (const std::string& config : custom_action_config_) {
       if (!config.empty()) {
-        std::string config_contents = CF_EXPECT(ReadFileContents(config));
-        auto custom_action_array = CF_EXPECT(ParseJson(config_contents));
-        CF_EXPECTF(AddJsonCustomActionConfigs(custom_action_array),
+        const std::string config_contents = CF_EXPECT(ReadFileContents(config));
+        const Json::Value custom_action_array =
+            CF_EXPECT(ParseJson(config_contents));
+        CF_EXPECTF(actions_.AddJsonCustomActionConfigs(custom_action_array),
                    "Failed to parse config at \"{}\"", config);
       } else {
-        AddEmptyJsonCustomActionConfigs();
+        actions_.AddEmptyJsonCustomActionConfigs();
       }
     }
     return {};
@@ -371,89 +322,160 @@ class CustomActionConfigImpl : public CustomActionConfigProvider {
   }
 
  private:
-  struct InstanceActions {
-    std::vector<CustomShellActionConfig> custom_shell_actions_;
-    std::vector<CustomActionServerConfig> custom_action_servers_;
-    std::vector<CustomDeviceStateActionConfig> custom_device_state_actions_;
-    CustomActionInstanceID custom_action_instance_id_;
-  };
-
   std::vector<Flag> Flags() const {
     return {custom_action_config_flag_, custom_actions_flag_};
-  }
-
-  void AddEmptyJsonCustomActionConfigs() {
-    InstanceActions instance_action;
-    instance_action.custom_action_instance_id_.instance_id =
-        std::to_string(instance_actions_.size());
-    instance_actions_.push_back(instance_action);
-  }
-
-  bool AddJsonCustomActionConfigs(const Json::Value& custom_action_array) {
-    if (custom_action_array.type() != Json::arrayValue) {
-      LOG(ERROR) << "Expected a JSON array of custom actions";
-      return false;
-    }
-    InstanceActions instance_action;
-    instance_action.custom_action_instance_id_.instance_id = "-1";
-
-    for (const auto& custom_action : custom_action_array) {
-      // for multi-instances case, assume instance_id, shell_command,
-      // server and device_states comes together before next instance
-      bool has_instance_id = custom_action.isMember(kCustomActionInstanceID);
-      bool has_shell_command =
-          custom_action.isMember(kCustomActionShellCommand);
-      bool has_server = custom_action.isMember(kCustomActionServer);
-      bool has_device_states =
-          custom_action.isMember(kCustomActionDeviceStates);
-      if (!!has_shell_command + !!has_server + !!has_device_states +
-              !!has_instance_id !=
-          1) {
-        LOG(ERROR) << "Custom action must contain exactly one of "
-                      "shell_command, server, device_states or instance_id";
-        return false;
-      }
-
-      if (has_shell_command) {
-        auto config = GetCustomShellActionConfigFromJson(custom_action);
-        instance_action.custom_shell_actions_.push_back(config);
-      } else if (has_server) {
-        auto config = GetCustomActionServerConfigFromJson(custom_action);
-        instance_action.custom_action_servers_.push_back(config);
-      } else if (has_device_states) {
-        auto config = GetCustomDeviceStateActionConfigFromJson(custom_action);
-        instance_action.custom_device_state_actions_.push_back(config);
-      } else if (has_instance_id) {
-        auto config = GetCustomActionInstanceIDFromJson(custom_action);
-        if (instance_action.custom_action_instance_id_.instance_id != "-1") {
-          // already has instance id, start a new instance
-          instance_actions_.push_back(instance_action);
-          instance_action = InstanceActions();
-        }
-        instance_action.custom_action_instance_id_ = config;
-      } else {
-        LOG(ERROR) << "Unknown custom action type.";
-        return false;
-      }
-    }
-    if (instance_action.custom_action_instance_id_.instance_id == "-1") {
-      // default id "-1" which means no instance id assigned yet
-      // at this time, just assign the # of instance as ID
-      instance_action.custom_action_instance_id_.instance_id =
-          std::to_string(instance_actions_.size());
-    }
-    instance_actions_.push_back(instance_action);
-    return true;
   }
 
   ConfigFlag& config_;
   Flag custom_action_config_flag_;
   std::vector<std::string> custom_action_config_;
   Flag custom_actions_flag_;
-  std::vector<InstanceActions> instance_actions_;
+  CustomActionConfig actions_;
 };
 
 }  // namespace
+
+std::optional<size_t> CustomActionConfig::InstanceIndex(
+    const std::string& id_str) const {
+  if (instance_actions_.empty()) {
+    return std::nullopt;
+  }
+  size_t instance_index = 0;
+  if (!id_str.empty()) {
+    instance_index = get_instance_order(id_str);
+  }
+  if (instance_index >= instance_actions_.size()) {
+    instance_index = 0;
+  }
+  return instance_index;
+}
+
+std::vector<CustomShellActionConfig> CustomActionConfig::CustomShellActions(
+    const std::string& id_str) const {
+  const std::optional<size_t> index = InstanceIndex(id_str);
+  if (!index.has_value()) {
+    // No Custom Action input, return empty vector
+    return {};
+  }
+  return instance_actions_[*index].custom_shell_actions_;
+}
+
+std::vector<CustomActionServerConfig> CustomActionConfig::CustomActionServers(
+    const std::string& id_str) const {
+  const std::optional<size_t> index = InstanceIndex(id_str);
+  if (!index.has_value()) {
+    // No Custom Action input, return empty vector
+    return {};
+  }
+  return instance_actions_[*index].custom_action_servers_;
+}
+
+std::vector<CustomDeviceStateActionConfig>
+CustomActionConfig::CustomDeviceStateActions(const std::string& id_str) const {
+  const std::optional<size_t> index = InstanceIndex(id_str);
+  if (!index.has_value()) {
+    // No Custom Action input, return empty vector
+    return {};
+  }
+  return instance_actions_[*index].custom_device_state_actions_;
+}
+
+std::string CustomActionConfig::Name() const { return "CustomActionConfig"; }
+
+Json::Value CustomActionConfig::Serialize() const {
+  Json::Value actions_array(Json::arrayValue);
+  for (const InstanceActions& each_instance_actions : instance_actions_) {
+    actions_array.append(
+        ToJson(each_instance_actions.custom_action_instance_id_));
+    for (const CustomShellActionConfig& action :
+         each_instance_actions.custom_shell_actions_) {
+      actions_array.append(ToJson(action));
+    }
+    for (const CustomActionServerConfig& action :
+         each_instance_actions.custom_action_servers_) {
+      actions_array.append(ToJson(action));
+    }
+    for (const CustomDeviceStateActionConfig& action :
+         each_instance_actions.custom_device_state_actions_) {
+      actions_array.append(ToJson(action));
+    }
+  }
+  return actions_array;
+}
+
+bool CustomActionConfig::Deserialize(const Json::Value& custom_actions_json) {
+  return AddJsonCustomActionConfigs(custom_actions_json);
+}
+
+void CustomActionConfig::AddEmptyJsonCustomActionConfigs() {
+  InstanceActions instance_action;
+  instance_action.custom_action_instance_id_.instance_id =
+      std::to_string(instance_actions_.size());
+  instance_actions_.push_back(instance_action);
+}
+
+bool CustomActionConfig::AddJsonCustomActionConfigs(
+    const Json::Value& custom_action_array) {
+  if (custom_action_array.type() != Json::arrayValue) {
+    LOG(ERROR) << "Expected a JSON array of custom actions";
+    return false;
+  }
+  InstanceActions instance_action;
+  instance_action.custom_action_instance_id_.instance_id = "-1";
+
+  for (const Json::Value& custom_action : custom_action_array) {
+    // for multi-instances case, assume instance_id, shell_command,
+    // server and device_states comes together before next instance
+    const bool has_instance_id =
+        custom_action.isMember(kCustomActionInstanceID);
+    const bool has_shell_command =
+        custom_action.isMember(kCustomActionShellCommand);
+    const bool has_server = custom_action.isMember(kCustomActionServer);
+    const bool has_device_states =
+        custom_action.isMember(kCustomActionDeviceStates);
+    if (!!has_shell_command + !!has_server + !!has_device_states +
+            !!has_instance_id !=
+        1) {
+      LOG(ERROR) << "Custom action must contain exactly one of "
+                    "shell_command, server, device_states or instance_id";
+      return false;
+    }
+
+    if (has_shell_command) {
+      const CustomShellActionConfig config =
+          GetCustomShellActionConfigFromJson(custom_action);
+      instance_action.custom_shell_actions_.push_back(config);
+    } else if (has_server) {
+      const CustomActionServerConfig config =
+          GetCustomActionServerConfigFromJson(custom_action);
+      instance_action.custom_action_servers_.push_back(config);
+    } else if (has_device_states) {
+      const CustomDeviceStateActionConfig config =
+          GetCustomDeviceStateActionConfigFromJson(custom_action);
+      instance_action.custom_device_state_actions_.push_back(config);
+    } else if (has_instance_id) {
+      const CustomActionInstanceID config =
+          GetCustomActionInstanceIDFromJson(custom_action);
+      if (instance_action.custom_action_instance_id_.instance_id != "-1") {
+        // already has instance id, start a new instance
+        instance_actions_.push_back(instance_action);
+        instance_action = InstanceActions();
+      }
+      instance_action.custom_action_instance_id_ = config;
+    } else {
+      LOG(ERROR) << "Unknown custom action type.";
+      return false;
+    }
+  }
+  if (instance_action.custom_action_instance_id_.instance_id == "-1") {
+    // default id "-1" which means no instance id assigned yet
+    // at this time, just assign the # of instance as ID
+    instance_action.custom_action_instance_id_.instance_id =
+        std::to_string(instance_actions_.size());
+  }
+  instance_actions_.push_back(instance_action);
+  return true;
+}
 
 fruit::Component<fruit::Required<ConfigFlag>, CustomActionConfigProvider>
 CustomActionsComponent() {

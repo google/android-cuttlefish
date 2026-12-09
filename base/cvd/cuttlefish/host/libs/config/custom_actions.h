@@ -15,11 +15,14 @@
  */
 #pragma once
 
+#include <stddef.h>
+
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "fruit/fruit.h"
+#include "json/value.h"
 
 #include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
@@ -55,6 +58,36 @@ struct CustomActionServerConfig {
 struct CustomDeviceStateActionConfig {
   ControlPanelButton button;
   std::vector<DeviceState> device_states;
+};
+
+class CustomActionConfig : public ConfigFragment {
+ public:
+  std::vector<CustomShellActionConfig> CustomShellActions(
+      const std::string& id_str = std::string()) const;
+  std::vector<CustomActionServerConfig> CustomActionServers(
+      const std::string& id_str = std::string()) const;
+  std::vector<CustomDeviceStateActionConfig> CustomDeviceStateActions(
+      const std::string& id_str = std::string()) const;
+
+  void AddEmptyJsonCustomActionConfigs();
+  bool AddJsonCustomActionConfigs(const Json::Value& custom_action_array);
+
+  // ConfigFragment
+  std::string Name() const override;
+  Json::Value Serialize() const override;
+  bool Deserialize(const Json::Value& custom_actions_json) override;
+
+ private:
+  struct InstanceActions {
+    std::vector<CustomShellActionConfig> custom_shell_actions_;
+    std::vector<CustomActionServerConfig> custom_action_servers_;
+    std::vector<CustomDeviceStateActionConfig> custom_device_state_actions_;
+    CustomActionInstanceID custom_action_instance_id_;
+  };
+
+  std::optional<size_t> InstanceIndex(const std::string& id_str) const;
+
+  std::vector<InstanceActions> instance_actions_;
 };
 
 class CustomActionConfigProvider : public FlagFeature, public ConfigFragment {
