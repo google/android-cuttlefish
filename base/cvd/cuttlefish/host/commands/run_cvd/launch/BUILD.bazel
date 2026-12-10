@@ -483,6 +483,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/run_cvd/launch:virtual_tuner_server",
         "//cuttlefish/host/commands/run_cvd/launch:webrtc_controller",
         "//cuttlefish/host/libs/config:config_utils",
+        "//cuttlefish/host/libs/config:custom_action_config",
         "//cuttlefish/host/libs/config:custom_actions",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:gpu_mode",

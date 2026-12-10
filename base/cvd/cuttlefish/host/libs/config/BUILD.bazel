@@ -86,9 +86,22 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "custom_actions",
-    srcs = ["custom_actions.cpp"],
-    hdrs = ["custom_actions.h"],
+    name = "custom_action_config",
+    srcs = ["custom_action_config.cpp"],
+    hdrs = ["custom_action_config.h"],
+    deps = [
+        "//cuttlefish/host/libs/config:config_fragment",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/log:check",
+        "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "custom_action_flags",
+    srcs = ["custom_action_flags.cpp"],
+    hdrs = ["custom_action_flags.h"],
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/common/libs/utils:json",
@@ -96,16 +109,28 @@ cf_cc_library(
         "//cuttlefish/files:directory_exists",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/flag_parser",
-        "//cuttlefish/host/libs/config:config_flag",
-        "//cuttlefish/host/libs/config:config_fragment",
         "//cuttlefish/host/libs/config:config_utils",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/config:custom_action_config",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+        "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
+    name = "custom_actions",
+    srcs = ["custom_actions.cpp"],
+    hdrs = ["custom_actions.h"],
+    deps = [
+        "//cuttlefish/host/libs/config:config_flag",
+        "//cuttlefish/host/libs/config:config_fragment",
+        "//cuttlefish/host/libs/config:custom_action_config",
+        "//cuttlefish/host/libs/config:custom_action_flags",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/result",
         "@fruit",
         "@jsoncpp",
     ],
