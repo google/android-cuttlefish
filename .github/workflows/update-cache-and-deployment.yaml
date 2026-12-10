@@ -112,25 +112,36 @@ jobs:
         writable: true
     - name: Build host tools on macOS
       uses: ./.github/actions/build-darwin
-  update-bazel-9-vendor-cache:
+  update-cvd-test-bazel-9-cache:
     if: inputs.update-cache
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
+    - name: Free disk space
+      uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be  # v1.3.1
+      with:
+        large-packages: false
+        swap-storage: false
+        tool-cache: true
     - name: Checkout repository
       uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
       with:
         persist-credentials: false
+    - name: Mount bazel cache
+      uses: ./.github/actions/mount-bazel-cache
+      with:
+        action-name: run-cvd-unit-tests
+        bazel-version: "9.0.0"
+        writable: true
+        include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
         bazel-version: "9"
         writable: true
-    - name: Install bazel
-      run: sudo tools/buildutils/installbazel.sh
-    - name: Vendor git dependencies
-      env:
-        OVERRIDE_BAZEL_VERSION: 9.0.0
-      run: tools/buildutils/vendor_git_repos.sh
+    - name: Run cvd unit tests
+      uses: ./.github/actions/run-cvd-unit-tests
+      with:
+        bazel-version: "9.0.0"
   update-bazel-cache-and-deploy-debian-package-amd64:
     needs: [set-variables]
     environment: deployment
