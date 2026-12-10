@@ -163,6 +163,7 @@ cf_cc_library(
     name = "vulkan_encoder_config",
     hdrs = ["vulkan_encoder_config.h"],
     deps = [
+        "//cuttlefish/host/libs/gpu:vulkan_av1_config",
         "@libwebrtc",
     ],
 )
@@ -174,14 +175,10 @@ cf_cc_library(
     deps = [
         ":abgr_buffer",
         ":vulkan_encoder_config",
-        "//cuttlefish/host/libs/gpu:rgba_to_nv12",
         "//cuttlefish/host/libs/gpu:vulkan_av1_encode_session",
-        "//cuttlefish/host/libs/gpu:vulkan_av1_encode_settings",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@libdrm//:libdrm_fourcc",
         "@libwebrtc",
-        "@vulkan_headers",
     ],
 )
 
@@ -193,7 +190,7 @@ cf_cc_library(
         ":encoder_provider_registry",
         ":vulkan_encoder_config",
         ":vulkan_video_encoder",
-        "//cuttlefish/host/libs/gpu:vulkan_video_context",
+        "//cuttlefish/host/libs/gpu:vulkan_av1_encode_session",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
         "@libwebrtc",
@@ -208,6 +205,7 @@ cf_cc_test(
     deps = [
         ":vulkan_encoder_config",
         ":vulkan_video_encoder",
+        "//cuttlefish/host/libs/gpu:vulkan_av1_encode_session",
         "@libwebrtc",
     ],
 )
@@ -221,8 +219,10 @@ cf_cc_test(
         ":vulkan_encoder_config",
         ":vulkan_video_encoder",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_cvd_abgr_video_frame_buffer",
-        "//cuttlefish/host/libs/gpu:vulkan_video_context",
+        "//cuttlefish/host/libs/gpu:vulkan_av1_config",
+        "//cuttlefish/host/libs/gpu:vulkan_av1_encode_session",
         "//cuttlefish/host/libs/screen_connector:video_frame_buffer",
+        "//cuttlefish/result:result_matchers",
         "@libdrm//:libdrm_fourcc",
         "@libwebrtc",
     ],

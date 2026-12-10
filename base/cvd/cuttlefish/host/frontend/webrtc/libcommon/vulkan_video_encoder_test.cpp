@@ -16,21 +16,30 @@
 
 #include "cuttlefish/host/frontend/webrtc/libcommon/vulkan_video_encoder.h"
 
+#include <stdint.h>
+
 #include <iterator>
+#include <limits>
+#include <vector>
 
 #include "api/scoped_refptr.h"
+#include "api/video/encoded_image.h"
 #include "api/video/i420_buffer.h"
 #include "api/video/video_bitrate_allocation.h"
 #include "api/video/video_codec_type.h"
 #include "api/video/video_frame.h"
 #include "api/video/video_frame_buffer.h"
+#include "api/video/video_frame_type.h"
 #include "api/video_codecs/sdp_video_format.h"
+#include "api/video_codecs/video_codec.h"
 #include "api/video_codecs/video_encoder.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
+#include "modules/video_coding/include/video_codec_interface.h"
 #include "modules/video_coding/include/video_error_codes.h"
 
 #include "cuttlefish/host/frontend/webrtc/libcommon/vulkan_encoder_config.h"
+#include "cuttlefish/host/libs/gpu/vulkan_av1_encode_session.h"
 
 namespace cuttlefish {
 namespace {
@@ -48,10 +57,28 @@ const VulkanEncoderConfig kTestConfig = {
     .bitrate_limits = kTestBitrateLimits,
     .bitrate_limits_count = std::size(kTestBitrateLimits),
     .min_bitrate_bps = 50000,
-    .max_bitrate_bps = 12000000,
-    .virtual_buffer_size_ms = 1000,
-    .initial_virtual_buffer_size_ms = 1000,
-    .quality_level = 0,
+    .max_bitrate_bps = 30000000,
+    .encode_options =
+        {
+            .virtual_buffer_size_ms = 200,
+            .initial_virtual_buffer_size_ms = 200,
+            .quality_level = 0,
+        },
+};
+
+class NoopCallback : public webrtc::EncodedImageCallback {
+ public:
+  Result OnEncodedImage(const webrtc::EncodedImage&,
+                        const webrtc::CodecSpecificInfo*) override {
+    count_++;
+    return Result(Result::OK);
+  }
+  void OnFrameDropped(uint32_t /*rtp_timestamp*/, int /*spatial_id*/,
+                      bool /*is_end_of_temporal_unit*/) override {}
+  int count() const { return count_; }
+
+ private:
+  int count_ = 0;
 };
 
 webrtc::SdpVideoFormat Av1Format() {
@@ -91,6 +118,19 @@ TEST(VulkanVideoEncoderTest, NullCodecSettingsIsAParameterError) {
             WEBRTC_VIDEO_CODEC_ERR_PARAMETER);
 }
 
+TEST(VulkanVideoEncoderTest, ZeroDimensionsIsAParameterError) {
+  VulkanVideoEncoder encoder(kTestConfig, Av1Format());
+
+  webrtc::VideoCodec codec;
+  codec.codecType = webrtc::kVideoCodecAV1;
+  codec.width = 0;
+  codec.height = 480;
+  const webrtc::VideoEncoder::Capabilities capabilities(false);
+  const webrtc::VideoEncoder::Settings settings(capabilities, 1, 1200);
+  EXPECT_EQ(encoder.InitEncode(&codec, settings),
+            WEBRTC_VIDEO_CODEC_ERR_PARAMETER);
+}
+
 TEST(VulkanVideoEncoderTest, EncodeBeforeInitIsUninitialized) {
   VulkanVideoEncoder encoder(kTestConfig, Av1Format());
 
@@ -113,6 +153,47 @@ TEST(VulkanVideoEncoderTest, SetRatesBeforeInitLeavesTheEncoderUninitialized) {
 
   EXPECT_EQ(encoder.Encode(SmallI420Frame(), nullptr),
             WEBRTC_VIDEO_CODEC_UNINITIALIZED);
+}
+
+TEST(VulkanVideoEncoderTest, HandlesEmptyFrameAndInvalidSetRatesSafely) {
+  if (!IsVulkanAv1EncodeSupported()) {
+    GTEST_SKIP() << "No Vulkan AV1 encode device";
+  }
+
+  VulkanVideoEncoder encoder(kTestConfig, Av1Format());
+  NoopCallback callback;
+  encoder.RegisterEncodeCompleteCallback(&callback);
+
+  webrtc::VideoCodec codec;
+  codec.codecType = webrtc::kVideoCodecAV1;
+  codec.width = 640;
+  codec.height = 480;
+  codec.startBitrate = 2000;
+  codec.maxBitrate = 2000;
+  codec.maxFramerate = 30;
+  const webrtc::VideoEncoder::Capabilities capabilities(false);
+  const webrtc::VideoEncoder::Settings settings(capabilities, 1, 1200);
+  ASSERT_EQ(encoder.InitEncode(&codec, settings), WEBRTC_VIDEO_CODEC_OK);
+
+  // Zero, negative, NaN, and +Inf framerates must not crash or trigger UBSan.
+  webrtc::VideoBitrateAllocation allocation;
+  allocation.SetBitrate(0, 0, 1500000);
+  encoder.SetRates(
+      webrtc::VideoEncoder::RateControlParameters(allocation, 0.0));
+  encoder.SetRates(
+      webrtc::VideoEncoder::RateControlParameters(allocation, -15.0));
+  encoder.SetRates(webrtc::VideoEncoder::RateControlParameters(
+      allocation, std::numeric_limits<double>::quiet_NaN()));
+  encoder.SetRates(webrtc::VideoEncoder::RateControlParameters(
+      allocation, std::numeric_limits<double>::infinity()));
+
+  // kEmptyFrame must be ignored and return OK without invoking callback.
+  const std::vector<webrtc::VideoFrameType> empty_types = {
+      webrtc::VideoFrameType::kEmptyFrame};
+  EXPECT_EQ(encoder.Encode(SmallI420Frame(), &empty_types),
+            WEBRTC_VIDEO_CODEC_OK);
+  EXPECT_EQ(callback.count(), 0);
+  EXPECT_EQ(encoder.Release(), WEBRTC_VIDEO_CODEC_OK);
 }
 
 }  // namespace
