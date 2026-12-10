@@ -15,9 +15,6 @@
 
 #include "cuttlefish/result/stack_trace_entry.h"
 
-#include <stddef.h>
-#include <stdlib.h>
-
 #include <source_location>
 #include <string>
 #include <utility>
@@ -31,23 +28,11 @@ StackTraceEntry::StackTraceEntry(std::string expression,
                                  std::source_location location)
     : expression_(std::move(expression)), location_(std::move(location)) {}
 
-StackTraceEntry::StackTraceEntry(const StackTraceEntry& other)
-    : expression_(other.expression_),
-      location_(other.location_),
-      message_(other.message_.str()) {}
-
-StackTraceEntry& StackTraceEntry::operator=(const StackTraceEntry& other) {
-  expression_ = other.expression_;
-  location_ = other.location_;
-  message_.str(other.message_.str());
-  return *this;
-}
-
-bool StackTraceEntry::HasMessage() const { return !message_.str().empty(); }
+bool StackTraceEntry::HasMessage() const { return !message_.empty(); }
 const std::string& StackTraceEntry::Expression() const { return expression_; }
 const std::source_location& StackTraceEntry::Location() const {
   return location_;
 }
-std::string StackTraceEntry::Message() const { return message_.str(); }
+std::string StackTraceEntry::Message() const { return message_; }
 
 }  // namespace cuttlefish
