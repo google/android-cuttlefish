@@ -299,12 +299,16 @@ type BuildImageOpts struct {
 	SourceImage            string
 	ImageName              string
 	CreateAttachedDiskOpts CreateDiskOpts
-	ModifyFunc             func(project, zone, insName string) error
+	SSHOpts                SSHOpts
+	ModifyFunc             func(project, zone, insName string, sshOpts SSHOpts) error
 }
 
 const BuildImageMountPoint = "/mnt/image"
 
 func (h *GceHelper) BuildImage(project, zone string, opts BuildImageOpts) error {
+	if _, err := opts.SSHOpts.gcloudArgs(); err != nil {
+		return err
+	}
 	insName := opts.ImageName
 	attachedDiskName := fmt.Sprintf("%s-attached-disk", insName)
 	if diskExists, err := h.DiskExists(project, zone, attachedDiskName); err != nil || diskExists {
@@ -349,30 +353,30 @@ func (h *GceHelper) BuildImage(project, zone string, opts BuildImageOpts) error 
 	log.Println("disk attached")
 
 	log.Println("waiting for instance to become responsive over SSH...")
-	if err := WaitForInstance(project, zone, insName); err != nil {
+	if err := WaitForInstance(project, zone, insName, opts.SSHOpts); err != nil {
 		return fmt.Errorf("instance failed to become responsive over SSH: %w", err)
 	}
 	log.Println("instance is responsive over SSH")
 
-	if err := UploadBashScript(project, zone, insName, "fill_available_disk_space.sh", scripts.FillAvailableDiskSpace); err != nil {
+	if err := UploadBashScript(project, zone, insName, "fill_available_disk_space.sh", scripts.FillAvailableDiskSpace, opts.SSHOpts); err != nil {
 		return fmt.Errorf("error uploading script: %v", err)
 	}
-	if err := RunCmd(project, zone, insName, "./fill_available_disk_space.sh"); err != nil {
+	if err := RunCmd(project, zone, insName, "./fill_available_disk_space.sh", opts.SSHOpts); err != nil {
 		return fmt.Errorf("fill_available_disk_space.sh failed: %v", err)
 	}
 
-	if err := UploadBashScript(project, zone, insName, "mount_attached_disk.sh", scripts.MountAttachedDisk); err != nil {
+	if err := UploadBashScript(project, zone, insName, "mount_attached_disk.sh", scripts.MountAttachedDisk, opts.SSHOpts); err != nil {
 		return fmt.Errorf("error uploading script: %v", err)
 	}
-	if err := RunCmd(project, zone, insName, "./mount_attached_disk.sh "+BuildImageMountPoint); err != nil {
+	if err := RunCmd(project, zone, insName, "./mount_attached_disk.sh "+BuildImageMountPoint, opts.SSHOpts); err != nil {
 		return fmt.Errorf("mounting attached disk error: %v", err)
 	}
 
-	if err := opts.ModifyFunc(project, zone, insName); err != nil {
+	if err := opts.ModifyFunc(project, zone, insName, opts.SSHOpts); err != nil {
 		return fmt.Errorf("modify func failed: %v", err)
 	}
 
-	if err := RunCmd(project, zone, insName, "sudo shutdown -h now"); err != nil {
+	if err := RunCmd(project, zone, insName, "sudo shutdown -h now", opts.SSHOpts); err != nil {
 		return err
 	}
 
@@ -461,17 +465,45 @@ func (h *GceHelper) cleanupDetachDisk(ins, disk string) {
 	}
 }
 
-func WaitForInstance(project, zone, ins string) error {
+type SSHVia string
+
+const (
+	// SSHViaExternalIP connects through the instance's external IP address.
+	SSHViaExternalIP SSHVia = "external_ip"
+	// SSHViaInternalIP connects through the instance's internal IP address
+	// (`gcloud compute ssh --internal-ip`). Requires network access to the instance's VPC.
+	SSHViaInternalIP SSHVia = "internal_ip"
+)
+
+type SSHOpts struct {
+	Via SSHVia
+}
+
+func (o SSHOpts) gcloudArgs() ([]string, error) {
+	switch o.Via {
+	case "", SSHViaExternalIP:
+		return []string{}, nil
+	case SSHViaInternalIP:
+		return []string{"--internal-ip"}, nil
+	default:
+		return nil, fmt.Errorf("invalid ssh via value: %q", o.Via)
+	}
+}
+
+func WaitForInstance(project, zone, ins string, sshOpts SSHOpts) error {
+	if _, err := sshOpts.gcloudArgs(); err != nil {
+		return err
+	}
 	for attempt := 0; attempt < 10; attempt++ {
 		time.Sleep(30 * time.Second)
-		if err := RunCmdWithOpts(project, zone, ins, "uptime", RunCmdOpts{PrintOutput: false}); err == nil {
+		if err := RunCmdWithOpts(project, zone, ins, "uptime", RunCmdOpts{PrintOutput: false, SSHOpts: sshOpts}); err == nil {
 			return nil
 		}
 	}
 	return errors.New("waiting for instance timed out")
 }
 
-func UploadBashScript(project, zone, ins, scriptName, scriptContent string) error {
+func UploadBashScript(project, zone, ins, scriptName, scriptContent string, sshOpts SSHOpts) error {
 	r := strings.NewReplacer("\"", "\\\"", "$", "\\$")
 	escapedContent := r.Replace(scriptContent)
 
@@ -481,27 +513,40 @@ func UploadBashScript(project, zone, ins, scriptName, scriptContent string) erro
 		fmt.Sprintf("/usr/bin/chmod +x %s", scriptName),
 	}
 	for _, c := range commands {
-		if err := RunCmd(project, zone, ins, c); err != nil {
+		if err := RunCmd(project, zone, ins, c, sshOpts); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func UploadFile(project, zone, ins, src string, dst string) error {
-	return runCmd(RunCmdOpts{PrintOutput: true}, "gcloud", "compute", "scp", "--project", project, "--zone", zone, src, ins+":"+dst)
+func UploadFile(project, zone, ins, src string, dst string, sshOpts SSHOpts) error {
+	sshArgs, err := sshOpts.gcloudArgs()
+	if err != nil {
+		return err
+	}
+	args := append([]string{"compute", "scp"}, sshArgs...)
+	args = append(args, "--project", project, "--zone", zone, src, ins+":"+dst)
+	return runCmd(RunCmdOpts{PrintOutput: true}, "gcloud", args...)
 }
 
-func RunCmd(project, zone, ins, cmd string) error {
-	return runCmd(RunCmdOpts{PrintOutput: true}, "gcloud", "compute", "ssh", "--project", project, "--zone", zone, ins, "--command", cmd)
+func RunCmd(project, zone, ins, cmd string, sshOpts SSHOpts) error {
+	return RunCmdWithOpts(project, zone, ins, cmd, RunCmdOpts{PrintOutput: true, SSHOpts: sshOpts})
 }
 
 type RunCmdOpts struct {
 	PrintOutput bool
+	SSHOpts     SSHOpts
 }
 
 func RunCmdWithOpts(project, zone, ins, cmd string, opts RunCmdOpts) error {
-	return runCmd(opts, "gcloud", "compute", "ssh", "--project", project, "--zone", zone, ins, "--command", cmd)
+	sshArgs, err := opts.SSHOpts.gcloudArgs()
+	if err != nil {
+		return err
+	}
+	args := append([]string{"compute", "ssh"}, sshArgs...)
+	args = append(args, "--project", project, "--zone", zone, ins, "--command", cmd)
+	return runCmd(opts, "gcloud", args...)
 }
 
 func runCmd(opts RunCmdOpts, name string, args ...string) error {

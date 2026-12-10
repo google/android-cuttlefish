@@ -118,19 +118,20 @@ func main() {
 		SourceImageProject: debianSourceImageProject,
 		SourceImage:        srcImg.Name,
 		ImageName:          imageName,
-		ModifyFunc: func(project, zone, insName string) error {
+		SSHOpts:            gce.SSHOpts{Via: gce.SSHViaExternalIP},
+		ModifyFunc: func(project, zone, insName string, sshOpts gce.SSHOpts) error {
 			if linuxImageDeb == "" {
-				if err := gce.UploadBashScript(project, zone, insName, "install_nvidia.sh", scripts.InstallNvidia); err != nil {
+				if err := gce.UploadBashScript(project, zone, insName, "install_nvidia.sh", scripts.InstallNvidia, sshOpts); err != nil {
 					return fmt.Errorf("error uploading script: %v", err)
 				}
-				if err := gce.UploadBashScript(project, zone, insName, "select_default_kernel.sh", scripts.SelectDefaultKernel); err != nil {
+				if err := gce.UploadBashScript(project, zone, insName, "select_default_kernel.sh", scripts.SelectDefaultKernel, sshOpts); err != nil {
 					return fmt.Errorf("error uploading script: %v", err)
 				}
 			}
-			if err := gce.UploadBashScript(project, zone, insName, "install_kernel_main.sh", scripts.InstallKernelMain); err != nil {
+			if err := gce.UploadBashScript(project, zone, insName, "install_kernel_main.sh", scripts.InstallKernelMain, sshOpts); err != nil {
 				return fmt.Errorf("error uploading script: %v", err)
 			}
-			return gce.RunCmd(project, zone, insName, "./install_kernel_main.sh "+linuxImageDeb)
+			return gce.RunCmd(project, zone, insName, "./install_kernel_main.sh "+linuxImageDeb, sshOpts)
 		},
 	}
 
