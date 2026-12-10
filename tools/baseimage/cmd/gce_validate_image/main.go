@@ -28,6 +28,7 @@ import (
 var (
 	project      string
 	zone         string
+	sshVia       string
 	imageProject string
 	image        string
 )
@@ -35,6 +36,7 @@ var (
 func init() {
 	flag.StringVar(&project, "project", "", "GCP project whose resources will be used for creating the amended image")
 	flag.StringVar(&zone, "zone", "us-central1-a", "GCP zone used for creating relevant resources")
+	flag.StringVar(&sshVia, "ssh-via", "external_ip", "how to SSH into the GCE instance: external_ip or internal_ip")
 	flag.StringVar(&imageProject, "image-project", "", "Image GCP project")
 	flag.StringVar(&image, "image", "", "Image name")
 }
@@ -47,7 +49,7 @@ func username() (string, error) {
 	return u.Username, nil
 }
 
-func validateImageMain(project, zone, imageProject, image string) error {
+func validateImageMain(project, zone, imageProject, image string, sshOpts gce.SSHOpts) error {
 	h, err := gce.NewGceHelper(project, zone)
 	if err != nil {
 		return fmt.Errorf("failed to create GCE helper: %w", err)
@@ -71,13 +73,13 @@ func validateImageMain(project, zone, imageProject, image string) error {
 		return fmt.Errorf("failed to create instance: %w", err)
 	}
 	log.Printf("instance created: %q", insName)
-	if err := gce.WaitForInstance(project, zone, insName); err != nil {
+	if err := gce.WaitForInstance(project, zone, insName, sshOpts); err != nil {
 		return fmt.Errorf("waiting for instance error: %v", err)
 	}
-	if err := gce.UploadBashScript(project, zone, insName, "validate_cuttlefish_image.sh", scripts.ValidateCuttlefishImage); err != nil {
+	if err := gce.UploadBashScript(project, zone, insName, "validate_cuttlefish_image.sh", scripts.ValidateCuttlefishImage, sshOpts); err != nil {
 		return fmt.Errorf("error uploading script: %v", err)
 	}
-	if err := gce.RunCmd(project, zone, insName, "./validate_cuttlefish_image.sh"); err != nil {
+	if err := gce.RunCmd(project, zone, insName, "./validate_cuttlefish_image.sh", sshOpts); err != nil {
 		return err
 	}
 	return nil
@@ -99,7 +101,7 @@ func main() {
 		log.Fatal("usage: `-image` must not be empty")
 	}
 
-	if err := validateImageMain(project, zone, imageProject, image); err != nil {
+	if err := validateImageMain(project, zone, imageProject, image, gce.SSHOpts{Via: gce.SSHVia(sshVia)}); err != nil {
 		log.Fatal(err)
 	}
 }

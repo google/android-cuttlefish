@@ -29,6 +29,7 @@ import (
 var (
 	project            string
 	zone               string
+	sshVia             string
 	arch               cli.Arch
 	sourceImageProject string
 	sourceImage        string
@@ -40,6 +41,7 @@ var (
 func init() {
 	flag.StringVar(&project, "project", "", "GCP project whose resources will be used for creating the amended image")
 	flag.StringVar(&zone, "zone", "us-central1-a", "GCP zone used for creating relevant resources")
+	flag.StringVar(&sshVia, "ssh-via", "external_ip", "how to SSH into the GCE instance: external_ip or internal_ip")
 	flag.Var(&arch, "arch", "architecture of GCE image. Supports either x86_64 or arm64")
 	flag.StringVar(&sourceImageProject, "source-image-project", "", "Source image GCP project")
 	flag.StringVar(&sourceImage, "source-image", "", "Source image name")
@@ -82,18 +84,19 @@ func main() {
 		SourceImageProject: sourceImageProject,
 		SourceImage:        sourceImage,
 		ImageName:          imageName,
-		ModifyFunc: func(project, zone, insName string) error {
-			if err := gce.UploadBashScript(project, zone, insName, "load_cuttlefish_container_image.sh", scripts.LoadCuttlefishContainerImage); err != nil {
+		SSHOpts:            gce.SSHOpts{Via: gce.SSHVia(sshVia)},
+		ModifyFunc: func(project, zone, insName string, sshOpts gce.SSHOpts) error {
+			if err := gce.UploadBashScript(project, zone, insName, "load_cuttlefish_container_image.sh", scripts.LoadCuttlefishContainerImage, sshOpts); err != nil {
 				return fmt.Errorf("error uploading bash script: %v", err)
 			}
 			if containerImageRef != "" {
-				return gce.RunCmd(project, zone, insName, "./load_cuttlefish_container_image.sh pull "+containerImageRef)
+				return gce.RunCmd(project, zone, insName, "./load_cuttlefish_container_image.sh pull "+containerImageRef, sshOpts)
 			}
 			dst := "/tmp/" + filepath.Base(containerImageSrc)
-			if err := gce.UploadFile(project, zone, insName, containerImageSrc, dst); err != nil {
+			if err := gce.UploadFile(project, zone, insName, containerImageSrc, dst, sshOpts); err != nil {
 				return fmt.Errorf("error uploading %s: %v", containerImageSrc, err)
 			}
-			return gce.RunCmd(project, zone, insName, "./load_cuttlefish_container_image.sh file "+dst)
+			return gce.RunCmd(project, zone, insName, "./load_cuttlefish_container_image.sh file "+dst, sshOpts)
 		},
 	}
 

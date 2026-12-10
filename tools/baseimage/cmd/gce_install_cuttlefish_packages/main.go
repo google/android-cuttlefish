@@ -51,6 +51,7 @@ func (v *DebSrcsFlag) Set(s string) error {
 var (
 	project            string
 	zone               string
+	sshVia             string
 	arch               cli.Arch
 	sourceImageProject string
 	sourceImage        string
@@ -61,6 +62,7 @@ var (
 func init() {
 	flag.StringVar(&project, "project", "", "GCP project whose resources will be used for creating the amended image")
 	flag.StringVar(&zone, "zone", "us-central1-a", "GCP zone used for creating relevant resources")
+	flag.StringVar(&sshVia, "ssh-via", "external_ip", "how to SSH into the GCE instance: external_ip or internal_ip")
 	flag.Var(&arch, "arch", "architecture of GCE image. Supports either x86_64 or arm64")
 	flag.StringVar(&sourceImageProject, "source-image-project", "", "Source image GCP project")
 	flag.StringVar(&sourceImage, "source-image", "", "Source image name")
@@ -100,20 +102,21 @@ func main() {
 		SourceImage:            sourceImage,
 		ImageName:              imageName,
 		CreateAttachedDiskOpts: gce.CreateDiskOpts{SizeGb: 32},
-		ModifyFunc: func(project, zone, insName string) error {
+		SSHOpts:                gce.SSHOpts{Via: gce.SSHVia(sshVia)},
+		ModifyFunc: func(project, zone, insName string, sshOpts gce.SSHOpts) error {
 			dstSrcs := []string{}
 			for _, src := range debSrcs.Srcs {
 				dst := "/tmp/" + filepath.Base(src)
 				dstSrcs = append(dstSrcs, dst)
-				if err := gce.UploadFile(project, zone, insName, src, dst); err != nil {
+				if err := gce.UploadFile(project, zone, insName, src, dst, sshOpts); err != nil {
 					return fmt.Errorf("error uploading %s: %v", src, err)
 				}
 			}
-			if err := gce.UploadBashScript(project, zone, insName, "install_cuttlefish_debs.sh", scripts.InstallCuttlefishDebs); err != nil {
+			if err := gce.UploadBashScript(project, zone, insName, "install_cuttlefish_debs.sh", scripts.InstallCuttlefishDebs, sshOpts); err != nil {
 				return fmt.Errorf("error uploading bash script: %v", err)
 			}
 			args := strings.Join(dstSrcs, " ")
-			return gce.RunCmd(project, zone, insName, "./install_cuttlefish_debs.sh "+args)
+			return gce.RunCmd(project, zone, insName, "./install_cuttlefish_debs.sh "+args, sshOpts)
 		},
 	}
 

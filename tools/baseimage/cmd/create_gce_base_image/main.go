@@ -89,14 +89,15 @@ func main() {
 		SourceImageProject: sourceImageProject,
 		SourceImage:        sourceImage,
 		ImageName:          imageName,
-		ModifyFunc: func(project, zone, insName string) error {
-			if err := gce.UploadBashScript(project, zone, insName, "install_nvidia.sh", scripts.InstallNvidia); err != nil {
+		SSHOpts:            gce.SSHOpts{Via: gce.SSHViaExternalIP},
+		ModifyFunc: func(project, zone, insName string, sshOpts gce.SSHOpts) error {
+			if err := gce.UploadBashScript(project, zone, insName, "install_nvidia.sh", scripts.InstallNvidia, sshOpts); err != nil {
 				return fmt.Errorf("error uploading script: %v", err)
 			}
-			if err := gce.UploadBashScript(project, zone, insName, "create_base_image_main.sh", scripts.CreateBaseImageMain); err != nil {
+			if err := gce.UploadBashScript(project, zone, insName, "create_base_image_main.sh", scripts.CreateBaseImageMain, sshOpts); err != nil {
 				return fmt.Errorf("error uploading script: %v", err)
 			}
-			return gce.RunCmd(project, zone, insName, "./create_base_image_main.sh")
+			return gce.RunCmd(project, zone, insName, "./create_base_image_main.sh", sshOpts)
 		},
 	}
 

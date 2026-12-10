@@ -32,6 +32,7 @@ const (
 var (
 	project                          string
 	zone                             string
+	sshVia                           string
 	sourceImageProject               string
 	sourceImage                      string
 	imageName                        string
@@ -42,6 +43,7 @@ var (
 func init() {
 	flag.StringVar(&project, "project", "", "GCP project whose resources will be used for creating the amended image")
 	flag.StringVar(&zone, "zone", "us-central1-a", "GCP zone used for creating relevant resources")
+	flag.StringVar(&sshVia, "ssh-via", "external_ip", "how to SSH into the GCE instance: external_ip or internal_ip")
 	flag.StringVar(&sourceImageProject, "source-image-project", "", "Source image GCP project")
 	flag.StringVar(&sourceImage, "source-image", "", "Source image name")
 	flag.StringVar(&imageName, "image-name", "", "output GCE image name")
@@ -49,13 +51,13 @@ func init() {
 	flag.StringVar(&cuttlefishIntegrationDefaultsSrc, "cuttlefish-integration-defaults-src", "", "Local path to cuttlefish integration defaults")
 }
 
-func uploadConfig(project, zone, insName, src, dst string) error {
+func uploadConfig(project, zone, insName, src, dst string, sshOpts gce.SSHOpts) error {
 	tmp := filepath.Join("/tmp", filepath.Base(src))
-	if err := gce.UploadFile(project, zone, insName, src, tmp); err != nil {
+	if err := gce.UploadFile(project, zone, insName, src, tmp, sshOpts); err != nil {
 		return err
 	}
 	cmd := fmt.Sprintf("sudo cp %s %s", tmp, filepath.Join(gce.BuildImageMountPoint, dst))
-	if err := gce.RunCmd(project, zone, insName, cmd); err != nil {
+	if err := gce.RunCmd(project, zone, insName, cmd, sshOpts); err != nil {
 		return err
 	}
 	return nil
@@ -104,15 +106,16 @@ func main() {
 		SourceImageProject: sourceImageProject,
 		SourceImage:        sourceImage,
 		ImageName:          imageName,
-		ModifyFunc: func(project, zone, insName string) error {
+		SSHOpts:            gce.SSHOpts{Via: gce.SSHVia(sshVia)},
+		ModifyFunc: func(project, zone, insName string, sshOpts gce.SSHOpts) error {
 			if cuttlefishHODefaultsSrc != "" {
-				if err := uploadConfig(project, zone, insName, cuttlefishHODefaultsSrc, cuttlefishHODefaultsPath); err != nil {
+				if err := uploadConfig(project, zone, insName, cuttlefishHODefaultsSrc, cuttlefishHODefaultsPath, sshOpts); err != nil {
 					return err
 				}
 			}
 
 			if cuttlefishIntegrationDefaultsSrc != "" {
-				if err := uploadConfig(project, zone, insName, cuttlefishIntegrationDefaultsSrc, cuttlefishIntegrationDefaultsPath); err != nil {
+				if err := uploadConfig(project, zone, insName, cuttlefishIntegrationDefaultsSrc, cuttlefishIntegrationDefaultsPath, sshOpts); err != nil {
 					return err
 				}
 			}
