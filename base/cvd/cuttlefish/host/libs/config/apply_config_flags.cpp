@@ -207,9 +207,11 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
     }
   }
 
+  std::vector<std::string> applied_args;
+  applied_args.reserve(flags.size() + args.size());
   for (const auto& [flag, values] : flags) {
     const std::string value = VectorizedFlagValue(values);
-    args.insert(args.begin(), "--" + flag + "=" + value);
+    applied_args.push_back("--" + flag + "=" + value);
     std::string default_value = value;
     gflags::CommandLineFlagInfo flag_info;
     if (gflags::GetCommandLineFlagInfo(flag.c_str(), &flag_info)) {
@@ -227,8 +229,11 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
         flag.c_str(), default_value.c_str(),
         gflags::FlagSettingMode::SET_FLAGS_DEFAULT);
   }
+  for (std::string& arg : args) {
+    applied_args.push_back(std::move(arg));
+  }
 
-  return ArgsWithAppliedConfig(std::move(args), std::move(configs));
+  return ArgsWithAppliedConfig(std::move(applied_args), std::move(configs));
 }
 
 void WriteConfigFlagHelpXml(const ArgsWithAppliedConfig& args,
