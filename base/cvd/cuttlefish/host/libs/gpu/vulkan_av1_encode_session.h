@@ -18,88 +18,98 @@
 
 #include <stdint.h>
 
+#include <functional>
 #include <memory>
+#include <span>
 #include <vector>
 
-#include "vulkan/vulkan_core.h"
-
-#include "cuttlefish/host/libs/gpu/rgba_to_nv12.h"
-#include "cuttlefish/host/libs/gpu/vulkan_av1_dpb.h"
-#include "cuttlefish/host/libs/gpu/vulkan_av1_encode_commands.h"
-#include "cuttlefish/host/libs/gpu/vulkan_av1_encode_settings.h"
-#include "cuttlefish/host/libs/gpu/vulkan_av1_session_setup.h"
-#include "cuttlefish/host/libs/gpu/vulkan_video_context.h"
+#include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+// Returns true if this host can encode AV1 through Vulkan Video.
+// Thread-safe; probes lazily on first call and caches the result.
+bool IsVulkanAv1EncodeSupported();
+
+// Caller-supplied metadata carried transparently through the async encode
+// pipeline and returned to the completion or drop callback.
+struct VulkanAv1FrameMetadata {
+  uint32_t rtp_timestamp = 0;
+  int64_t ntp_time_ms = 0;
+  int64_t capture_time_ms = 0;
+  uint32_t width = 0;
+  uint32_t height = 0;
+  int rotation = 0;
+};
+
+// One RGBA frame submitted for encoding along with its dynamic rate control
+// target and opaque caller metadata.
+struct VulkanAv1FrameInput {
+  std::span<const uint8_t> pixels;
+  // Distance between source rows, in pixels.
+  uint32_t source_stride_pixels = 0;
+  // DRM fourcc pixel format (`DRM_FORMAT_ABGR8888`, `DRM_FORMAT_XBGR8888`,
+  // `DRM_FORMAT_ARGB8888`, or `DRM_FORMAT_XRGB8888`).
+  uint32_t drm_format = 0;
+  bool key_frame_requested = false;
+  int32_t bitrate_bps = 0;
+  uint32_t framerate = 30;
+  VulkanAv1FrameMetadata metadata;
+};
 
 // One encoded frame, with the sequence header in front of a key frame.
 struct VulkanAv1EncodedFrame {
   std::vector<uint8_t> bitstream;
   bool key_frame = false;
+  VulkanAv1FrameMetadata metadata;
 };
 
-// Where the driver placed a frame's bitstream in the output buffer, as the
-// encode feedback query reports it.
-struct VulkanBitstreamRange {
-  uint32_t offset = 0;
-  uint32_t size = 0;
+// Callbacks invoked from the session's completion worker thread in submission
+// order.
+struct VulkanAv1SessionCallbacks {
+  std::function<void(VulkanAv1EncodedFrame)> on_encoded;
+  std::function<void(const VulkanAv1FrameMetadata&)> on_dropped;
 };
 
 // Hardware AV1 encoder built on VK_KHR_video_encode_av1.
 //
-// Takes packed RGBA frames and converts them to NV12 on the host. The frame
-// reaches the encode source image through a copy on the compute queue, since a
-// video encode queue need not accept copy commands. Encodes low delay P frames
-// that reference LAST_FRAME only, with the reconstructed pictures ping-ponging
-// between two DPB slots. Used from one thread.
+// Takes packed 4-byte RGBA frames and converts them to NV12 on the host. Uses
+// a rotating ring of per-frame GPU resources and a dedicated completion worker
+// thread so submission overlaps with GPU encoding and bitstream readback.
+// Submission methods (`EncodeFrameAsync`, `Flush`, `StopAndDrain`) are called
+// from one producer thread.
 class VulkanAv1EncodeSession {
  public:
   static Result<std::unique_ptr<VulkanAv1EncodeSession>> Create(
-      const VulkanAv1SessionConfig& config);
+      uint32_t width, uint32_t height,
+      const VulkanAv1EncodeOptions& options = {},
+      VulkanAv1SessionCallbacks callbacks = {});
 
   ~VulkanAv1EncodeSession();
 
   VulkanAv1EncodeSession(const VulkanAv1EncodeSession&) = delete;
   VulkanAv1EncodeSession& operator=(const VulkanAv1EncodeSession&) = delete;
 
-  // The coded extent in use, which is the frame size rounded up to the
-  // driver's alignment.
-  VkExtent2D coded_extent() const { return settings_.coded_extent; }
+  // Pipelined async encode: acquires a free frame slot, uploads NV12, submits
+  // transfer + encode to the GPU, hands the slot to the completion worker, and
+  // returns without waiting for GPU encode completion.
+  Result<void> EncodeFrameAsync(const VulkanAv1FrameInput& frame);
 
-  // Encodes one frame at the given rate control target. The frame is a key
-  // frame when one is requested or when there is nothing to predict from.
-  Result<VulkanAv1EncodedFrame> EncodeFrame(const uint8_t* pixels,
-                                            const Nv12ConversionParams& params,
-                                            bool key_frame_requested,
-                                            int32_t bitrate_bps,
-                                            uint32_t framerate);
+  // Blocks until all submitted async frames have completed and their callbacks
+  // have returned.
+  Result<void> Flush();
+
+  // Stops the completion worker, drains all in-flight GPU work, and joins the
+  // worker thread. When `discard_callbacks` is true, suppresses pending
+  // callbacks so callers can safely tear down callback targets.
+  void StopAndDrain(bool discard_callbacks);
 
  private:
-  VulkanAv1EncodeSession(std::shared_ptr<VulkanVideoContext> context,
-                         const VulkanAv1EncodeSettings& settings,
-                         VulkanAv1SessionResources resources);
+  struct Impl;
+  explicit VulkanAv1EncodeSession(std::unique_ptr<Impl> impl);
 
-  Result<VkSemaphore> Upload(const uint8_t* pixels,
-                             const Nv12ConversionParams& params);
-  Result<void> FlushStaging();
-  // Copies the converted frame from the staging buffer into the encode source
-  // image on the compute queue, signalling the copy semaphore.
-  Result<void> SubmitStagingCopy();
-  Result<void> SubmitAndWait(VkSemaphore wait_semaphore);
-  Result<VulkanBitstreamRange> ReadBitstreamRange();
-  // Applies what a submitted frame changed. Called only after the device
-  // accepted the submission, so a failed encode leaves the DPB and the rate
-  // control state as they were.
-  void CommitFrame(const VulkanFrameCommit& commit);
-
-  std::shared_ptr<VulkanVideoContext> context_;
-  VulkanAv1EncodeSettings settings_;
-  VulkanAv1SessionResources resources_;
-  Av1DpbPingPong dpb_;
-  uint64_t frame_count_ = 0;
-  int32_t active_bitrate_bps_ = 0;
-  uint32_t active_framerate_ = 0;
+  std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace cuttlefish

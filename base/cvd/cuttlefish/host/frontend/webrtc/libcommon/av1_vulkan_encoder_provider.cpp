@@ -29,7 +29,7 @@
 #include "cuttlefish/host/frontend/webrtc/libcommon/encoder_provider_registry.h"
 #include "cuttlefish/host/frontend/webrtc/libcommon/vulkan_encoder_config.h"
 #include "cuttlefish/host/frontend/webrtc/libcommon/vulkan_video_encoder.h"
-#include "cuttlefish/host/libs/gpu/vulkan_video_context.h"
+#include "cuttlefish/host/libs/gpu/vulkan_av1_encode_session.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -54,26 +54,31 @@ const VulkanEncoderConfig kAv1Config = {
     .bitrate_limits = kAv1BitrateLimits,
     .bitrate_limits_count = std::size(kAv1BitrateLimits),
     .min_bitrate_bps = 50000,     // 50 kbps technical minimum
-    .max_bitrate_bps = 12000000,  // 12 Mbps
-    // A fifth of a second of buffer. Longer buffers let the driver overshoot
-    // a bitrate change for as long as they last, which a live stream feels.
-    .virtual_buffer_size_ms = 200,
-    .initial_virtual_buffer_size_ms = 200,
-    // Clamped to the range the driver reports.
-    .quality_level = 3,
+    .max_bitrate_bps = 30000000,  // 30 Mbps, matching the 4K limit above
+    .encode_options =
+        {
+            // A fifth of a second of buffer. Longer buffers let the driver
+            // overshoot a bitrate change for as long as they last, which a
+            // live stream feels.
+            .virtual_buffer_size_ms = 200,
+            .initial_virtual_buffer_size_ms = 200,
+            // Clamped to the range the driver reports.
+            .quality_level = 3,
+        },
 };
 
 // Priority 100: below NVENC (101), above the software encoders (0).
 class Av1VulkanEncoderProvider : public EncoderProvider {
  public:
-  Av1VulkanEncoderProvider() : available_(IsVulkanAv1EncodeSupported()) {}
+  // Defers Vulkan driver probing until IsAvailable() is called after main().
+  Av1VulkanEncoderProvider() = default;
 
   std::string GetName() const override { return "vulkan_av1"; }
   int GetPriority() const override { return 100; }
-  bool IsAvailable() const override { return available_; }
+  bool IsAvailable() const override { return IsVulkanAv1EncodeSupported(); }
 
   std::vector<webrtc::SdpVideoFormat> GetSupportedFormats() const override {
-    if (!available_) {
+    if (!IsAvailable()) {
       return {};
     }
     return {{"AV1", {{"profile", "0"}}}};
@@ -82,16 +87,13 @@ class Av1VulkanEncoderProvider : public EncoderProvider {
   Result<std::unique_ptr<webrtc::VideoEncoder>> CreateEncoder(
       const webrtc::Environment& /*env*/,
       const webrtc::SdpVideoFormat& format) const override {
-    if (!available_) {
+    if (!IsAvailable()) {
       return CF_ERR("Vulkan AV1 encode not available");
     }
     CF_EXPECTF(absl::EqualsIgnoreCase(format.name, "AV1"),
                "Unsupported format: '{}'", format.name);
     return std::make_unique<VulkanVideoEncoder>(kAv1Config, format);
   }
-
- private:
-  bool available_ = false;
 };
 
 }  // namespace
