@@ -228,24 +228,32 @@ jobs:
         name: cvd-unit-tests-logs
         path: base/cvd/bazel-out/k8-fastbuild/testlogs
   bazel-9-readiness:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04-64core
     steps:
-    - name: Free disk space
-      uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be  # v1.3.1
-      with:
-        large-packages: false
-        swap-storage: false
-        tool-cache: true
     - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
       with:
         persist-credentials: false
+    - name: Mount Bazel cache
+      uses: ./.github/actions/mount-bazel-cache
+      with:
+        action-name: "run-cvd-unit-tests"
+        bazel-version: "9.0.0"
+        include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
         bazel-version: "9"
-    - name: Check bazel 9 readiness
-      uses: ./.github/actions/bazel-9-readiness
+    - name: Run cvd unit tests
+      uses: ./.github/actions/run-cvd-unit-tests
+      with:
+        bazel-version: "9.0.0"
+    - name: Upload test logs
+      if: always()
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      with:
+        name: bazel-9-readiness-logs
+        path: base/cvd/bazel-out/k8-fastbuild/testlogs
   build-debian-package-amd64:
     runs-on: ubuntu-22.04
     steps:

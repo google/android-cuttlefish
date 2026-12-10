@@ -1,4 +1,9 @@
 name: 'Run cvd unit tests'
+inputs:
+  bazel-version:
+    description: 'Optional Bazel version override (passed as OVERRIDE_BAZEL_VERSION).'
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -42,8 +47,12 @@ runs:
       fi
     shell: bash
   - name: Vendor git dependencies
+    env:
+      OVERRIDE_BAZEL_VERSION: ${{ inputs.bazel-version }}
     run: tools/buildutils/vendor_git_repos.sh
     shell: bash
   - name: Run unit tests
+    env:
+      OVERRIDE_BAZEL_VERSION: ${{ inputs.bazel-version }}
     run: cd base/cvd && bazel test --disk_cache=$HOME/bazel-disk-cache --sandbox_writable_path=$HOME --test_output=errors --test_env=HOST_TESTS_REQUIRE_SANDBOX=1 ...
     shell: bash
