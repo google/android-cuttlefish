@@ -182,6 +182,72 @@ TEST(BootconfigArgsTest, DefaultSecureHalsSelectsCuttlefishApexes) {
                           "com.android.hardware.weaver.cf")));
 }
 
+TEST(BootconfigArgsTest, GuestStrongboxInsecureSelectsReadySeWeaverApex) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  config.set_secure_hals({
+      SecureHal::kHostOemlockSecure,
+      SecureHal::kGuestKeymintInsecure,
+      SecureHal::kGuestGatekeeperInsecure,
+      SecureHal::kGuestStrongboxInsecure,
+  });
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+
+  const CuttlefishConfig& const_config = config;
+  const CuttlefishConfig::InstanceSpecific instance =
+      const_config.ForInstance(1);
+  const std::unordered_map<std::string, std::string> args =
+      CF_ASSERT(BootconfigArgsFromConfig(const_config, instance, {}));
+
+  EXPECT_THAT(args,
+              Contains(Pair(
+                  "androidboot.vendor.apex.com.android.hardware.secure_element",
+                  "com.android.hardware.secure_element_jcardsim")));
+  EXPECT_THAT(
+      args,
+      Contains(Pair("androidboot.vendor.apex.com.android.hardware.strongbox",
+                    "com.android.hardware.strongbox")));
+  EXPECT_THAT(
+      args, Contains(Pair("androidboot.vendor.apex.com.android.hardware.weaver",
+                          "com.android.hardware.weaver.ready_se")));
+}
+
+TEST(BootconfigArgsTest,
+     HostWeaverSecureTakesPrecedenceOverGuestStrongboxInsecure) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  config.set_secure_hals({
+      SecureHal::kHostOemlockSecure,
+      SecureHal::kGuestKeymintInsecure,
+      SecureHal::kGuestGatekeeperInsecure,
+      SecureHal::kGuestStrongboxInsecure,
+      SecureHal::kHostWeaverSecure,
+  });
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+
+  const CuttlefishConfig& const_config = config;
+  const CuttlefishConfig::InstanceSpecific instance =
+      const_config.ForInstance(1);
+  const std::unordered_map<std::string, std::string> args =
+      CF_ASSERT(BootconfigArgsFromConfig(const_config, instance, {}));
+
+  EXPECT_THAT(
+      args,
+      Contains(Pair("androidboot.vendor.apex.com.android.hardware.strongbox",
+                    "com.android.hardware.strongbox")));
+  EXPECT_THAT(
+      args, Contains(Pair("androidboot.vendor.apex.com.android.hardware.weaver",
+                          "com.android.hardware.weaver.cf")));
+}
+
 TEST(BootconfigArgsTest, HostSecureHalsSelectsRemoteCuttlefishApexes) {
   CuttlefishConfig config;
   config.set_vm_manager(VmmMode::kCrosvm);
