@@ -1,0 +1,57 @@
+name: 'Archive debian packages in GCS'
+description: |
+  Archives the built Cuttlefish host debian packages in a GCS bucket keyed by the
+  commit they were built from, and points latest-<arch> at that commit:
+
+    gs://<bucket>/<commit-sha>/<arch>/*.deb
+    gs://<bucket>/<commit-sha>/<arch>/SHA256SUMS
+    gs://<bucket>/latest-<arch>
+
+inputs:
+  bucket:
+    required: false
+    default: android-cuttlefish-host-packages
+  arch:
+    description: 'amd64 or arm64'
+    required: true
+  path:
+    description: 'directory searched recursively for cuttlefish-*.deb files'
+    required: true
+runs:
+  using: "composite"
+  steps:
+  - name: 'Set up Cloud SDK'
+    uses: 'google-github-actions/setup-gcloud@26f734c2779b00b7dda794207734c511110a4368'  # v3.0.0
+    with:
+      version: '>= 363.0.0'
+  - name: Archive deb packages in GCS
+    run: |
+      set -euo pipefail
+      DEST="gs://${INPUTS_BUCKET}/${GITHUB_SHA}/${INPUTS_ARCH}"
+
+      STAGING="$(mktemp -d)"
+      trap 'rm -rf "${STAGING}"' EXIT
+      PACKAGES=(
+        "cuttlefish-base"
+        "cuttlefish-defaults"
+        "cuttlefish-integration"
+        "cuttlefish-metrics"
+        "cuttlefish-orchestration"
+        "cuttlefish-user"
+      )
+      for package in "${PACKAGES[@]}"; do
+        DEB=$(find "${INPUTS_PATH}" -type f -name "${package}_*.deb")
+        test -f "${DEB}"
+        cp "${DEB}" "${STAGING}"
+      done
+      (cd "${STAGING}" && sha256sum -- *.deb > SHA256SUMS)
+      cat "${STAGING}/SHA256SUMS"
+
+      gcloud storage cp "${STAGING}"/*.deb "${STAGING}/SHA256SUMS" "${DEST}/"
+      echo -n "${GITHUB_SHA}" | gcloud storage cp - "gs://${INPUTS_BUCKET}/latest-${INPUTS_ARCH}"
+      echo "Archived in ${DEST}"
+    shell: bash
+    env:
+      INPUTS_BUCKET: ${{ inputs.bucket }}
+      INPUTS_ARCH: ${{ inputs.arch }}
+      INPUTS_PATH: ${{ inputs.path }}
