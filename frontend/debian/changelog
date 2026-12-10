@@ -1,8 +1,18 @@
-cuttlefish-frontend (1.60.0) UNRELEASED; urgency=medium
+cuttlefish-frontend (1.60.0) unstable; urgency=medium
 
-  * 
+  * Start development on 1.60.0 by @dxapd in https://github.com/google/android-cuttlefish/pull/3643
+  * Avoid sizing the GetMessages result from a client provided value by @ser-io in https://github.com/google/android-cuttlefish/pull/3637
+  * webui: override transitive tmp dependency to ^0.2.7 by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3661
+  * build,debian: fix Bazel, cross-compile, and Debian packaging warnings by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3644
+  * webui: upgrade npm dependencies to latest compatible versions by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3664
+  * host_orchestrator: Validate user artifact file name by @0405ysj in https://github.com/google/android-cuttlefish/pull/3692
+  * host_orchestrator: Validate user artifact checksum by @0405ysj in https://github.com/google/android-cuttlefish/pull/3693
+  * Upgrade Go modules across repository (aligned with google3 and go 1.25) by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3675
+  * build(deps-dev): bump cross-spawn from 7.0.6 to 7.1.2 in /frontend/src/operator/webui in the npm_and_yarn group across 1 directory by @dependabot[bot] in https://github.com/google/android-cuttlefish/pull/3752
+  * frontend/webui: migrate from @angular-devkit/build-angular to @angular/build by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3767
+  * build(deps): bump minimatch from 11.0.9 to 11.0.11 in /frontend/src/operator/webui in the npm_and_yarn group across 1 directory by @dependabot[bot] in https://github.com/google/android-cuttlefish/pull/3799
 
- -- Arjun Dhaliwal <arjundhaliwal@google.com>  Thu, 19 Nov 2026 11:15:32 -0800
+ -- 3405691582 <dsk@google.com>  Thu, 10 Dec 2026 15:45:29 +0000
 
 cuttlefish-frontend (1.59.0) unstable; urgency=medium
 
