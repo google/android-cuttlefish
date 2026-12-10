@@ -15,12 +15,47 @@
 
 #include "cuttlefish/host/commands/modem_simulator/misc_service.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iomanip>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
 
 #include "cuttlefish/host/commands/modem_simulator/device_config.h"
+#include "cuttlefish/posix/readlink.h"
+#include "cuttlefish/posix/realpath.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
+namespace {
+
+constexpr std::string_view kAsciiWhitespace = " \t\r\n";
+// Characters that Android NitzData splits NITZ tokens on ([/:,+-]), excluding
+// '/' which %CTZV encodes as '!'. '-' would also invert positive UTC offsets
+// because NitzData.parse checks indexOf('-') across the full string.
+constexpr std::string_view kNitzDisallowedTzChars = "+-:,";
+
+std::string_view TrimAsciiWhitespace(std::string_view value) {
+  const auto start = value.find_first_not_of(kAsciiWhitespace);
+  if (start == std::string_view::npos) {
+    return "";
+  }
+  const auto end = value.find_last_not_of(kAsciiWhitespace);
+  return value.substr(start, end - start + 1);
+}
+
+std::optional<std::string_view> ExtractZoneInfoSuffix(std::string_view path) {
+  constexpr std::string_view kZoneInfo = "zoneinfo/";
+  const auto pos = path.rfind(kZoneInfo);
+  if (pos == std::string_view::npos) {
+    return std::nullopt;
+  }
+  return path.substr(pos + kZoneInfo.size());
+}
+
+}  // namespace
 
 MiscService::MiscService(int32_t service_id, ChannelMonitor* channel_monitor,
                          ThreadLooper* thread_looper)
@@ -29,32 +64,57 @@ MiscService::MiscService(int32_t service_id, ChannelMonitor* channel_monitor,
   ParseTimeZone();
 }
 
-void MiscService::ParseTimeZone() {
-#if defined(__linux__)
-  constexpr char TIMEZONE_FILENAME[] = "/etc/timezone";
+std::string MiscService::SanitizeTimeZone(std::string_view zone) {
+  const std::string_view trimmed = TrimAsciiWhitespace(zone);
+  if (trimmed.empty() ||
+      trimmed.find_first_of(kNitzDisallowedTzChars) != std::string_view::npos) {
+    return "";
+  }
+  std::string result(trimmed);
+  // "/" is treated as a separator by Android NitzData, replace all occurrences.
+  std::replace(result.begin(), result.end(), '/', '!');
+  return result;
+}
+
+std::string MiscService::ReadHostTimeZone(const std::string& timezone_file,
+                                          const std::string& localtime_path) {
   std::ifstream ifs =
-      modem::DeviceConfig::open_ifstream_crossplat(TIMEZONE_FILENAME);
+      modem::DeviceConfig::open_ifstream_crossplat(timezone_file.c_str());
   if (ifs.is_open()) {
     std::string line;
     if (std::getline(ifs, line)) {
-      FixTimeZone(line);
-      timezone_ = line;
+      const std::string_view trimmed = TrimAsciiWhitespace(line);
+      if (!trimmed.empty()) {
+        return SanitizeTimeZone(trimmed);
+      }
     }
   }
+  // Many hosts (e.g. gLinux / Cloudtop) have no /etc/timezone and only an
+  // /etc/localtime symlink into zoneinfo.
+  if (Result<std::string, int> target = ReadLink(localtime_path);
+      target.has_value()) {
+    if (auto zone = ExtractZoneInfoSuffix(*target); zone.has_value()) {
+      return SanitizeTimeZone(*zone);
+    }
+  }
+  if (Result<std::string, int> canonical_target = RealPath(localtime_path);
+      canonical_target.has_value()) {
+    if (auto zone = ExtractZoneInfoSuffix(*canonical_target);
+        zone.has_value()) {
+      return SanitizeTimeZone(*zone);
+    }
+  }
+  return "";
+}
+
+void MiscService::ParseTimeZone() {
+#if defined(__linux__)
+  timezone_ = ReadHostTimeZone("/etc/timezone", "/etc/localtime");
 #endif
 }
 
-void MiscService::FixTimeZone(std::string& line) {
-  auto slashpos = line.find("/");
-  // "/" will be treated as separator, change it !
-  if (slashpos != std::string::npos) {
-    line.replace(slashpos, 1, "!");
-  }
-}
-
 void MiscService::SetTimeZone(std::string timezone) {
-  FixTimeZone(timezone);
-  timezone_ = timezone;
+  timezone_ = SanitizeTimeZone(timezone);
 }
 
 std::vector<CommandHandler> MiscService::InitializeCommandHandlers() {
@@ -156,14 +216,11 @@ long MiscService::TimeZoneOffset(time_t* utctime) {
   return (long)difftime(local_time, gmt_time);
 }
 
-void MiscService::TimeUpdate() {
-  auto now = std::time(0);
-
-  auto local_time = *std::localtime(&now);
-  auto gm_time = *std::gmtime(&now);
-
+std::string MiscService::FormatTimeUpdate(const std::tm& gm_time,
+                                          long tz_offset_seconds, int is_dst,
+                                          std::string_view timezone) {
   // Timezone offset is in number of quarter-hours
-  auto tzdiff = TimeZoneOffset(&now) / (15 * 60);
+  auto tzdiff = tz_offset_seconds / (15 * 60);
 
   std::stringstream ss;
   ss << "%CTZV: " << std::setfill('0') << std::setw(2) << gm_time.tm_year % 100
@@ -173,12 +230,18 @@ void MiscService::TimeUpdate() {
      << std::setfill('0') << std::setw(2) << gm_time.tm_min << ":"
      << std::setfill('0') << std::setw(2) << gm_time.tm_sec
      << (tzdiff >= 0 ? '+' : '-') << (tzdiff >= 0 ? tzdiff : -tzdiff) << ":"
-     << local_time.tm_isdst;
-  if (!timezone_.empty()) {
-    ss << ":" << timezone_;
-  }
+     << is_dst << ":" << timezone;
+  return ss.str();
+}
 
-  SendUnsolicitedCommand(ss.str());
+void MiscService::TimeUpdate() {
+  auto now = std::time(0);
+
+  auto local_time = *std::localtime(&now);
+  auto gm_time = *std::gmtime(&now);
+
+  SendUnsolicitedCommand(FormatTimeUpdate(gm_time, TimeZoneOffset(&now),
+                                          local_time.tm_isdst, timezone_));
 }
 
 }  // namespace cuttlefish
