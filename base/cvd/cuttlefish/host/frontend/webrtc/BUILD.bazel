@@ -447,7 +447,7 @@ cf_cc_binary(
         "//cuttlefish/host/libs/audio_connector",
         "//cuttlefish/host/libs/config:config_constants",
         "//cuttlefish/host/libs/config:config_utils",
-        "//cuttlefish/host/libs/config:custom_actions",
+        "//cuttlefish/host/libs/config:custom_action_config",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:gpu_mode",
         "//cuttlefish/host/libs/config:logging",

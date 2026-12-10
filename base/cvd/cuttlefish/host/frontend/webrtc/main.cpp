@@ -48,7 +48,7 @@
 #include "cuttlefish/host/frontend/webrtc/webrtc_commands.pb.h"
 #include "cuttlefish/host/libs/audio/channel_layout.h"
 #include "cuttlefish/host/libs/audio_connector/server.h"
-#include "cuttlefish/host/libs/config/custom_actions.h"
+#include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/host/libs/config/openwrt_args.h"
