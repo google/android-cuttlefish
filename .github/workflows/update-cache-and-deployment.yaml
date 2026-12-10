@@ -9,6 +9,11 @@ on:
       deploy-channel:
         required: false
         type: string
+      archive-host-packages:
+        description: 'Archive the host debian packages keyed by commit (source of truth for downstream consumers such as Android CI)'
+        required: false
+        type: boolean
+        default: false
     secrets:
       artifact-registry-uploader-json-creds:
         required: true
@@ -160,7 +165,7 @@ jobs:
         debian-version: ${{ needs.set-variables.outputs.debian-version }}
         image-version: ${{ needs.set-variables.outputs.image-version }}
     - name: Authentication on GCP project android-cuttlefish-artifacts
-      if: inputs.deploy-channel != ''
+      if: inputs.deploy-channel != '' || inputs.archive-host-packages
       uses: 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'  # v3
       with:
         credentials_json: '${{ secrets.artifact-registry-uploader-json-creds }}'
@@ -169,6 +174,12 @@ jobs:
       uses: ./.github/actions/deploy-debian-packages
       with:
         deploy-channel: ${{ inputs.deploy-channel }}
+        path: .
+    - name: Archive CF host debian packages
+      if: inputs.archive-host-packages
+      uses: ./.github/actions/archive-host-packages-gcs
+      with:
+        arch: amd64
         path: .
   update-bazel-cache-and-deploy-debian-package-arm64:
     needs: [set-variables]
@@ -199,7 +210,7 @@ jobs:
         debian-version: ${{ needs.set-variables.outputs.debian-version }}
         image-version: ${{ needs.set-variables.outputs.image-version }}
     - name: Authentication on GCP project android-cuttlefish-artifacts
-      if: inputs.deploy-channel != ''
+      if: inputs.deploy-channel != '' || inputs.archive-host-packages
       uses: 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'  # v3
       with:
         credentials_json: '${{ secrets.artifact-registry-uploader-json-creds }}'
@@ -208,6 +219,12 @@ jobs:
       uses: ./.github/actions/deploy-debian-packages
       with:
         deploy-channel: ${{ inputs.deploy-channel }}
+        path: .
+    - name: Archive CF host debian packages
+      if: inputs.archive-host-packages
+      uses: ./.github/actions/archive-host-packages-gcs
+      with:
+        arch: arm64
         path: .
   deploy-gigabyte-ampere-installer-arm64:
     if: inputs.deploy-channel != ''

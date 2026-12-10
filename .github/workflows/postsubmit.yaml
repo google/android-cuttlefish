@@ -15,5 +15,6 @@ jobs:
     with:
       update-cache: true
       deploy-channel: nightly
+      archive-host-packages: true
     secrets:
       artifact-registry-uploader-json-creds: ${{ secrets.ARTIFACT_REGISTRY_UPLOADER }}
