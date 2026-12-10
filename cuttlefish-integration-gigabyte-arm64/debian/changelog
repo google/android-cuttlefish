@@ -1,8 +1,9 @@
-cuttlefish-integration-gigabyte-arm64 (1.60.0) UNRELEASED; urgency=medium
+cuttlefish-integration-gigabyte-arm64 (1.60.0) unstable; urgency=medium
 
-  * 
+  * Start development on 1.60.0 by @dxapd in https://github.com/google/android-cuttlefish/pull/3643
+  * Enable shmem huge pages on Cuttlefish hosts by @sameer in https://github.com/google/android-cuttlefish/pull/3590
 
- -- Arjun Dhaliwal <arjundhaliwal@google.com>  Thu, 19 Nov 2026 11:15:32 -0800
+ -- 3405691582 <dsk@google.com>  Thu, 10 Dec 2026 15:45:28 +0000
 
 cuttlefish-integration-gigabyte-arm64 (1.59.0) unstable; urgency=medium
 

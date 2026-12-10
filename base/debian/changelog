@@ -1,8 +1,148 @@
-cuttlefish-common (1.60.0) UNRELEASED; urgency=medium
+cuttlefish-common (1.60.0) unstable; urgency=medium
 
-  * 
+  * Start development on 1.60.0 by @dxapd in https://github.com/google/android-cuttlefish/pull/3643
+  * Move CanAccess to a build target under cuttlefish/posix by @Databean in https://github.com/google/android-cuttlefish/pull/3634
+  * .github: workflows: fix gemini-dispatch for fork PRs and issue_comment by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3642
+  * .github/workflows: clear GIT_CONFIG_SYSTEM in gemini-review by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3650
+  * Split cvd_load_tests into one go_test target per load config by @ser-io in https://github.com/google/android-cuttlefish/pull/3647
+  * .github/workflows: pin gemini-cli to 0.69.0 in gemini-review by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3652
+  * .github: fix gemini-review, update github-mcp-server, and update gemini-*.yaml pins by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3655
+  * Disable sdv_tests 2VM sub-test by @ser-io in https://github.com/google/android-cuttlefish/pull/3653
+  * .github/workflows: allow read-only workspace tools and raise maxSessionTurns in gemini-review by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3657
+  * cvd: Guard monitor socket path length and recreate missing metrics dir by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3607
+  * baseimage: upgrade opentelemetry to v1.47.0 by @ser-io in https://github.com/google/android-cuttlefish/pull/3638
+  * graphics_detector: enable clang-tidy and fix findings by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3646
+  * Replace list comprehension with a cvd_load_test macro by @ser-io in https://github.com/google/android-cuttlefish/pull/3654
+  * Don't return a string from RenameFile by @Databean in https://github.com/google/android-cuttlefish/pull/3651
+  * Split cvd_create_tests into one go_test target per branch/target by @ser-io in https://github.com/google/android-cuttlefish/pull/3658
+  * Clean up after a killed/signalled cvdalloc and default allocd to netlink by @dxapd in https://github.com/google/android-cuttlefish/pull/3578
+  * .github: harden gemini workflows and remove gemini-plan-execute by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3662
+  * .github/workflows: gate auto-review on vars.GEMINI_AUTO_REVIEW by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3663
+  * webrtc: Apply ducking attenuation in BuildChannelMixingMatrix by @khamidjon-khamidov in https://github.com/google/android-cuttlefish/pull/3622
+  * Implement libzip sources in terms of seekers by @Databean in https://github.com/google/android-cuttlefish/pull/3631
+  * debian: allow libxml2-16 as alternative to libxml2 by @utzcoz in https://github.com/google/android-cuttlefish/pull/3660
+  * build,debian: fix Bazel, cross-compile, and Debian packaging warnings by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3644
+  * baseimage: Purge unused Debian EDK2 firmware packages by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3636
+  * build_external: upgrade libffi from 3.3 to 3.5.2 by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3680
+  * .agents/AGENTS.md: require pushing PR branches to personal fork by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3676
+  * build_external: update markupsafe and mako to google3 versions by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3679
+  * Split ZipSourceReader into a separate target by @Databean in https://github.com/google/android-cuttlefish/pull/3681
+  * Remove code with no more callsites by @cjreynol in https://github.com/google/android-cuttlefish/pull/3648
+  * utils: enable clang-tidy on vsock_connection by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3645
+  * build_external: update Vulkan SDK deps to vulkan-sdk-1.4.363.0 by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3678
+  * base/cvd: upgrade BCR dependencies (abseil-cpp, boringssl, crc32c, fmt, icu, libzip, re2, zlib) by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3674
+  * Upgrade Rust crates in vhost_user_{media,sound} to google3 versions by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3677
+  * utils: resolve vsock deadlock and remove IsConnected_Unguarded workaround by @sferrogoo in https://github.com/google/android-cuttlefish/pull/2686
+  * .github/workflows: Use cidata from main branch push runs by @0405ysj in https://github.com/google/android-cuttlefish/pull/3694
+  * base/debian: Set sticky bit on /var/tmp/cvd by @0405ysj in https://github.com/google/android-cuttlefish/pull/3696
+  * Check SHA-256 of downloaded libtinfo5 and bazelisk packages by @0405ysj in https://github.com/google/android-cuttlefish/pull/3697
+  * .github/workflows: use runner.debug instead of vars.ACTIONS_STEP_DEBUG by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3659
+  * Pass the load config file path to CVDCreateWithConfigFile by @ser-io in https://github.com/google/android-cuttlefish/pull/3672
+  * Upgrade Go modules across repository (aligned with google3 and go 1.25) by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3675
+  * Split e2e tests into one go_test target per launch by @ser-io in https://github.com/google/android-cuttlefish/pull/3665
+  * More e2e ho runners by @ser-io in https://github.com/google/android-cuttlefish/pull/3670
+  * emulated_camera: Dequeue buffers with V4L2_BUF_FLAG_ERROR when captur… by @ser-io in https://github.com/google/android-cuttlefish/pull/3704
+  * Clean up use of local marker file in cvd e2e tests. by @ser-io in https://github.com/google/android-cuttlefish/pull/3706
+  * virtual_tuner_daemon: Fix TSAN data race on PcmStreamServer shutdown by @abinba in https://github.com/google/android-cuttlefish/pull/3557
+  * Update Gfxstream to 513f2e4 by @jmacnak in https://github.com/google/android-cuttlefish/pull/3712
+  * Add cvd_display_server, separated process for serving video frame by @k311093 in https://github.com/google/android-cuttlefish/pull/3380
+  * cvd: Set up cvd directories without following symlinks by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3687
+  * process: Allow GetCmdArgs to read world-readable argv across UIDs by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3685
+  * base/cvd: suppress -Wno-deprecated-declarations for connection_controller by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3703
+  * cvd: Reset instance locks in place and record the holder UID by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3688
+  * [vhu_sound] PCM buffer wrappers, thread safe queue and bug fixes by @jemoreira in https://github.com/google/android-cuttlefish/pull/3639
+  * emulated_camera: Every QBUF gets exactly one DQBUF by @ser-io in https://github.com/google/android-cuttlefish/pull/3713
+  * cvd: Fix --snapshot_compatible and snapshot help text by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3715
+  * cvd: Pre-create shared instance locks in cuttlefish-host-resources by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3689
+  * Remove dead file zip_builder.cc by @Databean in https://github.com/google/android-cuttlefish/pull/3724
+  * cvd: Use pre-created instance locks instead of creating them by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3608
+  * emulated_camera: Fence completions across stream stops by @chihchiachen in https://github.com/google/android-cuttlefish/pull/3684
+  * emulated_camera: Add image stabilization by @ser-io in https://github.com/google/android-cuttlefish/pull/3719
+  * cvd: Reconcile stale instance states and prune deleted group directories by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3609
+  * Split the libzip_cc:seekable_source target by @Databean in https://github.com/google/android-cuttlefish/pull/3723
+  * Fix screen recording crashes and other bugs by @jemoreira in https://github.com/google/android-cuttlefish/pull/3717
+  * cvd: Scope create --reuse by slot and preserve default-HOME userdata by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3602
+  * cvd: Prune broken groups and reconcile concurrent teardown in fleet/ps/status by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3686
+  * cvd_env: Fix inverted prohibited service check by @abinba in https://github.com/google/android-cuttlefish/pull/3700
+  * vsock_connection: lock write_mutex_ in WriteMessage(const std::string&) by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3699
+  * virtual_tuner_daemon: Move SetStationAudio to a host control service by @abinba in https://github.com/google/android-cuttlefish/pull/3698
+  * webrtc: keep capture holding buffer reads within the rx buffer by @melihsakarya in https://github.com/google/android-cuttlefish/pull/3601
+  * Re-enable SDV 2-VM e2e tests (cvd_load_tests:git_sw_car_dev_sdv and sdv_tests 2VM) by @SuperStrongDinosaur in https://github.com/google/android-cuttlefish/pull/3726
+  * Support --gpu_mode=gfxstream_guest_angle_host_lavapipe on ARM64 by @0405ysj in https://github.com/google/android-cuttlefish/pull/3730
+  * run_cvd: Reset Ti50 emulator persistent state during powerwash by @jettr in https://github.com/google/android-cuttlefish/pull/3721
+  * Trigger stable-channel deployment only on latest release transitions by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3739
+  * Build dosfstools for multiple platforms. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3747
+  * mkbootfs builds on multiple platforms. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3749
+  * Patch fs_config.h for non-Linux hosts. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3748
+  * Various metrics fixes by @cjreynol in https://github.com/google/android-cuttlefish/pull/3714
+  * Add ABSL_ATTRIBUTE_NO_SANITIZE_CFI annotations by @jmacnak in https://github.com/google/android-cuttlefish/pull/3756
+  * ci: Retry GitHub release downloads and share crun binary across jobs by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3753
+  * assemble_cvd: support cvd_config_*.json preset fields in guest_config.proto by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3731
+  * zip_file: Use cuttlefish::Stat wrapper in AddFileAt by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3740
+  * Default qemu guests to virt_wifi. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3745
+  * Set up slirp properly without mac80211_hwsim. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3746
+  * virtual_tuner_daemon: Add WatchStations streaming RPC by @abinba in https://github.com/google/android-cuttlefish/pull/3754
+  * baseimage: Default to the newest kernel the NVIDIA driver builds against by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3469
+  * tools: baseimage: Update builder VM to Debian 13 and resolve Debian image families by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3512
+  * run_cvd: Launch car_audiocontrol_proxy on auto targets by @khamidjon-khamidov in https://github.com/google/android-cuttlefish/pull/3743
+  * Split `host/libs/vm_manager:vm_manager` by @Databean in https://github.com/google/android-cuttlefish/pull/3759
+  * Fall back to cvd_host_bugreport when cvd_internal_host_bugreport is absent by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3728
+  * Support legacy ti50-emulator-kernel bundles alongside ti50a-emulator by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3738
+  * assemble_cvd: Add Weaver to kDefaultSecure by @karunae in https://github.com/google/android-cuttlefish/pull/3760
+  * cvd: Inject clearcpuid=580 for Android 12/13 x86_64 crosvm guests on Intel FSRM hosts by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3758
+  * Revert "Set SwiftShader ICD api_version to 1.3.0" by @jmacnak in https://github.com/google/android-cuttlefish/pull/3764
+  * Revert clearcpuid=580 injection commits from #3758 by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3763
+  * Use cf_endian.h in casimir_controller. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3765
+  * Preserve Ti50 emulator persistent state files on resume by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3770
+  * Use ubuntu-22.04-64core for run-cvd-unit-tests by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3777
+  * Fix Bazel 9.0.0 build for base/cvd //... by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3782
+  * Patch selinux for non-Linux hosts. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3750
+  * Include CtsCameraTestCases android.hardware.camera2.cts.RecordingTest by @ser-io in https://github.com/google/android-cuttlefish/pull/3720
+  * Build mtools for multiple platforms.  by @3405691582 in https://github.com/google/android-cuttlefish/pull/3744
+  * baseimage: Validate -linux-image-deb upfront in create_gce_fixed_kernel by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3733
+  * cvd: Keep Ctrl+C caught across foreground shutdown and post-boot metrics by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3736
+  * stop_cvd: Exclude parent process group in FallBackStop by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3737
+  * Stamp camera frames with the tick target time by @ser-io in https://github.com/google/android-cuttlefish/pull/3766
+  * cvd: Inject clearcpuid=580 for Android 12/13 x86_64 crosvm guests on Intel FSRM hosts by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3783
+  * assemble_cvd: Fix host kernel >= 6.13 check for KVM GPU memory mapping by @trvb in https://github.com/google/android-cuttlefish/pull/3727
+  * base/cvd/build_external: upgrade external dependencies and switch to official/BCR remotes by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3781
+  * base/cvd: upgrade toolchains_llvm to 1.13.0 and LLVM to 23.1.5 by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3707
+  * tools/repo_trends: add pulse.py to chart repo activity over time by @ser-io in https://github.com/google/android-cuttlefish/pull/3774
+  * Bring cvdalloc shared bridges up and repair them on reuse by @dxapd in https://github.com/google/android-cuttlefish/pull/3768
+  * base/debian: move qemu-utils dependency to cuttlefish-base by @dimorinny in https://github.com/google/android-cuttlefish/pull/3793
+  * Remove Gemini workflows by @Databean in https://github.com/google/android-cuttlefish/pull/3802
+  * vhu_sound: Add functioning backend implementation by @jemoreira in https://github.com/google/android-cuttlefish/pull/3751
+  * cvd/stop tests: Use GTEST_FLAG_PREFIX_ and rootpath for cvd_internal_stop by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3790
+  * base/cvd: upgrade buildifier_prebuilt to 10.2.0 by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3798
+  * io: Support concatenated frames in Lz4LegacyReader by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3786
+  * Create a Gemini Code Assist style guide by @Databean in https://github.com/google/android-cuttlefish/pull/3803
+  * base/cvd: migrate dependencies to BCR by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3796
+  * Split `command_util:command_util` by @Databean in https://github.com/google/android-cuttlefish/pull/3769
+  * baseimage: Add upfront script checks and installer cleanup by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3734
+  * posix: Fix missing format placeholder in Stat error message by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3741
+  * cvd: add dice_handover support by @erjiaqing in https://github.com/google/android-cuttlefish/pull/3390
+  * webrtc: Add auto-only radio settings modal in html_client by @abinba in https://github.com/google/android-cuttlefish/pull/3755
+  * Migrate to using shared libraries. by @3405691582 in https://github.com/google/android-cuttlefish/pull/2582
+  * base/cvd: secure_env: Sync unwired sources from android-latest-release by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3806
+  * ci: Make Docker image and manifest channel promotions immutable by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3779
+  * ci: Skip re-uploading existing Debian packages by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3780
+  * Package broccolini and deps by @jmacnak in https://github.com/google/android-cuttlefish/pull/3812
+  * ti50: Isolate emulator state in a per-instance ti50 subdirectory by @jettr in https://github.com/google/android-cuttlefish/pull/3785
+  * ci: Make Gigabyte Ampere installer promotion immutable by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3773
+  * base/cvd: secure_env: Upgrade vendor and boot patchlevels by @AhmedNaderQG in https://github.com/google/android-cuttlefish/pull/3716
+  * ci: Limit deploy-debian-packages find to -maxdepth 1 by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3816
+  * Adds cross_domain_sharable_query_ring to guest config by @jmacnak in https://github.com/google/android-cuttlefish/pull/3817
+  * adb: decouple AdbConfig from Fruit and migrate adb_test by @jemoreira in https://github.com/google/android-cuttlefish/pull/3822
+  * webrtc: remove Fruit dependency injection by @jemoreira in https://github.com/google/android-cuttlefish/pull/3818
+  * base/cvd: secure_env: Prepare unwired sources and ms-tpm-20-ref for full Bazel build by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3814
+  * base/cvd: restore Bazel 7.7.1 compatibility by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3794
+  * secure_env: remove Fruit dependency injection by @jemoreira in https://github.com/google/android-cuttlefish/pull/3807
+  * fastboot: decouple FastbootConfig from Fruit by @jemoreira in https://github.com/google/android-cuttlefish/pull/3824
+  * Add allowlist to only enable cvdalloc to start for phone devices by default. by @dxapd in https://github.com/google/android-cuttlefish/pull/3811
+  * base/cvd: Fix negative-fd clang-tidy findings under Bazel 9 by @Databean in https://github.com/google/android-cuttlefish/pull/3810
+  * base/cvd: add gflags, curl, and http_client shared libraries by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3813
 
- -- Arjun Dhaliwal <arjundhaliwal@google.com>  Thu, 19 Nov 2026 11:15:32 -0800
+ -- 3405691582 <dsk@google.com>  Thu, 10 Dec 2026 15:45:27 +0000
 
 cuttlefish-common (1.59.0) unstable; urgency=medium
 
