@@ -573,6 +573,20 @@ cf_cc_test(
 )
 
 cf_cc_test(
+    name = "data_image_test",
+    srcs = ["data_image_test.cpp"],
+    deps = [
+        ":cuttlefish_config",
+        ":data_image",
+        ":data_image_policy",
+        "//cuttlefish/files:write_new_file",
+        "//cuttlefish/posix:stat",
+        "//cuttlefish/result:assert",
+        "@android_system_libbase//:file_logging",
+    ],
+)
+
+cf_cc_test(
     name = "media_test",
     srcs = ["media_test.cpp"],
     deps = [

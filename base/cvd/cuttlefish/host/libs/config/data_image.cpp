@@ -132,6 +132,9 @@ enum class DataImageAction { kNoAction, kResizeImage, kCreateBlankImage };
 
 static Result<DataImageAction> ChooseDataImageAction(
     const CuttlefishConfig::InstanceSpecific& instance) {
+  if (FileHasContent(instance.new_data_image())) {
+    return DataImageAction::kNoAction;
+  }
   if (instance.data_policy() == DataImagePolicy::AlwaysCreate) {
     return DataImageAction::kCreateBlankImage;
   }
@@ -200,11 +203,15 @@ Result<void> CreateBlankSdcardImage(absl::string_view image, int num_mb) {
 
 Result<void> InitializeDataImage(
     const CuttlefishConfig::InstanceSpecific& instance) {
-  auto action = CF_EXPECT(ChooseDataImageAction(instance));
+  const DataImageAction action = CF_EXPECT(ChooseDataImageAction(instance));
   switch (action) {
-    case DataImageAction::kNoAction:
-      VLOG(0) << instance.data_image() << " exists. Not creating it.";
+    case DataImageAction::kNoAction: {
+      const std::string existing_image =
+          FileHasContent(instance.new_data_image()) ? instance.new_data_image()
+                                                    : instance.data_image();
+      VLOG(0) << existing_image << " exists. Not creating it.";
       return {};
+    }
     case DataImageAction::kCreateBlankImage: {
       if (Result<void, int> res = RemoveFile(instance.new_data_image());
           !res.has_value()) {
