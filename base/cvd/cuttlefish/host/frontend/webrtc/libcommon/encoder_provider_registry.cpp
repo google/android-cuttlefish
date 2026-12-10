@@ -28,32 +28,35 @@ EncoderProviderRegistry& EncoderProviderRegistry::Get() {
 
 void EncoderProviderRegistry::Register(
     std::unique_ptr<EncoderProvider> provider) {
-  if (!provider->IsAvailable()) {
-    LOG(INFO) << "Encoder provider " << provider->GetName()
-              << " not available, skipping registration";
-    return;
-  }
   std::lock_guard<std::mutex> lock(mutex_);
-  LOG(INFO) << "Registering encoder provider: " << provider->GetName()
-            << " (priority=" << provider->GetPriority() << ")";
   providers_.push_back(std::move(provider));
 }
 
 std::vector<EncoderProvider*> EncoderProviderRegistry::GetProviders() const {
-  std::vector<EncoderProvider*> result;
+  std::vector<EncoderProvider*> snapshot;
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    result.reserve(providers_.size());
+    snapshot.reserve(providers_.size());
     for (const auto& provider : providers_) {
-      result.push_back(provider.get());
+      snapshot.push_back(provider.get());
     }
   }
-  // Sort outside the lock — we're sorting our private copy
-  std::sort(result.begin(), result.end(),
+  // Probe availability and sort outside the lock (and after main(), never
+  // during pre-main static initialization).
+  std::vector<EncoderProvider*> available;
+  available.reserve(snapshot.size());
+  for (EncoderProvider* provider : snapshot) {
+    if (provider->IsAvailable()) {
+      available.push_back(provider);
+    } else {
+      VLOG(1) << "Encoder provider " << provider->GetName() << " not available";
+    }
+  }
+  std::sort(available.begin(), available.end(),
             [](const EncoderProvider* a, const EncoderProvider* b) {
               return *a < *b;
             });
-  return result;
+  return available;
 }
 
 }  // namespace webrtc_streaming

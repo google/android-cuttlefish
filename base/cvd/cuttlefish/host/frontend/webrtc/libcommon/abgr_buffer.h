@@ -36,6 +36,7 @@ class AbgrBuffer : public webrtc::VideoFrameBuffer {
 
   const uint8_t* Data() const;
   int Stride() const;
+  size_t DataSize() const { return buffer_->DataSize(); }
   uint32_t PixelFormat() const { return buffer_->PixelFormat(); }
 
  private:

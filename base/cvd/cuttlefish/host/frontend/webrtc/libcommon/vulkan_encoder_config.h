@@ -24,6 +24,8 @@
 #include "api/video/video_codec_type.h"
 #include "api/video_codecs/video_encoder.h"
 
+#include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
+
 namespace cuttlefish {
 
 // Codec-specific configuration for VulkanVideoEncoder. Each Vulkan provider
@@ -43,14 +45,9 @@ struct VulkanEncoderConfig {
   int32_t min_bitrate_bps;
   int32_t max_bitrate_bps;
 
-  // Coded picture buffer size and its initial fullness, in milliseconds of
-  // the target bitrate. The buffer size must not be zero: a driver handed a
-  // zero sized buffer has nothing to pace against.
-  uint32_t virtual_buffer_size_ms;
-  uint32_t initial_virtual_buffer_size_ms;
-
-  // Encode quality level, clamped to the range the driver reports.
-  uint32_t quality_level;
+  // Session-level Vulkan AV1 tuning options passed straight to
+  // VulkanAv1EncodeSession::Create().
+  VulkanAv1EncodeOptions encode_options;
 };
 
 static_assert(std::is_trivially_destructible_v<VulkanEncoderConfig>,
