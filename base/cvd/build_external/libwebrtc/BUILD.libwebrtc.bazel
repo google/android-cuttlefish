@@ -3220,9 +3220,6 @@ cc_library(
         "third_party/crc32c/src/include",
         "webrtc",
     ],
-    linkopts = [
-        "-lopus",
-    ],
     deps = [
         "@//build_external/libwebrtc:third_party",
         "@//build_external/libwebrtc:webrtc_config",

@@ -23,7 +23,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #if defined(__linux__)
-#include <sys/syscall.h>
+#include <sys/syscall.h>  // IWYU pragma: keep
 #endif
 
 #include <chrono>

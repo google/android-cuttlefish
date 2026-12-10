@@ -1,12 +1,4 @@
 vhost_user_media_workspace_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
-vhost_user_media_workspace_crates.annotation(
-    build_script_data = ["@@//linux_headers:v4l2_headers"],
-    build_script_env = {
-        "V4L2R_VIDEODEV2_H_PATH": "$${pwd}/linux_headers/uapi",
-    },
-    crate = "v4l2r",
-    repositories = ["vhost_user_media_workspace_crates"],
-)
 vhost_user_media_workspace_crates.from_cargo(
     name = "vhost_user_media_workspace_crates",
     host_tools = "@rust_host_tools_nightly",

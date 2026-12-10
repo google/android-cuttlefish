@@ -103,7 +103,11 @@ cc_import(
 
 cc_library(
     name = "gbm",
-    linkopts = ["-lgbm"],
+    # Mesa's libgbm has to be the host's, to match its GPU drivers.
+    linkopts = select({
+        "@platforms//cpu:aarch64": ["-L/usr/lib/aarch64-linux-gnu"],
+        "//conditions:default": ["-L/usr/lib/x86_64-linux-gnu"],
+    }) + ["-lgbm"],
     visibility = ["//visibility:public"],
 )
 

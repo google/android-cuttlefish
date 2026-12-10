@@ -6,7 +6,7 @@ package(
 
 native_binary(
     name = "clang_format",
-    src = "@llvm_toolchain//:clang-format",
-    out = "clang_format",
+    src = "@llvm//tools:clang-format",
+    out = "clang-format",
     data = ["//:.clang-format"],
 )
