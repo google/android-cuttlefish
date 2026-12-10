@@ -109,7 +109,9 @@ cf_cc_library(
     deps = [
         "//cuttlefish/host/libs/image_aggregator:sparse_image",
         "//cuttlefish/posix:rename",
+        "//cuttlefish/posix:strerror",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/cleanup",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
         "@android_system_core//:libsparse",

@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "absl/cleanup/cleanup.h"
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 #include "android-base/file.h"
@@ -26,6 +27,7 @@
 
 #include "cuttlefish/host/libs/image_aggregator/sparse_image.h"
 #include "cuttlefish/posix/rename.h"
+#include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -35,51 +37,39 @@ namespace {
 #define O_BINARY 0
 #endif
 
-bool ConvertToRawImageNoBinary(const std::string& image_path) {
+Result<void> ConvertToRawImageNoBinary(const std::string& image_path) {
   std::string tmp_raw_image_path = image_path + ".raw";
 
   // simg2img logic to convert sparse image to raw image.
-  struct sparse_file* s;
+  std::unique_ptr<struct sparse_file, decltype(&sparse_file_destroy)> s(
+      nullptr, &sparse_file_destroy);
   const int out = open(tmp_raw_image_path.c_str(),
                        O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0664);
-  if (out < 0) {
-    PLOG(FATAL) << "Cannot open output file " << tmp_raw_image_path;
-    return false;
-  }
+  CF_EXPECTF(out >= 0, "Cannot open output file '{}': {}", tmp_raw_image_path,
+             StrError());
+  absl::Cleanup close_out = [out]() { close(out); };
+
   int in = open(image_path.c_str(), O_RDONLY | O_BINARY);
-  if (in < 0) {
-    LOG(FATAL) << "Cannot open input file " << image_path;
-    return false;
-  }
+  CF_EXPECTF(in >= 0, "Cannot open input file '{}': {}", image_path,
+             StrError());
+  absl::Cleanup close_in = [in]() { close(in); };
 
-  s = sparse_file_import(in, true, false);
-  if (!s) {
-    LOG(FATAL) << "Failed to read sparse file " << image_path;
-    return false;
-  }
+  s.reset(sparse_file_import(in, true, false));
+  CF_EXPECTF(s.get() != nullptr, "Failed to read sparse file '{}'", image_path);
 
-  if (lseek(out, 0, SEEK_SET) == -1) {
-    LOG(FATAL) << "lseek failed " << tmp_raw_image_path;
-    return false;
-  }
+  CF_EXPECTF(lseek(out, 0, SEEK_SET) != -1, "lseek failed on '{}': {}",
+             tmp_raw_image_path, StrError(errno));
 
-  if (sparse_file_write(s, out, false, false, false) < 0) {
-    LOG(FATAL) << "Cannot write output file " << image_path;
-    return false;
-  }
-  sparse_file_destroy(s);
-  close(in);
-  close(out);
+  CF_EXPECTF(sparse_file_write(s.get(), out, false, false, false) >= 0,
+             "Cannot write output file '{}'", image_path);
 
   // Replace the original sparse image with the raw image.
-  if (unlink(image_path.c_str()) != 0) {
-    PLOG(FATAL) << "Unable to delete original sparse image";
-  }
+  CF_EXPECTF(unlink(image_path.c_str()) != -1, "Unable to delete '{}': {}",
+             image_path, StrError(errno));
 
-  Result<void, int> result = Rename(tmp_raw_image_path, image_path.c_str());
-  CHECK(result.has_value()) << "Unable to rename raw image: " << result.error();
+  CF_EXPECT(Rename(tmp_raw_image_path, image_path));
 
-  return true;
+  return {};
 }
 
 }  // namespace
@@ -89,11 +79,7 @@ Result<void> DeAndroidSparse2(const std::vector<std::string>& image_files) {
     if (!CF_EXPECT(IsSparseImage(file))) {
       continue;
     }
-    if (ConvertToRawImageNoBinary(file)) {
-      VLOG(0) << "De-sparsed '" << file << "'";
-    } else {
-      LOG(ERROR) << "Failed to de-sparse '" << file << "'";
-    }
+    CF_EXPECT(ConvertToRawImageNoBinary(file));
   }
   return {};
 }
