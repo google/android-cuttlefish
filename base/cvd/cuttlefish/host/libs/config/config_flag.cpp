@@ -16,50 +16,20 @@
 
 #include "cuttlefish/host/libs/config/config_flag.h"
 
-#include <optional>
 #include <ostream>
 #include <string>
 #include <unordered_set>
-#include <utility>
 #include <vector>
 
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
 #include "fruit/macro.h"
 
-#include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
-#include "cuttlefish/host/libs/config/apply_config_flags.h"
-#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
-
-class ConfigFlagImpl : public ConfigFlag {
- public:
-  INJECT(ConfigFlagImpl(SystemImageDirFlag& s)) : system_image_dir_flag_(s) {}
-
-  std::string Name() const override { return "ConfigFlagImpl"; }
-  std::unordered_set<FlagFeature*> Dependencies() const override { return {}; }
-  Result<void> Process(std::vector<std::string>& args) override {
-    applied_args_ =
-        CF_EXPECT(ApplyConfigFlags(system_image_dir_flag_, std::move(args)));
-    args = applied_args_->Args();
-    return {};
-  }
-  bool WriteGflagsCompatHelpXml(std::ostream& out) const override {
-    if (!applied_args_.has_value()) {
-      return false;
-    }
-    WriteConfigFlagHelpXml(*applied_args_, out);
-    return true;
-  }
-
- private:
-  SystemImageDirFlag& system_image_dir_flag_;
-  std::optional<ArgsWithAppliedConfig> applied_args_;
-};
 
 class ConfigFlagPlaceholderImpl : public ConfigFlag {
  public:
@@ -72,13 +42,6 @@ class ConfigFlagPlaceholderImpl : public ConfigFlag {
 };
 
 }  // namespace
-
-fruit::Component<fruit::Required<SystemImageDirFlag>, ConfigFlag>
-ConfigFlagComponent() {
-  return fruit::createComponent()
-      .bind<ConfigFlag, ConfigFlagImpl>()
-      .addMultibinding<FlagFeature, ConfigFlag>();
-}
 
 fruit::Component<ConfigFlag> ConfigFlagPlaceholder() {
   return fruit::createComponent()

@@ -17,15 +17,11 @@
 
 #include <fruit/fruit.h>
 
-#include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 
 namespace cuttlefish {
 
 class ConfigFlag : public FlagFeature {};
-
-fruit::Component<fruit::Required<SystemImageDirFlag>, ConfigFlag>
-ConfigFlagComponent();
 
 fruit::Component<ConfigFlag> ConfigFlagPlaceholder();
 

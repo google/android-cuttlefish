@@ -50,16 +50,13 @@ cf_cc_library(
     srcs = [
         "config.cpp",
         "data.cpp",
-        "flags.cpp",
         "launch.cpp",
     ],
     hdrs = ["adb.h"],
     deps = [
         ":adb_config",
         ":adb_config_fragment",
-        ":adb_flags",
         "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
-        "//cuttlefish/host/libs/config:config_flag",
         "//cuttlefish/host/libs/config:config_fragment",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",

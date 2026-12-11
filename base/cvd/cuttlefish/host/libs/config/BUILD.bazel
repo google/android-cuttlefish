@@ -61,9 +61,6 @@ cf_cc_library(
     srcs = ["config_flag.cpp"],
     hdrs = ["config_flag.h"],
     deps = [
-        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
-        "//cuttlefish/host/libs/config:apply_config_flags",
-        "//cuttlefish/host/libs/config:args_with_applied_config",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
         "@fruit",
