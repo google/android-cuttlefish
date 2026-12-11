@@ -18,8 +18,6 @@
 #include <string>
 #include <vector>
 
-#include "fruit/injector.h"
-
 #include "cuttlefish/host/commands/assemble_cvd/flags/boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/initramfs_path.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/kernel_path.h"
@@ -28,6 +26,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
 #include "cuttlefish/host/libs/config/fetcher_configs.h"
@@ -46,11 +45,11 @@ Result<Defaults> GetFlagDefaultsFromConfig();
 // Must be called after ParseCommandLineFlags.
 Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const std::string& root_dir, const std::vector<GuestConfig>& guest_configs,
-    fruit::Injector<>& injector, const FetcherConfigs& fetcher_configs,
-    const BootImageFlag&, const InitramfsPathFlag&,
-    const KernelPathFlag& kernel_path, const SuperImageFlag&,
-    const SystemImageDirFlag&, const VendorBootImageFlag&, const VmManagerFlag&,
-    const Defaults&,
+    const std::vector<const ConfigFragment*>& fragments,
+    const FetcherConfigs& fetcher_configs, const BootImageFlag&,
+    const InitramfsPathFlag&, const KernelPathFlag& kernel_path,
+    const SuperImageFlag&, const SystemImageDirFlag&,
+    const VendorBootImageFlag&, const VmManagerFlag&, const Defaults&,
     const std::vector<CuttlefishConfig::DisplayConfig>& display_configs,
     const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
         media_configs,

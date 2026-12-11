@@ -55,7 +55,6 @@ const char* kInstances = "instances";
 bool IsRestoring(const CuttlefishConfig& config) {
   return FileExists(config.AssemblyPath("restore"));
 }
-ConfigFragment::~ConfigFragment() = default;
 
 static constexpr char kFragments[] = "fragments";
 bool CuttlefishConfig::LoadFragment(ConfigFragment& fragment) const {

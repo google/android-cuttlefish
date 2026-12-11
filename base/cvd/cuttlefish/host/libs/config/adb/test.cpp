@@ -20,8 +20,8 @@
 
 #include "gtest/gtest.h"
 
-#include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
 #include "cuttlefish/host/libs/config/adb/adb_flags.h"
 #include "cuttlefish/result/assert.h"
 

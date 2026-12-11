@@ -13,46 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include <string>
-
-#include "absl/log/log.h"
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
-#include "json/value.h"
 
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
 
 namespace cuttlefish {
-namespace {
-
-constexpr char kProxyFastboot[] = "proxy_fastboot";
-
-}  // namespace
-
-FastbootConfigFragment::FastbootConfigFragment(FastbootConfig& config)
-    : config_(config) {}
-
-std::string FastbootConfigFragment::Name() const {
-  return "FastbootConfigFragmentImpl";
-}
-
-Json::Value FastbootConfigFragment::Serialize() const {
-  Json::Value json;
-  json[kProxyFastboot] = config_.ProxyFastboot();
-  return json;
-}
-
-bool FastbootConfigFragment::Deserialize(const Json::Value& json) {
-  if (!json.isMember(kProxyFastboot) ||
-      json[kProxyFastboot].type() != Json::booleanValue) {
-    LOG(ERROR) << "Invalid value for " << kProxyFastboot;
-    return false;
-  }
-  config_.SetProxyFastboot(json[kProxyFastboot].asBool());
-  return true;
-}
 
 fruit::Component<fruit::Required<FastbootConfig>, FastbootConfigFragment>
 FastbootConfigFragmentComponent() {
