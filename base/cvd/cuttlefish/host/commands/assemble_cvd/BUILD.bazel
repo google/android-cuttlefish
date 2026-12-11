@@ -664,12 +664,29 @@ cf_cc_library(
     hdrs = ["misc_info.h"],
     deps = [
         "//cuttlefish/common/libs/utils:contains",
+        "//cuttlefish/files:file_exists",
         "//cuttlefish/host/libs/avb",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@fmt",
+    ],
+)
+
+cf_cc_test(
+    name = "misc_info_test",
+    srcs = ["misc_info_test.cc"],
+    deps = [
+        "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/host/commands/assemble_cvd:misc_info",
+        "//cuttlefish/host/libs/avb",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
+        "@android_system_libbase//:file_logging",
     ],
 )
 
