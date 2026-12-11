@@ -153,6 +153,9 @@ class StreamerSockets : public virtual SetupFeature {
 
   SharedFD frames_server() const { return frames_server_; }
   SharedFD display_server() const { return display_server_; }
+  SharedFD websocket_display_server() const {
+    return websocket_display_server_;
+  }
 
   // SetupFeature
   std::string Name() const override { return "StreamerSockets"; }
@@ -174,6 +177,12 @@ class StreamerSockets : public virtual SetupFeature {
           instance_.DisplayServerSocketPath(), false, SOCK_SEQPACKET, 0666);
       CF_EXPECT(display_server_->IsOpen(), display_server_->StrError());
     }
+    if (instance_.use_websocket()) {
+      websocket_display_server_ = SharedFD::SocketLocalServer(
+          instance_.WebsocketDisplaySocketPath(), false, SOCK_STREAM, 0666);
+      CF_EXPECT(websocket_display_server_->IsOpen(),
+                websocket_display_server_->StrError());
+    }
     // TODO(schuffelen): Make this a separate optional feature?
     if (instance_.enable_audio()) {
       auto path = config_.ForDefaultInstance().audio_server_path();
@@ -189,6 +198,7 @@ class StreamerSockets : public virtual SetupFeature {
   InputPathsProvider& input_paths_provider_;
   SharedFD frames_server_;
   SharedFD display_server_;
+  SharedFD websocket_display_server_;
   SharedFD audio_server_;
 };
 
@@ -261,6 +271,13 @@ class WebRtcServer : public virtual CommandSource,
           Command(HostBinaryPath("cvd_display_server"))
               .AddParameter("--frame_server_fd=", sockets_.frames_server())
               .AddParameter("--display_server_fd=", sockets_.display_server()));
+    }
+    if (instance_.use_websocket()) {
+      commands.emplace_back(
+          Command(HostBinaryPath("cvd_websocket_streamer"))
+              .AddParameter("--server_fd=",
+                            sockets_.websocket_display_server()),
+          /* is_critical= */ false);
     }
 
     // TODO get from launcher params

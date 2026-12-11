@@ -425,6 +425,10 @@ DEFINE_vec(dice_handover, "",
            "Path to the DICE handover file for the guest. Relative paths are "
            "checked and resolved against system_image_dir.");
 
+DEFINE_vec(use_websocket, "false",
+           "Launch cvd_websocket_streamer to stream the display over "
+           "websocket. Implies --enable_display_server.");
+
 DEFINE_vec(enable_wifi, fmt::format("{}", CF_DEFAULTS_ENABLE_WIFI),
            "Enables the guest WIFI. Mainly for Minidroid");
 

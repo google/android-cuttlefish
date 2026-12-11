@@ -964,6 +964,14 @@ bool CuttlefishConfig::InstanceSpecific::enable_display_server() const {
   return (*Dictionary())[kEnableDisplayServer].asBool();
 }
 
+static constexpr char kUseWebsocket[] = "use_websocket";
+void CuttlefishConfig::MutableInstanceSpecific::set_use_websocket(bool enable) {
+  (*Dictionary())[kUseWebsocket] = enable;
+}
+bool CuttlefishConfig::InstanceSpecific::use_websocket() const {
+  return (*Dictionary())[kUseWebsocket].asBool();
+}
+
 static constexpr char kCustomKeyboardConfig[] = "custom_keyboard_config";
 void CuttlefishConfig::MutableInstanceSpecific::set_custom_keyboard_config(
     const std::string& custom_keyboard_config_json_path) {
@@ -1782,6 +1790,11 @@ std::string CuttlefishConfig::InstanceSpecific::OpenwrtCrosvmSocketPath()
 std::string CuttlefishConfig::InstanceSpecific::DisplayServerSocketPath()
     const {
   return PerInstanceInternalUdsPath("display_server.sock");
+}
+
+std::string CuttlefishConfig::InstanceSpecific::WebsocketDisplaySocketPath()
+    const {
+  return PerInstanceInternalUdsPath("display_ws.sock");
 }
 
 static constexpr char kHostPort[] = "adb_host_port";
