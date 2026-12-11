@@ -15,6 +15,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -79,7 +80,6 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/commands/assemble_cvd/instance_image_files.h"
-#include "cuttlefish/host/commands/assemble_cvd/media.h"
 #include "cuttlefish/host/commands/assemble_cvd/required_directories.h"
 #include "cuttlefish/host/commands/assemble_cvd/resolve_instance_files.h"
 #include "cuttlefish/host/libs/command_util/snapshot_utils.h"
@@ -96,6 +96,7 @@
 #include "cuttlefish/host/libs/config/fetcher_configs.h"
 #include "cuttlefish/host/libs/config/instance_nums.h"
 #include "cuttlefish/host/libs/config/log_string_to_dir.h"
+#include "cuttlefish/host/libs/config/media.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
@@ -382,6 +383,8 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
     const std::vector<CuttlefishConfig::DisplayConfig>& display_configs,
+    const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
+        media_configs,
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
     AndroidBuilds& android_builds) {
   {
@@ -394,7 +397,7 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
             FLAGS_instance_dir, guest_configs, injector, fetcher_configs,
             boot_image, initramfs_path, kernel_path, super_image,
             system_image_dir, vendor_boot_image, vm_manager_flag, defaults,
-            display_configs, touchpad_configs),
+            display_configs, media_configs, touchpad_configs),
         "cuttlefish configuration initialization failed");
 
     const std::string snapshot_path = FLAGS_snapshot_path;
@@ -609,10 +612,7 @@ fruit::Component<> FlagsComponent(SystemImageDirFlag* system_image_dir) {
       .install(FastbootConfigFragmentComponent)
       .install(GflagsComponent)
       .install(ConfigFlagComponent)
-      .install(CustomActionsComponent)
-      .install(MediaConfigsComponent)
-      .install(MediaConfigsFlagComponent)
-      .install(MediaConfigsFragmentComponent);
+      .install(CustomActionsComponent);
 }
 
 bool WriteHelpXml(const std::vector<FlagFeature*>& flag_features,
@@ -633,6 +633,7 @@ bool WriteHelpXml(const std::vector<FlagFeature*>& flag_features,
     }
   }
   WriteDisplayFlagsHelpXml(out);
+  WriteMediaFlagsHelpXml(out);
   WriteTouchpadFlagsHelpXml(out);
   out << "</AllFlags>";
   return true;
@@ -707,6 +708,10 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
 
   const std::vector<CuttlefishConfig::DisplayConfig> display_configs =
       CF_EXPECT(ParseDisplayConfigsFromArgs(args));
+  const std::vector<int32_t> instance_nums =
+      CF_EXPECT(InstanceNumsCalculator().FromFlags(args).Calculate());
+  const std::vector<std::vector<CuttlefishConfig::MediaConfig>> media_configs =
+      CF_EXPECT(ParseMediaConfigsFromArgs(args, instance_nums.size()));
   const std::vector<CuttlefishConfig::TouchpadConfig> touchpad_configs =
       CF_EXPECT(ParseTouchpadConfigsFromArgs(args));
 
@@ -765,7 +770,7 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
           std::move(fetcher_configs), guest_configs, injector, log, boot_image,
           initramfs_path, kernel_path, super_image, system_image_dir,
           vendor_boot_image, vm_manager_flag, *defaults, display_configs,
-          touchpad_configs, android_builds),
+          media_configs, touchpad_configs, android_builds),
       "Failed to create config");
 
   std::cout << GetConfigFilePath(*config) << "\n";
