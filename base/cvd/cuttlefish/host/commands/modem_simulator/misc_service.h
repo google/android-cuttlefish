@@ -16,6 +16,8 @@
 #pragma once
 
 #include <ctime>
+#include <string>
+#include <string_view>
 
 #include "cuttlefish/host/commands/modem_simulator/modem_service.h"
 
@@ -38,10 +40,16 @@ class MiscService : public ModemService,
 
   void SetTimeZone(std::string timezone);
 
+  static std::string SanitizeTimeZone(std::string_view zone);
+  static std::string ReadHostTimeZone(const std::string& timezone_file,
+                                      const std::string& localtime_path);
+  static std::string FormatTimeUpdate(const std::tm& gm_time,
+                                      long tz_offset_seconds, int is_dst,
+                                      std::string_view timezone);
+
  private:
   void ParseTimeZone();
   long TimeZoneOffset(time_t* utctime);  // in seconds.
-  void FixTimeZone(std::string& line);
   std::string timezone_;
   std::vector<CommandHandler> InitializeCommandHandlers();
 };

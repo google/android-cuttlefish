@@ -15,17 +15,21 @@
 
 #include <gtest/gtest.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include "absl/log/log.h"
 #include "absl/strings/str_replace.h"
+#include "android-base/file.h"
 
 #include <filesystem>
 #include <fstream>
+#include <string>
 
 #include "cuttlefish/common/libs/fs/shared_select.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/modem_simulator/channel_monitor.h"
 #include "cuttlefish/host/commands/modem_simulator/device_config.h"
+#include "cuttlefish/host/commands/modem_simulator/misc_service.h"
 #include "cuttlefish/host/commands/modem_simulator/modem_simulator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 namespace fs = std::filesystem;
@@ -774,4 +778,122 @@ TEST_F(ModemServiceTest, GetIMEI) {
   const char *result = response[0].c_str();
   const char *expect = "867400022047199";
   ASSERT_STREQ(result, expect);
+}
+
+namespace {
+
+void WriteFile(const std::string& path, const std::string& contents) {
+  ASSERT_TRUE(EnsureDirectoryExists(android::base::Dirname(path)).has_value());
+  ASSERT_TRUE(android::base::WriteStringToFile(contents, path));
+}
+
+}  // namespace
+
+TEST(MiscServiceTimeZoneTest, SanitizeReplacesAllSlashesAndTrimsWhitespace) {
+  EXPECT_EQ(MiscService::SanitizeTimeZone("America/Los_Angeles\r\n"),
+            "America!Los_Angeles");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("  America/Argentina/Buenos_Aires "),
+            "America!Argentina!Buenos_Aires");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("Etc/UTC"), "Etc!UTC");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("   \r\n"), "");
+}
+
+TEST(MiscServiceTimeZoneTest, SanitizeDropsNitzDelimiters) {
+  EXPECT_EQ(MiscService::SanitizeTimeZone("Etc/GMT+8"), "");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("Etc/GMT-5"), "");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("America/Port-au-Prince"), "");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("Foo:Bar"), "");
+  EXPECT_EQ(MiscService::SanitizeTimeZone("Foo,Bar"), "");
+}
+
+TEST(MiscServiceTimeZoneTest, ReadHostTimeZonePrefersTimezoneFile) {
+  TemporaryDir dir;
+  ASSERT_NE(dir.path[0], '\0');
+  const std::string dir_path(dir.path);
+  const std::string tz_file = dir_path + "/timezone";
+  const std::string localtime_link = dir_path + "/localtime";
+  ASSERT_NO_FATAL_FAILURE(
+      WriteFile(tz_file, "America/Argentina/Buenos_Aires\r\n"));
+  ASSERT_EQ(::symlink("/usr/share/zoneinfo/Etc/UTC", localtime_link.c_str()),
+            0);
+
+  EXPECT_EQ(MiscService::ReadHostTimeZone(tz_file, localtime_link),
+            "America!Argentina!Buenos_Aires");
+}
+
+TEST(MiscServiceTimeZoneTest,
+     ReadHostTimeZoneDoesNotFallbackWhenTimezoneFileExplicitlyDisallowed) {
+  TemporaryDir dir;
+  ASSERT_NE(dir.path[0], '\0');
+  const std::string dir_path(dir.path);
+  const std::string tz_file = dir_path + "/timezone";
+  const std::string localtime_link = dir_path + "/localtime";
+  ASSERT_NO_FATAL_FAILURE(WriteFile(tz_file, "Etc/GMT+8\n"));
+  ASSERT_EQ(::symlink("/usr/share/zoneinfo/Etc/UTC", localtime_link.c_str()),
+            0);
+
+  EXPECT_EQ(MiscService::ReadHostTimeZone(tz_file, localtime_link), "");
+}
+
+TEST(MiscServiceTimeZoneTest,
+     ReadHostTimeZoneFallsBackToAbsoluteAndRelativeLocaltimeSymlink) {
+  TemporaryDir dir;
+  ASSERT_NE(dir.path[0], '\0');
+  const std::string dir_path(dir.path);
+  const std::string missing_tz = dir_path + "/missing_timezone";
+  const std::string empty_tz = dir_path + "/empty_timezone";
+  ASSERT_NO_FATAL_FAILURE(WriteFile(empty_tz, " \n"));
+
+  const std::string abs_link = dir_path + "/localtime_abs";
+  ASSERT_EQ(::symlink("/usr/share/zoneinfo/Etc/UTC", abs_link.c_str()), 0);
+  EXPECT_EQ(MiscService::ReadHostTimeZone(missing_tz, abs_link), "Etc!UTC");
+
+  const std::string rel_link = dir_path + "/localtime_rel";
+  ASSERT_EQ(
+      ::symlink("../usr/share/zoneinfo/America/New_York", rel_link.c_str()), 0);
+  EXPECT_EQ(MiscService::ReadHostTimeZone(empty_tz, rel_link),
+            "America!New_York");
+}
+
+TEST(MiscServiceTimeZoneTest, ReadHostTimeZoneFollowsChainedSymlink) {
+  TemporaryDir dir;
+  ASSERT_NE(dir.path[0], '\0');
+  const std::string dir_path(dir.path);
+  const std::string missing_tz = dir_path + "/missing_timezone";
+  const std::string real_zone = dir_path + "/zoneinfo/Asia/Tokyo";
+  const std::string hop_link = dir_path + "/current_tz";
+  const std::string localtime_link = dir_path + "/localtime";
+  ASSERT_NO_FATAL_FAILURE(WriteFile(real_zone, "TZif"));
+  ASSERT_EQ(::symlink(real_zone.c_str(), hop_link.c_str()), 0);
+  ASSERT_EQ(::symlink(hop_link.c_str(), localtime_link.c_str()), 0);
+
+  EXPECT_EQ(MiscService::ReadHostTimeZone(missing_tz, localtime_link),
+            "Asia!Tokyo");
+}
+
+TEST(MiscServiceTimeZoneTest, ReadHostTimeZoneReturnsEmptyWhenUnavailable) {
+  TemporaryDir dir;
+  ASSERT_NE(dir.path[0], '\0');
+  const std::string dir_path(dir.path);
+  EXPECT_EQ(
+      MiscService::ReadHostTimeZone(dir_path + "/tz", dir_path + "/localtime"),
+      "");
+}
+
+TEST(MiscServiceTimeZoneTest, FormatTimeUpdateAlwaysEmitsTrailingColon) {
+  std::tm gm_time{};
+  gm_time.tm_year = 126;  // 2026
+  gm_time.tm_mon = 11;    // December
+  gm_time.tm_mday = 7;
+  gm_time.tm_hour = 8;
+  gm_time.tm_min = 30;
+  gm_time.tm_sec = 5;
+
+  EXPECT_EQ(MiscService::FormatTimeUpdate(gm_time, 0, 0, "Etc!UTC"),
+            "%CTZV: 26/12/07:08:30:05+0:0:Etc!UTC");
+  EXPECT_EQ(MiscService::FormatTimeUpdate(gm_time, -8 * 3600, 0,
+                                          "America!Los_Angeles"),
+            "%CTZV: 26/12/07:08:30:05-32:0:America!Los_Angeles");
+  EXPECT_EQ(MiscService::FormatTimeUpdate(gm_time, 8 * 3600, 0, ""),
+            "%CTZV: 26/12/07:08:30:05+32:0:");
 }
