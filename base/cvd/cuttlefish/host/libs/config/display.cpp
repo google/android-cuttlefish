@@ -17,6 +17,7 @@
 #include "cuttlefish/host/libs/config/display.h"
 
 #include <optional>
+#include <ostream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -39,6 +40,8 @@ static constexpr char kDisplay0FlagName[] = "display0";
 static constexpr char kDisplay1FlagName[] = "display1";
 static constexpr char kDisplay2FlagName[] = "display2";
 static constexpr char kDisplay3FlagName[] = "display3";
+
+Flag DisplayFlag() { return Flag::StringFlag(kDisplayFlag).Help(kDisplayHelp); }
 
 }  // namespace
 
@@ -120,12 +123,10 @@ ParseDisplayConfigsFromArgs(std::vector<std::string>& args) {
           .Help(kDisplayHelp),
       GflagsCompatFlag(kDisplay3FlagName, display3_flag_value)
           .Help(kDisplayHelp),
-      Flag::StringFlag(kDisplayFlag)
-          .Help(kDisplayHelp)
-          .Setter([&](absl::string_view arg) -> Result<void> {
-            repeated_display_flag_values.emplace_back(arg);
-            return {};
-          }),
+      DisplayFlag().Setter([&](absl::string_view arg) -> Result<void> {
+        repeated_display_flag_values.emplace_back(arg);
+        return {};
+      }),
   };
 
   CF_EXPECT(ConsumeFlags(display_flags, args),
@@ -158,6 +159,10 @@ ParseDisplayConfigsFromArgs(std::vector<std::string>& args) {
   }
 
   return displays_configs;
+}
+
+void WriteDisplayFlagsHelpXml(std::ostream& out) {
+  WriteGflagsCompatXml(DisplayFlag(), out);
 }
 
 }  // namespace cuttlefish
