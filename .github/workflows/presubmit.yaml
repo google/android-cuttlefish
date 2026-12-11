@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       go: ${{ steps.filter.outputs.go }}
+      non-changelog: ${{ steps.filter.outputs.non-changelog }}
     steps:
     - name: Checkout repository
       uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
@@ -40,6 +41,10 @@ jobs:
             - 'frontend/**'
             - 'tools/baseimage/**'
             - '.github/workflows/presubmit.yaml'
+          # False for release PRs, which only edit the changelogs.
+          # The package builds still run: they stamp the version.
+          non-changelog:
+            - '!**/debian/changelog'
   buildozer:
     runs-on: ubuntu-22.04
     steps:
@@ -99,7 +104,9 @@ jobs:
         fi
   staticcheck:
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.go == 'true' }}
+    if: >-
+      ${{ needs.detect-changes.outputs.go == 'true' &&
+          needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04
     strategy:
       matrix:
@@ -129,7 +136,9 @@ jobs:
         working-directory: ${{ matrix.dir }}
   run-frontend-unit-tests:
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.go == 'true' }}
+    if: >-
+      ${{ needs.detect-changes.outputs.go == 'true' &&
+          needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04
     container:
       image: debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e # debian:bookworm-20250407 (amd64)
@@ -166,7 +175,9 @@ jobs:
         done
   run-frontend-api-documentation-check:
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.go == 'true' }}
+    if: >-
+      ${{ needs.detect-changes.outputs.go == 'true' &&
+          needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04
     container:
       image: debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e # debian:bookworm-20250407 (amd64)
@@ -206,6 +217,8 @@ jobs:
           popd
         done
   run-cvd-unit-tests:
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04-64core
     steps:
     - name: Checkout repository
@@ -228,6 +241,8 @@ jobs:
         name: cvd-unit-tests-logs
         path: base/cvd/bazel-out/k8-fastbuild/testlogs
   bazel-9-readiness:
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04-64core
     steps:
     - name: Checkout repository
@@ -310,7 +325,8 @@ jobs:
         name: debs_arm64
         path: debs_arm64.tar
   build-docker-image-amd64:
-    needs: [build-debian-package-amd64]
+    needs: [detect-changes, build-debian-package-amd64]
+    if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04
     steps:
     - name: Checkout repository
@@ -334,7 +350,8 @@ jobs:
         name: cuttlefish-orchestration-amd64
         path: cuttlefish-orchestration.tar
   build-docker-image-arm64:
-    needs: [build-debian-package-arm64]
+    needs: [detect-changes, build-debian-package-arm64]
+    if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04-arm
     steps:
     - name: Checkout repository
@@ -359,7 +376,8 @@ jobs:
         path: cuttlefish-orchestration.tar
   e2e-tests-orchestration-build-image:
     runs-on: ubuntu-24.04
-    needs: [build-debian-package-amd64]
+    needs: [detect-changes, build-debian-package-amd64]
+    if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     steps:
     - name: Checkout repository
       uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
