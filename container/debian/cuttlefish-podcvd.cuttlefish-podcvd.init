@@ -60,6 +60,12 @@ start() {
     [ -c /dev/vhost-net ] && [ -e /sys/class/misc/vhost-net ] || modprobe vhost_net
     [ -c /dev/vhost-vsock ] && [ -e /sys/class/misc/vhost-vsock ] || modprobe vhost_vsock
 
+    if [ -e /proc/sys/net/vsock/child_ns_mode ]; then
+        if ! echo local > /proc/sys/net/vsock/child_ns_mode 2>/dev/null; then
+            echo "Warning: failed to set /proc/sys/net/vsock/child_ns_mode to 'local' (current value: $(cat /proc/sys/net/vsock/child_ns_mode 2>/dev/null || echo unknown))." >&2
+        fi
+    fi
+
     ip link add "${podcvd_ifname}" type dummy
     ip link set "${podcvd_ifname}" up
     ip route add local "${podcvd_cidr}" dev "${podcvd_ifname}"

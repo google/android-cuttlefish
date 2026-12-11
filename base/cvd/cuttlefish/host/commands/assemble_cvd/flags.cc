@@ -18,6 +18,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#ifdef __linux__
+#include <sys/socket.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 
@@ -36,6 +39,7 @@
 #include <vector>
 
 #include "absl/log/log.h"
+#include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_replace.h"
 #include "absl/strings/str_split.h"
@@ -133,6 +137,28 @@ namespace cuttlefish {
 using vm_manager::GetVmManager;
 
 namespace {
+
+bool CanUseIsolatedKernelVsock() {
+#ifdef __linux__
+  static constexpr char kVsockNsModePath[] = "/proc/sys/net/vsock/ns_mode";
+  const Result<std::string> contents = ReadFileContents(kVsockNsModePath);
+  if (!contents.has_value() ||
+      absl::StripAsciiWhitespace(*contents) != "local") {
+    return false;
+  }
+  if (!CanAccess("/dev/vhost-vsock", R_OK | W_OK).has_value()) {
+    return false;
+  }
+  const int sock = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (sock < 0) {
+    return false;
+  }
+  close(sock);
+  return true;
+#else
+  return false;
+#endif
+}
 
 Result<std::pair<uint16_t, uint16_t>> ParsePortRange(const std::string& flag) {
   static const std::regex rgx("[0-9]+:[0-9]+");
@@ -986,9 +1012,18 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
 
     if (vhost_user_vsock_vec[instance_index] == kVhostUserVsockModeAuto) {
-      instance.set_vhost_user_vsock(
-          guest_configs[instance_index].vhost_user_vsock ||
-          VmManagerIsCrosvm(tmp_config_obj) || VmManagerIsQemu(tmp_config_obj));
+      if (guest_configs[instance_index].vhost_user_vsock) {
+        // The android target requested it
+        instance.set_vhost_user_vsock(true);
+      } else if (CanUseIsolatedKernelVsock()) {
+        // Running in an isolated (local) VSOCK network namespace with usable
+        // kernel vhost-vsock support
+        instance.set_vhost_user_vsock(false);
+      } else {
+        // Default to using vhost_user with the supported VMMs
+        instance.set_vhost_user_vsock(VmManagerIsCrosvm(tmp_config_obj) ||
+                                      VmManagerIsQemu(tmp_config_obj));
+      }
     } else if (vhost_user_vsock_vec[instance_index] ==
                kVhostUserVsockModeTrue) {
       CF_EXPECT(
