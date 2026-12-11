@@ -99,6 +99,7 @@
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/posix/remove.h"
 #include "cuttlefish/posix/rename.h"
@@ -478,6 +479,8 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
     CF_EXPECT(CleanPriorFiles(preserving, clean_dirs),
               "Failed to clean prior files");
 
+    CF_TRACE("SetupDirectories");
+
     std::string default_group = "cvdnetwork";
     const mode_t default_mode = S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH;
 
@@ -622,6 +625,8 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
           << absl::StrJoin(std::vector<std::string>(argv + 1, argv + argc),
                            " ");
 
+  CF_TRACE("AssembleCvd");
+
   std::vector<std::string> args(argv + 1, argv + argc);
 
   bool help = false;
@@ -680,10 +685,12 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
             "Failed to parse flags.");
 
   if (help || !help_str.empty()) {
+    CF_TRACE("Help");
     LOG(WARNING) << "TODO(schuffelen): Implement `--help` for assemble_cvd.";
     LOG(WARNING) << "In the meantime, call `launch_cvd --help`";
     return 1;
   } else if (helpxml) {
+    CF_TRACE("Help");
     if (!FlagFeature::WriteGflagsHelpXml(flag_features, std::cout)) {
       LOG(ERROR) << "Failure in writing gflags helpxml output";
     }

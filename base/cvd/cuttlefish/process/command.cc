@@ -19,11 +19,13 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <functional>
@@ -49,6 +51,8 @@
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
+#include "cuttlefish/host/libs/tracing/tracing_process.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/process/subprocess_options.h"
@@ -268,7 +272,38 @@ Subprocess Command::Start(SubprocessOptions options) const {
   }
 
   // ToCharPointers allocates memory so it can't be called in the child process.
-  auto envp = ToCharPointers(env_);
+  std::string tracing_flow_env;
+  std::vector<const char*> envp;
+  if (IsTracingEnabled()) {
+    const std::string socket_env_prefix =
+        absl::StrCat(TracingSocketPathEnvVar(), "=");
+    const bool child_has_tracing_socket =
+        std::any_of(env_.begin(), env_.end(),
+                    [&socket_env_prefix](const std::string& entry) {
+                      return absl::StartsWith(entry, socket_env_prefix);
+                    });
+    if (child_has_tracing_socket) {
+      const std::optional<uint64_t> flow_id =
+          TraceEmitOutgoingFlow(absl::StrCat("Spawn ", GetShortName()));
+      if (flow_id.has_value()) {
+        const std::string flow_env_prefix =
+            absl::StrCat(TracingParentFlowIdEnvVar(), "=");
+        tracing_flow_env = absl::StrCat(flow_env_prefix, *flow_id);
+        envp.reserve(env_.size() + 2);
+        for (const std::string& str : env_) {
+          if (absl::StartsWith(str, flow_env_prefix)) {
+            continue;
+          }
+          envp.push_back(str.c_str());
+        }
+        envp.push_back(tracing_flow_env.c_str());
+        envp.push_back(nullptr);
+      }
+    }
+  }
+  if (envp.empty()) {
+    envp = ToCharPointers(env_);
+  }
   pid_t pid = fork();
   if (!pid) {
     // LOG(...) can't be used in the child process because it may block waiting

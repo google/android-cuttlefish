@@ -1,0 +1,167 @@
+load("@protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_cc_library")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+cc_shared_library(
+    name = "perfetto_c",
+    deps = [
+        "@perfetto//:libperfetto_c",
+    ],
+)
+
+proto_library(
+    name = "tracing_proto",
+    srcs = ["tracing.proto"],
+    visibility = ["//visibility:private"],
+)
+
+cc_proto_library(
+    name = "tracing_cc_proto",
+    visibility = ["//visibility:private"],
+    deps = [":tracing_proto"],
+)
+
+cf_cc_library(
+    name = "tracing_utils",
+    srcs = [
+        "tracing_utils.cpp",
+    ],
+    hdrs = [
+        "tracing_utils.h",
+    ],
+    visibility = ["//visibility:private"],
+    deps = [
+        "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/base:no_destructor",
+        "@abseil-cpp//absl/strings:str_format",
+    ],
+)
+
+cf_cc_library(
+    name = "tracing_client",
+    srcs = [
+        "tracing_client.cpp",
+    ],
+    hdrs = [
+        "tracing_client.h",
+    ],
+    visibility = ["//visibility:private"],
+    deps = [
+        ":tracing_cc_proto",
+        ":tracing_utils",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/common/libs/utils:environment",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/log",
+    ],
+)
+
+cf_cc_library(
+    name = "tracing_state",
+    srcs = [
+        "tracing_state.cpp",
+    ],
+    hdrs = [
+        "tracing_state.h",
+    ],
+    visibility = ["//visibility:private"],
+    deps = [
+        ":tracing_cc_proto",
+        ":tracing_client",
+        ":tracing_utils",
+        "//cuttlefish/common/libs/utils:environment",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/random",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/synchronization",
+    ],
+)
+
+cf_cc_library(
+    name = "tracing",
+    srcs = [
+        "tracing.cpp",
+    ],
+    hdrs = [
+        "tracing.h",
+    ],
+    deps = [
+        ":tracing_state",
+        "@abseil-cpp//absl/strings:str_format",
+    ],
+)
+
+cf_cc_library(
+    name = "tracing_process",
+    srcs = [
+        "tracing_process.cpp",
+    ],
+    hdrs = [
+        "tracing_process.h",
+    ],
+    visibility = ["//cuttlefish/process:__pkg__"],
+    deps = [
+        ":tracing_state",
+        ":tracing_utils",
+    ],
+)
+
+cf_cc_library(
+    name = "tracing_session",
+    srcs = [
+        "tracing_session.cpp",
+    ],
+    hdrs = [
+        "tracing_session.h",
+    ],
+    deps = [
+        ":tracing_state",
+        ":tracing_utils",
+        "//cuttlefish/common/libs/utils:environment",
+        "//cuttlefish/common/libs/utils:known_paths",
+        "//cuttlefish/host/libs/config:config_utils",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:subprocess",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/time",
+    ] + select({
+        "@platforms//os:linux": ["//cuttlefish/common/libs/utils:wait_for_file"],
+        "//conditions:default": [],
+    }),
+)
+
+cf_cc_library(
+    name = "tracing_server",
+    srcs = [
+        "tracing_server.cpp",
+    ],
+    hdrs = [
+        "tracing_server.h",
+    ],
+    visibility = ["//cuttlefish/host/commands/tracing_forwarder:__pkg__"],
+    deps = [
+        ":tracing_cc_proto",
+        ":tracing_utils",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/common/libs/utils:environment",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/random",
+        "@abseil-cpp//absl/synchronization",
+        "@abseil-cpp//absl/time",
+        "@perfetto//:libperfetto_client_experimental",
+    ],
+)

@@ -49,6 +49,7 @@
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
 #include "cuttlefish/result/result.h"
@@ -813,6 +814,8 @@ Result<std::string> GetGfxstreamFeatures(
 
 gfxstream::proto::GraphicsAvailability
 GetGraphicsAvailabilityWithSubprocessCheck() {
+  CF_TRACE("GetGraphicsAvailability");
+
 #ifdef __APPLE__
   return {};
 #else
@@ -871,6 +874,8 @@ Result<GpuMode> SelectGpuMode(
     const GpuMode requested_gpu_mode, VmmMode vmm,
     const GuestConfig& guest_config, const std::string& gpu_context_types,
     const gfxstream::proto::GraphicsAvailability& graphics_availability) {
+  CF_TRACE("SelectGpuMode");
+
 #ifdef __APPLE__
 
   (void)vmm;
@@ -955,6 +960,8 @@ Result<GraphicsSettings> GetGraphicsSettings(
     const GuestConfig& guest_config, const std::string& guest_hwui_renderer,
     const std::string& guest_renderer_preload,
     const std::string& gpu_renderer_features) {
+  CF_TRACE("GetGraphicsSettings");
+
   auto graphics_settings = GraphicsSettings{
       .enable_gpu_vhost_user = CF_EXPECT(
           SelectGpuVhostUserMode(gpu_mode, gpu_vhost_user_mode, vmm_mode)),

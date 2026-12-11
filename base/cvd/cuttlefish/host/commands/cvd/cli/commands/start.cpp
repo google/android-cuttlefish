@@ -82,6 +82,7 @@
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/io/native_filesystem.h"
 #include "cuttlefish/io/string.h"
 #include "cuttlefish/metrics/device_metrics_orchestration.h"
@@ -842,6 +843,7 @@ std::vector<HelpParagraph> CvdStartCommandHandler::Description() const {
 
 Result<std::vector<Flag>> CvdStartCommandHandler::Flags(
     const CommandRequest& request) {
+  CF_TRACE("cvd start help");
   std::vector<Flag> own_flags = BuildOwnFlags();
 
   std::vector<Flag> internal_flags = CF_EXPECT(
