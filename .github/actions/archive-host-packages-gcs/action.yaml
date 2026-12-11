@@ -15,7 +15,7 @@ inputs:
     description: 'amd64 or arm64'
     required: true
   path:
-    description: 'directory searched recursively for cuttlefish-*.deb files'
+    description: 'directory containing the built cuttlefish-*.deb files'
     required: true
 runs:
   using: "composite"
@@ -40,7 +40,7 @@ runs:
         "cuttlefish-user"
       )
       for package in "${PACKAGES[@]}"; do
-        DEB=$(find "${INPUTS_PATH}" -type f -name "${package}_*.deb")
+        DEB=$(find "${INPUTS_PATH}" -maxdepth 1 -type f -name "${package}_*.deb")
         test -f "${DEB}"
         cp "${DEB}" "${STAGING}"
       done
