@@ -15,47 +15,31 @@
 
 #pragma once
 
-#include <fruit/fruit.h>
-
-#include <cstddef>
 #include <string>
 #include <vector>
 
-#include "cuttlefish/host/libs/config/config_flag.h"
+#include "json/value.h"
+
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
 namespace cuttlefish {
 
-// Component to share data between MediaConfigsFlag and MediaConfigsFragment
-class MediaConfigs {
+class MediaConfigsFragment : public ConfigFragment {
  public:
-  virtual ~MediaConfigs() = default;
+  explicit MediaConfigsFragment(
+      std::vector<std::vector<CuttlefishConfig::MediaConfig>> configs);
 
-  virtual std::string Name() const = 0;
+  std::string Name() const override;
+  Json::Value Serialize() const override;
+  bool Deserialize(const Json::Value& json) override;
 
-  virtual const std::vector<CuttlefishConfig::MediaConfig>& GetConfigs(
-      size_t instance_index) const = 0;
-  virtual const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
-  GetAllConfigs() const = 0;
-  virtual void SetConfigs(
-      const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
-          configs) = 0;
+ private:
+  static constexpr char kMediaConfigs[] = "media_configs";
+  static constexpr char kType[] = "type";
+  static constexpr char kLensFacing[] = "lens_facing";
+
+  std::vector<std::vector<CuttlefishConfig::MediaConfig>> configs_;
 };
-
-// Component to parse the --media command line flag and update the
-// MediaConfigs.
-class MediaConfigsFlag : public FlagFeature {};
-
-// Component to serialize and deserialize the MediaConfigs to/from Json.
-class MediaConfigsFragment : public ConfigFragment {};
-
-fruit::Component<MediaConfigs> MediaConfigsComponent();
-
-fruit::Component<fruit::Required<MediaConfigs, ConfigFlag>, MediaConfigsFlag>
-MediaConfigsFlagComponent();
-
-fruit::Component<fruit::Required<MediaConfigs>, MediaConfigsFragment>
-MediaConfigsFragmentComponent();
 
 }  // namespace cuttlefish

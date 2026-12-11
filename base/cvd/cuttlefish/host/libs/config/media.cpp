@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <ostream>
 #include <regex>
 #include <string>
 #include <unordered_map>
@@ -28,17 +29,51 @@
 #include "android-base/parseint.h"
 
 #include "cuttlefish/flag_parser/flag.h"
+#include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+namespace {
 
-static constexpr char kMediaTypeV4l2EmulatedCameraMPlane[] =
+constexpr char kMediaTypeV4l2EmulatedCameraMPlane[] =
     "v4l2_emulated_camera_mplane";
-static constexpr char kMediaTypeV4l2EmulatedCameraMPlaneExternal[] =
+constexpr char kMediaTypeV4l2EmulatedCameraMPlaneExternal[] =
     "v4l2_emulated_camera_mplane_external";
-static constexpr char kMediaTypeV4l2Proxy[] = "v4l2_proxy";
-static constexpr char kMediaTypeV4l2Stream[] = "v4l2_stream_proxy";
+constexpr char kMediaTypeV4l2Proxy[] = "v4l2_proxy";
+constexpr char kMediaTypeV4l2Stream[] = "v4l2_stream_proxy";
+
+Flag MediaFlag() {
+  return Flag::StringFlag("media").Help(
+      "Colon separated media device properties: "
+      "\"[type]:[key1]=[val1]:[key2]=[val2]\". "
+      "Supported types:\n"
+      "    'v4l2_emulated_camera_mplane': emulated media capture device "
+      "(multi-plane)\n"
+      "    'v4l2_emulated_camera_mplane_external': emulated media capture "
+      "device (multi-plane) for the reference external camera HAL\n"
+      "    'v4l2_proxy': proxy a host V4L2 device into the guest\n"
+      "    'v4l2_stream_proxy': stream video from a host named pipe into the "
+      "guest\n\n"
+      "v4l2_proxy properties:\n"
+      "    'device_path': optional, path to host V4L2 device (defaults to "
+      "/dev/video0)\n\n"
+      "v4l2_stream_proxy properties:\n"
+      "    'input_path': path to the host named pipe\n"
+      "    'input_width': width of the video stream in pixels\n"
+      "    'input_height': height of the video stream in pixels\n"
+      "    'input_fps': frames per second (e.g., 30 or 30000/1001)\n\n"
+      "Supported keys:\n"
+      "    'lens_facing': optional, supported values: 'FRONT', 'BACK', "
+      "'EXTERNAL'\n\n"
+      "Example usage:\n"
+      "  --media=v4l2_emulated_camera_mplane:lens_facing=BACK\n"
+      "  --media=v4l2_proxy:device_path=/dev/video0\n"
+      "  --media=v4l2_stream_proxy:input_path=/tmp/fifo:"
+      "input_width=640:input_height=480:input_fps=30\n");
+}
+
+}  // namespace
 
 Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     const std::string& flag) {
@@ -149,12 +184,10 @@ Result<std::vector<std::vector<CuttlefishConfig::MediaConfig>>>
 ParseMediaConfigsFromArgs(std::vector<std::string>& args, int num_instances) {
   std::vector<std::string> repeated_media_flag_values;
   const std::vector<Flag> media_flags = {
-      Flag::StringFlag(kMediaFlag)
-          .Help(kMediaHelp)
-          .Setter([&](absl::string_view arg) -> Result<void> {
-            repeated_media_flag_values.emplace_back(arg);
-            return {};
-          }),
+      MediaFlag().Setter([&](absl::string_view arg) -> Result<void> {
+        repeated_media_flag_values.emplace_back(arg);
+        return {};
+      }),
   };
   CF_EXPECT(ConsumeFlags(media_flags, args), "Failed to parse media flags.");
 
@@ -183,6 +216,10 @@ ParseMediaConfigsFromArgs(std::vector<std::string>& args, int num_instances) {
     }
   }
   return configs;
+}
+
+void WriteMediaFlagsHelpXml(std::ostream& out) {
+  WriteGflagsCompatXml(MediaFlag(), out);
 }
 
 }  // namespace cuttlefish

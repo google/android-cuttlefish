@@ -428,6 +428,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
     const std::vector<CuttlefishConfig::DisplayConfig>& cli_display_configs,
+    const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
+        all_media_configs,
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs) {
   CF_TRACE("InitializeCuttlefishConfiguration");
 
@@ -452,6 +454,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   const DisplaysConfigsFragment displays_fragment(cli_display_configs);
   CF_EXPECTF(tmp_config_obj.SaveFragment(displays_fragment),
              "Failed to save fragment '{}'", displays_fragment.Name());
+  const MediaConfigsFragment media_fragment(all_media_configs);
+  CF_EXPECTF(tmp_config_obj.SaveFragment(media_fragment),
+             "Failed to save fragment '{}'", media_fragment.Name());
 
   tmp_config_obj.set_root_dir(root_dir);
 
@@ -1574,13 +1579,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
     instance.set_enable_tap_devices(enable_tap_devices_vec[instance_index]);
 
-    const auto media_configs_bindings =
-        injector.getMultibindings<MediaConfigs>();
-    CF_EXPECT_EQ(media_configs_bindings.size(), 1,
-                 "Expected a single binding?");
-    const std::vector<CuttlefishConfig::MediaConfig>& media_configs =
-        media_configs_bindings[0]->GetConfigs(instance_index);
-    instance.set_media_configs(media_configs);
+    if (instance_index < all_media_configs.size()) {
+      instance.set_media_configs(all_media_configs[instance_index]);
+    } else {
+      instance.set_media_configs({});
+    }
 
     instance_index++;
   }  // end of num_instances loop
