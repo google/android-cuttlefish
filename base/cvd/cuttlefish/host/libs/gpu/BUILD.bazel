@@ -1,8 +1,20 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
 )
+
+# Vulkan-Hpp / vk::raii flags matching -fno-exceptions builds (and google3).
+# Kept strictly internal to host/libs/gpu targets so vulkan_raii.hpp never
+# leaks into WebRTC translation units.
+VULKAN_HPP_COPTS = [
+    "-DVULKAN_HPP_ASSERT_ON_RESULT=",
+    "-DVULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1",
+    "-DVULKAN_HPP_ENABLE_DYNAMIC_LOADER_TOOL=0",
+    "-DVULKAN_HPP_NO_CONSTRUCTORS=1",
+    "-DVULKAN_HPP_NO_EXCEPTIONS=1",
+    "-Wno-module-import-in-extern-c",
+]
 
 cf_cc_library(
     name = "cuda_loader",
@@ -55,5 +67,173 @@ cf_cc_library(
         "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@ffnvcodec",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_av1_config",
+    srcs = ["vulkan_av1_config.cpp"],
+    hdrs = ["vulkan_av1_config.h"],
+    deps = [
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_av1_capabilities_test",
+    srcs = ["vulkan_av1_capabilities_test.cpp"],
+    deps = [
+        ":vulkan_av1_config",
+        "//cuttlefish/result:result_matchers",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_av1_config_test",
+    srcs = ["vulkan_av1_config_test.cpp"],
+    deps = [
+        ":vulkan_av1_config",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_av1_syntax",
+    srcs = ["vulkan_av1_syntax.cpp"],
+    hdrs = ["vulkan_av1_syntax.h"],
+    deps = [
+        ":vulkan_av1_config",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_av1_syntax_test",
+    srcs = ["vulkan_av1_syntax_test.cpp"],
+    deps = [
+        ":vulkan_av1_config",
+        ":vulkan_av1_syntax",
+        "@vulkan_headers",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_video_device",
+    srcs = ["vulkan_video_device.cpp"],
+    hdrs = ["vulkan_video_device.h"],
+    copts = VULKAN_HPP_COPTS,
+    linkopts = ["-ldl"],
+    deps = [
+        ":vulkan_av1_config",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/log:vlog_is_on",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:str_format",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_video_device_test",
+    srcs = ["vulkan_video_device_test.cpp"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_av1_encode_session",
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_resources",
+    srcs = ["vulkan_resources.cpp"],
+    hdrs = ["vulkan_resources.h"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/strings",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_frame_sync",
+    srcs = ["vulkan_frame_sync.cpp"],
+    hdrs = ["vulkan_frame_sync.h"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/container:inlined_vector",
+        "@abseil-cpp//absl/strings:str_format",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_av1_pipeline",
+    srcs = ["vulkan_av1_pipeline.cpp"],
+    hdrs = ["vulkan_av1_pipeline.h"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_av1_config",
+        ":vulkan_av1_syntax",
+        ":vulkan_frame_sync",
+        ":vulkan_resources",
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings:str_format",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_library(
+    name = "vulkan_av1_encode_session",
+    srcs = ["vulkan_av1_encode_session.cpp"],
+    hdrs = ["vulkan_av1_encode_session.h"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_av1_config",
+        ":vulkan_av1_pipeline",
+        ":vulkan_av1_syntax",
+        ":vulkan_frame_sync",
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/log:check",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/synchronization",
+        "@libdrm//:libdrm_fourcc",
+        "@libyuv",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_av1_encode_session_test",
+    srcs = ["vulkan_av1_encode_session_test.cpp"],
+    deps = [
+        ":vulkan_av1_config",
+        ":vulkan_av1_encode_session",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@libdrm//:libdrm_fourcc",
     ],
 )

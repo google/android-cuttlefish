@@ -1,0 +1,284 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
+
+#include "gmock/gmock.h"
+#include "gtest/gtest.h"
+#include "vk_video/vulkan_video_codec_av1std.h"
+#include "vulkan/vulkan_core.h"
+
+#include "cuttlefish/result/result.h"
+#include "cuttlefish/result/result_matchers.h"
+
+namespace cuttlefish {
+namespace {
+
+VulkanAv1Capabilities FilledCapabilities() {
+  return VulkanAv1Capabilities{
+      .min_bitstream_buffer_size_alignment = 256,
+      .min_coded_extent = {64, 64},
+      .max_coded_extent = {8192, 8192},
+      .max_dpb_slots = 8,
+      .max_active_reference_pictures = 1,
+      .rate_control_modes = VK_VIDEO_ENCODE_RATE_CONTROL_MODE_CBR_BIT_KHR |
+                            VK_VIDEO_ENCODE_RATE_CONTROL_MODE_VBR_BIT_KHR,
+      .max_rate_control_layers = 1,
+      .max_bitrate_bps = 50000000,
+      .max_quality_levels = 4,
+      .max_level = STD_VIDEO_AV1_LEVEL_6_0,
+      .coded_picture_alignment = {64, 16},
+      .max_tiles = {4, 4},
+      .superblock_sizes = VK_VIDEO_ENCODE_AV1_SUPERBLOCK_SIZE_64_BIT_KHR,
+      .max_single_reference_count = 1,
+      .single_reference_name_mask = 1,
+      .min_q_index = 1,
+      .max_q_index = 255,
+      .supports_timeline_semaphore = true,
+  };
+}
+
+VulkanAv1EncodeOptions Options1080p() {
+  return VulkanAv1EncodeOptions{
+      .virtual_buffer_size_ms = 200,
+      .initial_virtual_buffer_size_ms = 500,
+      .quality_level = 9,
+  };
+}
+
+TEST(SelectRateControlModeTest, PrefersCbr) {
+  const VkVideoEncodeRateControlModeFlagsKHR all =
+      VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR |
+      VK_VIDEO_ENCODE_RATE_CONTROL_MODE_CBR_BIT_KHR |
+      VK_VIDEO_ENCODE_RATE_CONTROL_MODE_VBR_BIT_KHR;
+
+  EXPECT_EQ(SelectRateControlMode(all),
+            VK_VIDEO_ENCODE_RATE_CONTROL_MODE_CBR_BIT_KHR);
+}
+
+TEST(SelectRateControlModeTest, FallsBackFromCbrToVbr) {
+  EXPECT_EQ(
+      SelectRateControlMode(VK_VIDEO_ENCODE_RATE_CONTROL_MODE_VBR_BIT_KHR |
+                            VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR),
+      VK_VIDEO_ENCODE_RATE_CONTROL_MODE_VBR_BIT_KHR);
+}
+
+TEST(SelectRateControlModeTest, FallsBackFromCbrToConstantQIndex) {
+  EXPECT_EQ(
+      SelectRateControlMode(VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR),
+      VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR);
+}
+
+TEST(SelectRateControlModeTest, UsesTheDriverDefaultWhenNothingIsOffered) {
+  EXPECT_EQ(SelectRateControlMode(0),
+            VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DEFAULT_KHR);
+}
+
+TEST(AlignedCodedExtentTest, PadsHeightOnSixtyFourBySixtyFour) {
+  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{64, 64});
+  EXPECT_EQ(extent.width, 1920u);
+  EXPECT_EQ(extent.height, 1088u);
+}
+
+TEST(AlignedCodedExtentTest, PadsHeightOnSixtyFourBySixteen) {
+  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{64, 16});
+  EXPECT_EQ(extent.width, 1920u);
+  EXPECT_EQ(extent.height, 1088u);
+}
+
+TEST(AlignedCodedExtentTest, PadsBothAxes) {
+  const VkExtent2D extent = AlignedCodedExtent(720, 480, VkExtent2D{64, 64});
+  EXPECT_EQ(extent.width, 768u);
+  EXPECT_EQ(extent.height, 512u);
+}
+
+TEST(AlignedCodedExtentTest, PadsHeightOnlyWhenWidthIsAligned) {
+  const VkExtent2D extent = AlignedCodedExtent(1280, 720, VkExtent2D{64, 64});
+  EXPECT_EQ(extent.width, 1280u);
+  EXPECT_EQ(extent.height, 768u);
+}
+
+TEST(AlignedCodedExtentTest, KeepsAlreadyAlignedSizes) {
+  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{8, 2});
+  EXPECT_EQ(extent.width, 1920u);
+  EXPECT_EQ(extent.height, 1080u);
+}
+
+// 4:2:0 needs even dimensions whatever the driver reports.
+TEST(AlignedCodedExtentTest, RoundsOddSizesToEven) {
+  const VkExtent2D extent = AlignedCodedExtent(641, 361, VkExtent2D{1, 1});
+  EXPECT_EQ(extent.width, 642u);
+  EXPECT_EQ(extent.height, 362u);
+}
+
+// An odd driver alignment must still satisfy both the alignment and even 4:2:0.
+TEST(AlignedCodedExtentTest, PreservesOddDriverAlignmentWithLcm) {
+  const VkExtent2D extent = AlignedCodedExtent(10, 10, VkExtent2D{3, 5});
+  EXPECT_EQ(extent.width, 12u);
+  EXPECT_EQ(extent.height, 10u);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, SettlesAgainstTheCapabilities) {
+  const Result<VulkanAv1EncodeConfig> config = ResolveVulkanAv1EncodeConfig(
+      FilledCapabilities(), 1920, 1080, Options1080p());
+  ASSERT_THAT(config, IsOk());
+
+  EXPECT_EQ(config->width, 1920u);
+  EXPECT_EQ(config->height, 1080u);
+  EXPECT_EQ(config->coded_extent.width, 1920u);
+  EXPECT_EQ(config->coded_extent.height, 1088u);
+  EXPECT_EQ(config->q_index, 128u);
+  EXPECT_EQ(config->dpb_slots, 2u);
+  EXPECT_TRUE(config->inter_frames_supported);
+  EXPECT_FALSE(config->use_128x128_superblock);
+  EXPECT_EQ(config->level, STD_VIDEO_AV1_LEVEL_4_0);
+  EXPECT_EQ(config->tile_cols, 2u);
+  EXPECT_EQ(config->tile_rows, 1u);
+  EXPECT_EQ(config->rate_control_mode,
+            VK_VIDEO_ENCODE_RATE_CONTROL_MODE_CBR_BIT_KHR);
+  EXPECT_EQ(config->max_bitrate_bps, 50000000u);
+  EXPECT_EQ(config->min_q_index, 1u);
+  EXPECT_EQ(config->max_q_index, 255u);
+  EXPECT_EQ(config->vbv_buffer_size_ms, 200u);
+  EXPECT_EQ(config->vbv_initial_size_ms, 200u);
+  EXPECT_EQ(config->quality_level, 3u);
+  EXPECT_TRUE(config->use_timeline_semaphore);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, ResolvesSyncModesAgainstCapabilities) {
+  VulkanAv1Capabilities no_timeline = FilledCapabilities();
+  no_timeline.supports_timeline_semaphore = false;
+
+  // kAuto falls back to binary when unsupported.
+  const Result<VulkanAv1EncodeConfig> auto_fallback =
+      ResolveVulkanAv1EncodeConfig(no_timeline, 1920, 1080, Options1080p());
+  ASSERT_THAT(auto_fallback, IsOk());
+  EXPECT_FALSE(auto_fallback->use_timeline_semaphore);
+
+  // kBinary forces binary even when timeline is supported.
+  VulkanAv1EncodeOptions binary_opts = Options1080p();
+  binary_opts.sync_mode = VulkanFrameSyncMode::kBinary;
+  const Result<VulkanAv1EncodeConfig> forced_binary =
+      ResolveVulkanAv1EncodeConfig(FilledCapabilities(), 1920, 1080,
+                                   binary_opts);
+  ASSERT_THAT(forced_binary, IsOk());
+  EXPECT_FALSE(forced_binary->use_timeline_semaphore);
+
+  // kTimeline fails when device lacks timelineSemaphore support.
+  VulkanAv1EncodeOptions timeline_opts = Options1080p();
+  timeline_opts.sync_mode = VulkanFrameSyncMode::kTimeline;
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(no_timeline, 1920, 1080, timeline_opts),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, Selects128x128SuperblockWhenOnlyOption) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.superblock_sizes =
+      VK_VIDEO_ENCODE_AV1_SUPERBLOCK_SIZE_128_BIT_KHR;
+
+  const Result<VulkanAv1EncodeConfig> config =
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p());
+  ASSERT_THAT(config, IsOk());
+  EXPECT_TRUE(config->use_128x128_superblock);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, EncodesKeyFramesOnlyWithoutLastFrame) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.single_reference_name_mask = 0;
+
+  const Result<VulkanAv1EncodeConfig> config =
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p());
+  ASSERT_THAT(config, IsOk());
+  EXPECT_FALSE(config->inter_frames_supported);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, UsesPortraitLevelDimensionLimits) {
+  // 1080x1920 exceeds Level 2.0/2.1 MaxVSize (1152/1584) and Level 3.0
+  // MaxPicSize (665856), so it needs Level 4.0.
+  const Result<VulkanAv1EncodeConfig> config = ResolveVulkanAv1EncodeConfig(
+      FilledCapabilities(), 1080, 1920, Options1080p());
+  ASSERT_THAT(config, IsOk());
+  EXPECT_EQ(config->level, STD_VIDEO_AV1_LEVEL_4_0);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, EnforcesMultiTileColumnsAbove4096Width) {
+  const Result<VulkanAv1EncodeConfig> config = ResolveVulkanAv1EncodeConfig(
+      FilledCapabilities(), 5120, 1440, Options1080p());
+  ASSERT_THAT(config, IsOk());
+  EXPECT_GE(config->tile_cols, 2u);
+
+  VulkanAv1Capabilities single_tile = FilledCapabilities();
+  single_tile.max_tiles = {1, 1};
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(single_tile, 5120, 1440, Options1080p()),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsLevelAboveDriverMaxLevel) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.max_level = STD_VIDEO_AV1_LEVEL_3_0;
+
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p()),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsZeroVbvForPacedRateControl) {
+  VulkanAv1EncodeOptions options = Options1080p();
+  options.virtual_buffer_size_ms = 0;
+
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(FilledCapabilities(), 1920, 1080, options),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsFramesAboveTheMaximumExtent) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.max_coded_extent = {1280, 720};
+
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p()),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsAnEmptyQIndexRange) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.min_q_index = 200;
+  capabilities.max_q_index = 100;
+
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p()),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsOutOfRangeQIndex) {
+  VulkanAv1Capabilities capabilities = FilledCapabilities();
+  capabilities.max_q_index = 256;
+
+  EXPECT_THAT(
+      ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p()),
+      IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, RejectsZeroDimensions) {
+  EXPECT_THAT(ResolveVulkanAv1EncodeConfig(FilledCapabilities(), 0, 1080,
+                                           Options1080p()),
+              IsError());
+}
+
+}  // namespace
+}  // namespace cuttlefish

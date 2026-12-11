@@ -31,7 +31,8 @@ class EncoderProviderRegistry {
  public:
   static EncoderProviderRegistry& Get();
 
-  // Takes ownership. Skips unavailable providers.
+  // Takes ownership. Availability is checked lazily in GetProviders() so GPU
+  // drivers are never probed during pre-main() static initialization.
   void Register(std::unique_ptr<EncoderProvider> provider);
 
   // Returns available providers sorted by priority (highest first).

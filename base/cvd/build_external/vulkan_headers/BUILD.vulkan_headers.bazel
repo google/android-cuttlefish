@@ -16,12 +16,15 @@ cc_library(
 
 cc_library(
     name = "vulkan_hpp",
-    textual_hdrs = glob([
-        "include/**/*.hpp",
-    ]),
+    defines = [
+        "VULKAN_HPP_ASSERT(...)=",
+    ],
     includes = [
         "include",
     ],
+    textual_hdrs = glob([
+        "include/**/*.hpp",
+    ]),
 )
 
 filegroup(
