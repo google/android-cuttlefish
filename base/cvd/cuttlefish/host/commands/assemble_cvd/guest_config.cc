@@ -51,7 +51,6 @@
 #include "cuttlefish/host/libs/avb/android_version.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/config/display.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/io/native_filesystem.h"

@@ -18,44 +18,31 @@
 #include <string>
 #include <vector>
 
-#include "fruit/fruit.h"
+#include "json/value.h"
 
-#include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 
 namespace cuttlefish {
 
-// Component to share data between DisplayConfigsFlag and
-// DisplayConfigsFragment.
-class DisplaysConfigs {
+class DisplaysConfigsFragment : public ConfigFragment {
  public:
-  virtual ~DisplaysConfigs() = default;
+  explicit DisplaysConfigsFragment(
+      std::vector<CuttlefishConfig::DisplayConfig> configs);
 
-  virtual std::string Name() const = 0;
+  std::string Name() const override;
+  Json::Value Serialize() const override;
+  bool Deserialize(const Json::Value& json) override;
 
-  virtual const std::vector<CuttlefishConfig::DisplayConfig>& GetConfigs()
-      const = 0;
-  virtual void SetConfigs(
-      const std::vector<CuttlefishConfig::DisplayConfig>& configs) = 0;
+ private:
+  static constexpr char kDisplayConfigs[] = "display_configs";
+  static constexpr char kXRes[] = "x_res";
+  static constexpr char kYRes[] = "y_res";
+  static constexpr char kDpi[] = "dpi";
+  static constexpr char kRefreshRateHz[] = "refresh_rate_hz";
+  static constexpr char kOverlays[] = "overlays";
+
+  std::vector<CuttlefishConfig::DisplayConfig> configs_;
 };
-
-// Component to parse the --display command line flag and update the
-// DisplayConfigs.
-class DisplaysConfigsFlag : public FlagFeature {};
-
-// Component to serialize and deserialize the DisplayConfigs to/from
-// Json.
-class DisplaysConfigsFragment : public ConfigFragment {};
-
-fruit::Component<DisplaysConfigs> DisplaysConfigsComponent();
-
-fruit::Component<fruit::Required<DisplaysConfigs, ConfigFlag>,
-                 DisplaysConfigsFlag>
-DisplaysConfigsFlagComponent();
-
-fruit::Component<fruit::Required<DisplaysConfigs>, DisplaysConfigsFragment>
-DisplaysConfigsFragmentComponent();
 
 }  // namespace cuttlefish

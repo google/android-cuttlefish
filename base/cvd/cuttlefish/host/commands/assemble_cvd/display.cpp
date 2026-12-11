@@ -15,161 +15,61 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
 
-#include <ostream>
 #include <string>
-#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 #include "json/value.h"
 
-#include "cuttlefish/flag_parser/flag.h"
-#include "cuttlefish/flag_parser/gflags_compat.h"
-#include "cuttlefish/host/libs/config/config_flag.h"
-#include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/config/display.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
-namespace {
 
-class DisplaysConfigsImpl : public DisplaysConfigs {
- public:
-  INJECT(DisplaysConfigsImpl()) {}
+DisplaysConfigsFragment::DisplaysConfigsFragment(
+    std::vector<CuttlefishConfig::DisplayConfig> configs)
+    : configs_(std::move(configs)) {}
 
-  const std::vector<CuttlefishConfig::DisplayConfig>& GetConfigs()
-      const override {
-    return display_configs_;
-  }
-
-  void SetConfigs(
-      const std::vector<CuttlefishConfig::DisplayConfig>& configs) override {
-    display_configs_ = configs;
-  }
-
-  std::string Name() const override { return "DisplaysConfigsImpl"; }
-
- private:
-  std::vector<CuttlefishConfig::DisplayConfig> display_configs_;
-};
-
-}  // namespace
-
-fruit::Component<DisplaysConfigs> DisplaysConfigsComponent() {
-  return fruit::createComponent()
-      .bind<DisplaysConfigs, DisplaysConfigsImpl>()
-      .addMultibinding<DisplaysConfigs, DisplaysConfigs>();
+std::string DisplaysConfigsFragment::Name() const {
+  return "DisplaysConfigsFragmentImpl";
 }
 
-namespace {
-
-class DisplaysConfigsFlagImpl : public DisplaysConfigsFlag {
- public:
-  INJECT(DisplaysConfigsFlagImpl(DisplaysConfigs& configs,
-                                 ConfigFlag& config_flag))
-      : display_configs_(configs), config_flag_dependency_(config_flag) {}
-
-  std::string Name() const override { return "DisplaysConfigsFlagImpl"; }
-
-  std::unordered_set<FlagFeature*> Dependencies() const override {
-    return {static_cast<FlagFeature*>(&config_flag_dependency_)};
+Json::Value DisplaysConfigsFragment::Serialize() const {
+  Json::Value display_configs_json(Json::arrayValue);
+  for (const CuttlefishConfig::DisplayConfig& display_config : configs_) {
+    Json::Value display_config_json(Json::objectValue);
+    display_config_json[kXRes] = display_config.width;
+    display_config_json[kYRes] = display_config.height;
+    display_config_json[kDpi] = display_config.dpi;
+    display_config_json[kRefreshRateHz] = display_config.refresh_rate_hz;
+    display_config_json[kOverlays] = display_config.overlays;
+    display_configs_json.append(display_config_json);
   }
-
-  Result<void> Process(std::vector<std::string>& args) override {
-    display_configs_.SetConfigs(CF_EXPECT(ParseDisplayConfigsFromArgs(args)));
-    return {};
-  }
-
-  bool WriteGflagsCompatHelpXml(std::ostream& out) const override {
-    Flag display_flag = Flag::StringFlag(kDisplayFlag).Help(kDisplayHelp);
-    WriteGflagsCompatXml({display_flag}, out);
-    return true;
-  }
-
- private:
-  DisplaysConfigs& display_configs_;
-  ConfigFlag& config_flag_dependency_;
-};
-
-}  // namespace
-
-fruit::Component<fruit::Required<DisplaysConfigs, ConfigFlag>,
-                 DisplaysConfigsFlag>
-DisplaysConfigsFlagComponent() {
-  return fruit::createComponent()
-      .bind<DisplaysConfigsFlag, DisplaysConfigsFlagImpl>()
-      .addMultibinding<FlagFeature, DisplaysConfigsFlag>();
+  return display_configs_json;
 }
 
-namespace {
-
-class DisplaysConfigsFragmentImpl : public DisplaysConfigsFragment {
- public:
-  INJECT(DisplaysConfigsFragmentImpl(DisplaysConfigs& displays_configs))
-      : displays_configs_(displays_configs) {}
-
-  std::string Name() const override { return "DisplaysConfigsFragmentImpl"; }
-
-  Json::Value Serialize() const override {
-    Json::Value display_configs_json(Json::arrayValue);
-    for (const auto& display_configs : displays_configs_.GetConfigs()) {
-      Json::Value display_config_json(Json::objectValue);
-      display_config_json[kXRes] = display_configs.width;
-      display_config_json[kYRes] = display_configs.height;
-      display_config_json[kDpi] = display_configs.dpi;
-      display_config_json[kRefreshRateHz] = display_configs.refresh_rate_hz;
-      display_config_json[kOverlays] = display_configs.overlays;
-      display_configs_json.append(display_config_json);
-    }
-    return display_configs_json;
+bool DisplaysConfigsFragment::Deserialize(const Json::Value& json) {
+  if (!json.isMember(kDisplayConfigs)) {
+    LOG(ERROR) << "Invalid value for " << kDisplayConfigs;
+    return false;
   }
 
-  bool Deserialize(const Json::Value& json) override {
-    if (!json.isMember(kDisplayConfigs)) {
-      LOG(ERROR) << "Invalid value for " << kDisplayConfigs;
-      return false;
-    }
+  const Json::Value& displays_configs_json = json[kDisplayConfigs];
 
-    const Json::Value& displays_configs_json = json[kDisplayConfigs];
-
-    std::vector<CuttlefishConfig::DisplayConfig> displays_configs;
-    for (auto& display_config_json : displays_configs_json) {
-      CuttlefishConfig::DisplayConfig display_config = {};
-      display_config.width = display_config_json[kXRes].asInt();
-      display_config.height = display_config_json[kYRes].asInt();
-      display_config.dpi = display_config_json[kDpi].asInt();
-      display_config.refresh_rate_hz =
-          display_config_json[kRefreshRateHz].asInt();
-      display_config.overlays = display_config_json[kOverlays].asString();
-      displays_configs.emplace_back(display_config);
-    }
-
-    displays_configs_.SetConfigs(displays_configs);
-    return true;
+  std::vector<CuttlefishConfig::DisplayConfig> displays_configs;
+  for (const Json::Value& display_config_json : displays_configs_json) {
+    CuttlefishConfig::DisplayConfig display_config = {};
+    display_config.width = display_config_json[kXRes].asInt();
+    display_config.height = display_config_json[kYRes].asInt();
+    display_config.dpi = display_config_json[kDpi].asInt();
+    display_config.refresh_rate_hz =
+        display_config_json[kRefreshRateHz].asInt();
+    display_config.overlays = display_config_json[kOverlays].asString();
+    displays_configs.emplace_back(display_config);
   }
 
- private:
-  static constexpr char kDisplayConfigs[] = "display_configs";
-  static constexpr char kXRes[] = "x_res";
-  static constexpr char kYRes[] = "y_res";
-  static constexpr char kDpi[] = "dpi";
-  static constexpr char kRefreshRateHz[] = "refresh_rate_hz";
-  static constexpr char kOverlays[] = "overlays";
-  DisplaysConfigs& displays_configs_;
-};
-
-}  // namespace
-
-fruit::Component<fruit::Required<DisplaysConfigs>, DisplaysConfigsFragment>
-DisplaysConfigsFragmentComponent() {
-  return fruit::createComponent()
-      .bind<DisplaysConfigsFragment, DisplaysConfigsFragmentImpl>()
-      .addMultibinding<ConfigFragment, DisplaysConfigsFragment>();
+  configs_ = std::move(displays_configs);
+  return true;
 }
 
 }  // namespace cuttlefish

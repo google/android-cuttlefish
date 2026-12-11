@@ -104,7 +104,6 @@
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
-#include "cuttlefish/host/libs/config/display.h"
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/fetcher_configs.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
@@ -428,6 +427,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const SystemImageDirFlag& system_image_dir,
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
+    const std::vector<CuttlefishConfig::DisplayConfig>& cli_display_configs,
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs) {
   CF_TRACE("InitializeCuttlefishConfiguration");
 
@@ -449,6 +449,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     CF_EXPECTF(tmp_config_obj.SaveFragment(*fragment),
                "Failed to save fragment '{}'", fragment->Name());
   }
+  const DisplaysConfigsFragment displays_fragment(cli_display_configs);
+  CF_EXPECTF(tmp_config_obj.SaveFragment(displays_fragment),
+             "Failed to save fragment '{}'", displays_fragment.Name());
 
   tmp_config_obj.set_root_dir(root_dir);
 
@@ -1118,17 +1121,6 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         vhost_user_rtc.available_clocks);
     instance.set_vhost_user_rtc_alarm(vhost_user_rtc.alarm);
 
-    std::optional<std::vector<CuttlefishConfig::DisplayConfig>>
-        binding_displays_configs;
-    auto displays_configs_bindings =
-        injector.getMultibindings<DisplaysConfigs>();
-    CF_EXPECT_EQ(displays_configs_bindings.size(), 1,
-                 "Expected a single binding?");
-    if (auto configs = displays_configs_bindings[0]->GetConfigs();
-        !configs.empty()) {
-      binding_displays_configs = configs;
-    }
-
     std::vector<CuttlefishConfig::DisplayConfig> display_configs;
     // assume displays proto input has higher priority than original display
     // inputs
@@ -1136,8 +1128,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       if (instance_index < instances_display_configs.Config()->size()) {
         display_configs = (*instances_display_configs.Config())[instance_index];
       }  // else display_configs is an empty vector
-    } else if (binding_displays_configs) {
-      display_configs = *binding_displays_configs;
+    } else if (!cli_display_configs.empty()) {
+      display_configs = cli_display_configs;
     }
 
     const bool explicit_xy_res =

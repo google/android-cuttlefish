@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
+#pragma once
+
 #include <optional>
+#include <ostream>
 #include <string>
+#include <vector>
 
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/result/result.h"
@@ -39,5 +43,7 @@ Result<std::optional<CuttlefishConfig::DisplayConfig>> ParseDisplayConfig(
 
 Result<std::vector<CuttlefishConfig::DisplayConfig>>
 ParseDisplayConfigsFromArgs(std::vector<std::string>& args);
+
+void WriteDisplayFlagsHelpXml(std::ostream& out);
 
 }  // namespace cuttlefish
