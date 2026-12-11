@@ -23,7 +23,7 @@ namespace cuttlefish {
 
 class ConfigFragment {
  public:
-  virtual ~ConfigFragment();
+  virtual ~ConfigFragment() = default;
 
   virtual std::string Name() const = 0;
   virtual Json::Value Serialize() const = 0;

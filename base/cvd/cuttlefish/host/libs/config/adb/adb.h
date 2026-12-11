@@ -15,31 +15,16 @@
  */
 #pragma once
 
-#include <string>
-
 #include "fruit/fruit.h"
-#include "json/value.h"
 
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
 #include "cuttlefish/host/libs/config/config_flag.h"
-#include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 
 namespace cuttlefish {
-
-class AdbConfigFragment : public ConfigFragment {
- public:
-  explicit AdbConfigFragment(AdbConfig& config);
-
-  std::string Name() const override;
-  Json::Value Serialize() const override;
-  bool Deserialize(const Json::Value& json) override;
-
- private:
-  AdbConfig& config_;
-};
 
 class AdbConfigFlag : public FlagFeature {};
 

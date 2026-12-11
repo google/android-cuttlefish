@@ -45,8 +45,6 @@
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/injector.h"
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/utils/base64.h"
@@ -421,9 +419,10 @@ T FlagOrGuestDefault(const char* flag_name, const U& flag_value,
 
 Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const std::string& root_dir, const std::vector<GuestConfig>& guest_configs,
-    fruit::Injector<>& injector, const FetcherConfigs& fetcher_configs,
-    const BootImageFlag& boot_image, const InitramfsPathFlag& initramfs_path,
-    const KernelPathFlag& kernel_path, const SuperImageFlag& super_image,
+    const std::vector<const ConfigFragment*>& fragments,
+    const FetcherConfigs& fetcher_configs, const BootImageFlag& boot_image,
+    const InitramfsPathFlag& initramfs_path, const KernelPathFlag& kernel_path,
+    const SuperImageFlag& super_image,
     const SystemImageDirFlag& system_image_dir,
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
@@ -447,7 +446,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     return tmp_config_obj;
   }
 
-  for (const auto& fragment : injector.getMultibindings<ConfigFragment>()) {
+  for (const ConfigFragment* const fragment : fragments) {
     CF_EXPECTF(tmp_config_obj.SaveFragment(*fragment),
                "Failed to save fragment '{}'", fragment->Name());
   }

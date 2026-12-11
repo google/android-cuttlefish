@@ -13,64 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include <set>
-#include <string>
-#include <utility>
-
-#include "absl/log/log.h"
 #include "fruit/component.h"
 #include "fruit/fruit_forward_decls.h"
-#include "json/value.h"
 
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 
 namespace cuttlefish {
-namespace {
-
-constexpr char kMode[] = "mode";
-constexpr char kConnectorEnabled[] = "connector_enabled";
-
-}  // namespace
-
-AdbConfigFragment::AdbConfigFragment(AdbConfig& config) : config_(config) {}
-
-std::string AdbConfigFragment::Name() const { return "AdbConfigFragmentImpl"; }
-
-Json::Value AdbConfigFragment::Serialize() const {
-  Json::Value json;
-  json[kMode] = Json::Value(Json::arrayValue);
-  for (const AdbMode mode : config_.Modes()) {
-    json[kMode].append(AdbModeToString(mode));
-  }
-  json[kConnectorEnabled] = config_.RunConnector();
-  return json;
-}
-
-bool AdbConfigFragment::Deserialize(const Json::Value& json) {
-  if (!json.isMember(kMode) || json[kMode].type() != Json::arrayValue) {
-    LOG(ERROR) << "Invalid value for " << kMode;
-    return false;
-  }
-  std::set<AdbMode> modes;
-  for (const Json::Value& mode : json[kMode]) {
-    if (mode.type() != Json::stringValue) {
-      LOG(ERROR) << "Invalid mode type" << mode;
-      return false;
-    }
-    modes.insert(StringToAdbMode(mode.asString()));
-  }
-  config_.SetModes(std::move(modes));
-
-  if (!json.isMember(kConnectorEnabled) ||
-      json[kConnectorEnabled].type() != Json::booleanValue) {
-    LOG(ERROR) << "Invalid value for " << kConnectorEnabled;
-    return false;
-  }
-  config_.SetRunConnector(json[kConnectorEnabled].asBool());
-  return true;
-}
 
 fruit::Component<fruit::Required<AdbConfig>, AdbConfigFragment>
 AdbConfigFragmentComponent() {

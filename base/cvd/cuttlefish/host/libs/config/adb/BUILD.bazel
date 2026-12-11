@@ -19,6 +19,18 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "adb_config_fragment",
+    srcs = ["adb_config_fragment.cpp"],
+    hdrs = ["adb_config_fragment.h"],
+    deps = [
+        ":adb_config",
+        "//cuttlefish/host/libs/config:config_fragment",
+        "@abseil-cpp//absl/log",
+        "@jsoncpp",
+    ],
+)
+
+cf_cc_library(
     name = "adb_flags",
     srcs = ["adb_flags.cpp"],
     hdrs = ["adb_flags.h"],
@@ -44,6 +56,7 @@ cf_cc_library(
     hdrs = ["adb.h"],
     deps = [
         ":adb_config",
+        ":adb_config_fragment",
         ":adb_flags",
         "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:config_flag",
@@ -54,9 +67,7 @@ cf_cc_library(
         "//cuttlefish/metrics/host:invoker",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@abseil-cpp//absl/log",
         "@fruit",
-        "@jsoncpp",
     ],
 )
 
@@ -64,8 +75,8 @@ cf_cc_test(
     name = "adb_test",
     srcs = ["test.cpp"],
     deps = [
-        ":adb",
         ":adb_config",
+        ":adb_config_fragment",
         ":adb_flags",
         "//cuttlefish/result:assert",
     ],
