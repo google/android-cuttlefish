@@ -74,6 +74,16 @@ crosvm_bin.annotation(
     ],
 )
 crosvm_bin.annotation(
+    crate = "devices",
+    patch_args = ["-p1"],
+    patches = [
+        # TODO: b/594376665 - Remove once crosvm is upgraded to a newer revision
+        # (https://chromium-review.googlesource.com/c/crosvm/crosvm/+/8916670).
+        "@//build_external/crosvm:PATCH.devices_virtio_rtc.patch",
+    ],
+    repositories = ["crosvm_bin"],
+)
+crosvm_bin.annotation(
     crate = "rutabaga_gfx",
     crate_features = [
         "gbm",

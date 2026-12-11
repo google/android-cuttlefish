@@ -488,6 +488,7 @@ type Instance struct {
 	ImportTemplate *string                `protobuf:"bytes,9,opt,name=import_template,json=@import,proto3,oneof" json:"import_template,omitempty"`
 	Media          *Media                 `protobuf:"bytes,10,opt,name=media,proto3,oneof" json:"media,omitempty"`
 	Config         *string                `protobuf:"bytes,11,opt,name=config,proto3,oneof" json:"config,omitempty"`
+	TimeKeeping    *TimeKeeping           `protobuf:"bytes,12,opt,name=time_keeping,json=timeKeeping,proto3,oneof" json:"time_keeping,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -597,6 +598,13 @@ func (x *Instance) GetConfig() string {
 		return *x.Config
 	}
 	return ""
+}
+
+func (x *Instance) GetTimeKeeping() *TimeKeeping {
+	if x != nil {
+		return x.TimeKeeping
+	}
+	return nil
 }
 
 type Boot struct {
@@ -2119,6 +2127,118 @@ func (x *DisplayOverlay) GetDisplayIndex() int32 {
 	return 0
 }
 
+type TimeKeeping struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	AvailableClocks *AvailableClocks       `protobuf:"bytes,1,opt,name=available_clocks,json=availableClocks,proto3,oneof" json:"available_clocks,omitempty"`
+	Alarm           *bool                  `protobuf:"varint,2,opt,name=alarm,proto3,oneof" json:"alarm,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *TimeKeeping) Reset() {
+	*x = TimeKeeping{}
+	mi := &file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeKeeping) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeKeeping) ProtoMessage() {}
+
+func (x *TimeKeeping) ProtoReflect() protoreflect.Message {
+	mi := &file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeKeeping.ProtoReflect.Descriptor instead.
+func (*TimeKeeping) Descriptor() ([]byte, []int) {
+	return file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *TimeKeeping) GetAvailableClocks() *AvailableClocks {
+	if x != nil {
+		return x.AvailableClocks
+	}
+	return nil
+}
+
+func (x *TimeKeeping) GetAlarm() bool {
+	if x != nil && x.Alarm != nil {
+		return *x.Alarm
+	}
+	return false
+}
+
+type AvailableClocks struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HostUtc       *bool                  `protobuf:"varint,1,opt,name=host_utc,json=hostUtc,proto3,oneof" json:"host_utc,omitempty"`
+	HostTai       *bool                  `protobuf:"varint,2,opt,name=host_tai,json=hostTai,proto3,oneof" json:"host_tai,omitempty"`
+	HostMonotonic *bool                  `protobuf:"varint,3,opt,name=host_monotonic,json=hostMonotonic,proto3,oneof" json:"host_monotonic,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AvailableClocks) Reset() {
+	*x = AvailableClocks{}
+	mi := &file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AvailableClocks) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AvailableClocks) ProtoMessage() {}
+
+func (x *AvailableClocks) ProtoReflect() protoreflect.Message {
+	mi := &file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AvailableClocks.ProtoReflect.Descriptor instead.
+func (*AvailableClocks) Descriptor() ([]byte, []int) {
+	return file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *AvailableClocks) GetHostUtc() bool {
+	if x != nil && x.HostUtc != nil {
+		return *x.HostUtc
+	}
+	return false
+}
+
+func (x *AvailableClocks) GetHostTai() bool {
+	if x != nil && x.HostTai != nil {
+		return *x.HostTai
+	}
+	return false
+}
+
+func (x *AvailableClocks) GetHostMonotonic() bool {
+	if x != nil && x.HostMonotonic != nil {
+		return *x.HostMonotonic
+	}
+	return false
+}
+
 var File_cuttlefish_host_commands_cvd_cli_parser_load_config_proto protoreflect.FileDescriptor
 
 const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "" +
@@ -2190,7 +2310,7 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"\x19_keep_downloaded_archivesB\x0f\n" +
 	"\r_api_base_urlB\r\n" +
 	"\v_project_idB\x11\n" +
-	"\x0f_enable_cachingJ\x04\b\x04\x10\x05\"\xd7\x05\n" +
+	"\x0f_enable_cachingJ\x04\b\x04\x10\x05\"\xb4\x06\n" +
 	"\bInstance\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12.\n" +
 	"\x02vm\x18\x02 \x01(\v2\x19.cuttlefish.cvd.config.VmH\x01R\x02vm\x88\x01\x01\x124\n" +
@@ -2204,7 +2324,8 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"\x05media\x18\n" +
 	" \x01(\v2\x1c.cuttlefish.cvd.config.MediaH\tR\x05media\x88\x01\x01\x12\x1b\n" +
 	"\x06config\x18\v \x01(\tH\n" +
-	"R\x06config\x88\x01\x01B\a\n" +
+	"R\x06config\x88\x01\x01\x12J\n" +
+	"\ftime_keeping\x18\f \x01(\v2\".cuttlefish.cvd.config.TimeKeepingH\vR\vtimeKeeping\x88\x01\x01B\a\n" +
 	"\x05_nameB\x05\n" +
 	"\x03_vmB\a\n" +
 	"\x05_bootB\v\n" +
@@ -2216,7 +2337,8 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"\r_connectivityB\x12\n" +
 	"\x10_import_templateB\b\n" +
 	"\x06_mediaB\t\n" +
-	"\a_config\"\xcf\x03\n" +
+	"\a_configB\x0f\n" +
+	"\r_time_keeping\"\xcf\x03\n" +
 	"\x04Boot\x129\n" +
 	"\x06kernel\x18\x01 \x01(\v2\x1c.cuttlefish.cvd.config.BuildH\x00R\x06kernel\x88\x01\x01\x126\n" +
 	"\x14enable_bootanimation\x18\x02 \x01(\bH\x01R\x13enableBootanimation\x88\x01\x01\x127\n" +
@@ -2378,7 +2500,19 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"\a_enable\"P\n" +
 	"\x0eDisplayOverlay\x12\x19\n" +
 	"\bvm_index\x18\x01 \x01(\x05R\avmIndex\x12#\n" +
-	"\rdisplay_index\x18\x02 \x01(\x05R\fdisplayIndex*`\n" +
+	"\rdisplay_index\x18\x02 \x01(\x05R\fdisplayIndex\"\x9f\x01\n" +
+	"\vTimeKeeping\x12V\n" +
+	"\x10available_clocks\x18\x01 \x01(\v2&.cuttlefish.cvd.config.AvailableClocksH\x00R\x0favailableClocks\x88\x01\x01\x12\x19\n" +
+	"\x05alarm\x18\x02 \x01(\bH\x01R\x05alarm\x88\x01\x01B\x13\n" +
+	"\x11_available_clocksB\b\n" +
+	"\x06_alarm\"\xaa\x01\n" +
+	"\x0fAvailableClocks\x12\x1e\n" +
+	"\bhost_utc\x18\x01 \x01(\bH\x00R\ahostUtc\x88\x01\x01\x12\x1e\n" +
+	"\bhost_tai\x18\x02 \x01(\bH\x01R\ahostTai\x88\x01\x01\x12*\n" +
+	"\x0ehost_monotonic\x18\x03 \x01(\bH\x02R\rhostMonotonic\x88\x01\x01B\v\n" +
+	"\t_host_utcB\v\n" +
+	"\t_host_taiB\x11\n" +
+	"\x0f_host_monotonic*`\n" +
 	"\fUserPageSize\x12\x1e\n" +
 	"\x1aUSER_PAGE_SIZE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13USER_PAGE_SIZE_16KB\x10\x01\x12\x17\n" +
@@ -2402,7 +2536,7 @@ func file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDescGZIP(
 }
 
 var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_goTypes = []any{
 	(UserPageSize)(0),                // 0: cuttlefish.cvd.config.UserPageSize
 	(ModemSimulatorSimType)(0),       // 1: cuttlefish.cvd.config.ModemSimulatorSimType
@@ -2436,6 +2570,8 @@ var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_goTypes = []a
 	(*DeviceState)(nil),              // 29: cuttlefish.cvd.config.DeviceState
 	(*Metrics)(nil),                  // 30: cuttlefish.cvd.config.Metrics
 	(*DisplayOverlay)(nil),           // 31: cuttlefish.cvd.config.DisplayOverlay
+	(*TimeKeeping)(nil),              // 32: cuttlefish.cvd.config.TimeKeeping
+	(*AvailableClocks)(nil),          // 33: cuttlefish.cvd.config.AvailableClocks
 }
 var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_depIdxs = []int32{
 	6,  // 0: cuttlefish.cvd.config.EnvironmentSpecification.instances:type_name -> cuttlefish.cvd.config.Instance
@@ -2453,32 +2589,34 @@ var file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_depIdxs = []i
 	17, // 12: cuttlefish.cvd.config.Instance.streaming:type_name -> cuttlefish.cvd.config.Streaming
 	9,  // 13: cuttlefish.cvd.config.Instance.connectivity:type_name -> cuttlefish.cvd.config.Connectivity
 	18, // 14: cuttlefish.cvd.config.Instance.media:type_name -> cuttlefish.cvd.config.Media
-	8,  // 15: cuttlefish.cvd.config.Boot.kernel:type_name -> cuttlefish.cvd.config.Build
-	8,  // 16: cuttlefish.cvd.config.Boot.bootloader:type_name -> cuttlefish.cvd.config.Build
-	8,  // 17: cuttlefish.cvd.config.Boot.android_efi_loader:type_name -> cuttlefish.cvd.config.Build
-	10, // 18: cuttlefish.cvd.config.Connectivity.vsock:type_name -> cuttlefish.cvd.config.Vsock
-	1,  // 19: cuttlefish.cvd.config.Connectivity.modem_simulator_sim_type:type_name -> cuttlefish.cvd.config.ModemSimulatorSimType
-	12, // 20: cuttlefish.cvd.config.Graphics.displays:type_name -> cuttlefish.cvd.config.Display
-	31, // 21: cuttlefish.cvd.config.Display.overlays:type_name -> cuttlefish.cvd.config.DisplayOverlay
-	15, // 22: cuttlefish.cvd.config.Disk.super_partition:type_name -> cuttlefish.cvd.config.Super
-	13, // 23: cuttlefish.cvd.config.Disk.disk_artifacts:type_name -> cuttlefish.cvd.config.DiskArtifacts
-	19, // 24: cuttlefish.cvd.config.Media.devices:type_name -> cuttlefish.cvd.config.MediaDevice
-	20, // 25: cuttlefish.cvd.config.MediaDevice.v4l2_emulated_camera_mplane:type_name -> cuttlefish.cvd.config.V4l2EmulatedCameraMplane
-	21, // 26: cuttlefish.cvd.config.MediaDevice.v4l2_proxy:type_name -> cuttlefish.cvd.config.V4l2Proxy
-	22, // 27: cuttlefish.cvd.config.MediaDevice.v4l2_stream_proxy:type_name -> cuttlefish.cvd.config.V4l2StreamProxy
-	24, // 28: cuttlefish.cvd.config.Vm.crosvm:type_name -> cuttlefish.cvd.config.Crosvm
-	25, // 29: cuttlefish.cvd.config.Vm.gem5:type_name -> cuttlefish.cvd.config.Gem5
-	26, // 30: cuttlefish.cvd.config.Vm.qemu:type_name -> cuttlefish.cvd.config.Qemu
-	27, // 31: cuttlefish.cvd.config.Vm.custom_actions:type_name -> cuttlefish.cvd.config.CustomAction
-	0,  // 32: cuttlefish.cvd.config.Vm.page_size:type_name -> cuttlefish.cvd.config.UserPageSize
-	28, // 33: cuttlefish.cvd.config.CustomAction.button:type_name -> cuttlefish.cvd.config.Button
-	28, // 34: cuttlefish.cvd.config.CustomAction.buttons:type_name -> cuttlefish.cvd.config.Button
-	29, // 35: cuttlefish.cvd.config.CustomAction.device_states:type_name -> cuttlefish.cvd.config.DeviceState
-	36, // [36:36] is the sub-list for method output_type
-	36, // [36:36] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	32, // 15: cuttlefish.cvd.config.Instance.time_keeping:type_name -> cuttlefish.cvd.config.TimeKeeping
+	8,  // 16: cuttlefish.cvd.config.Boot.kernel:type_name -> cuttlefish.cvd.config.Build
+	8,  // 17: cuttlefish.cvd.config.Boot.bootloader:type_name -> cuttlefish.cvd.config.Build
+	8,  // 18: cuttlefish.cvd.config.Boot.android_efi_loader:type_name -> cuttlefish.cvd.config.Build
+	10, // 19: cuttlefish.cvd.config.Connectivity.vsock:type_name -> cuttlefish.cvd.config.Vsock
+	1,  // 20: cuttlefish.cvd.config.Connectivity.modem_simulator_sim_type:type_name -> cuttlefish.cvd.config.ModemSimulatorSimType
+	12, // 21: cuttlefish.cvd.config.Graphics.displays:type_name -> cuttlefish.cvd.config.Display
+	31, // 22: cuttlefish.cvd.config.Display.overlays:type_name -> cuttlefish.cvd.config.DisplayOverlay
+	15, // 23: cuttlefish.cvd.config.Disk.super_partition:type_name -> cuttlefish.cvd.config.Super
+	13, // 24: cuttlefish.cvd.config.Disk.disk_artifacts:type_name -> cuttlefish.cvd.config.DiskArtifacts
+	19, // 25: cuttlefish.cvd.config.Media.devices:type_name -> cuttlefish.cvd.config.MediaDevice
+	20, // 26: cuttlefish.cvd.config.MediaDevice.v4l2_emulated_camera_mplane:type_name -> cuttlefish.cvd.config.V4l2EmulatedCameraMplane
+	21, // 27: cuttlefish.cvd.config.MediaDevice.v4l2_proxy:type_name -> cuttlefish.cvd.config.V4l2Proxy
+	22, // 28: cuttlefish.cvd.config.MediaDevice.v4l2_stream_proxy:type_name -> cuttlefish.cvd.config.V4l2StreamProxy
+	24, // 29: cuttlefish.cvd.config.Vm.crosvm:type_name -> cuttlefish.cvd.config.Crosvm
+	25, // 30: cuttlefish.cvd.config.Vm.gem5:type_name -> cuttlefish.cvd.config.Gem5
+	26, // 31: cuttlefish.cvd.config.Vm.qemu:type_name -> cuttlefish.cvd.config.Qemu
+	27, // 32: cuttlefish.cvd.config.Vm.custom_actions:type_name -> cuttlefish.cvd.config.CustomAction
+	0,  // 33: cuttlefish.cvd.config.Vm.page_size:type_name -> cuttlefish.cvd.config.UserPageSize
+	28, // 34: cuttlefish.cvd.config.CustomAction.button:type_name -> cuttlefish.cvd.config.Button
+	28, // 35: cuttlefish.cvd.config.CustomAction.buttons:type_name -> cuttlefish.cvd.config.Button
+	29, // 36: cuttlefish.cvd.config.CustomAction.device_states:type_name -> cuttlefish.cvd.config.DeviceState
+	33, // 37: cuttlefish.cvd.config.TimeKeeping.available_clocks:type_name -> cuttlefish.cvd.config.AvailableClocks
+	38, // [38:38] is the sub-list for method output_type
+	38, // [38:38] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_init() }
@@ -2518,13 +2656,15 @@ func file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_init() {
 	file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[26].OneofWrappers = []any{}
 	file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[27].OneofWrappers = []any{}
 	file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[28].OneofWrappers = []any{}
+	file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[30].OneofWrappers = []any{}
+	file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_msgTypes[31].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc), len(file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   30,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
