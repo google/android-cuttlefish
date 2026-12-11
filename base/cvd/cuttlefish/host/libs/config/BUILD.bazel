@@ -527,6 +527,30 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "secure_env_weaver",
+    srcs = ["secure_env_weaver.cc"],
+    hdrs = ["secure_env_weaver.h"],
+    deps = [
+        "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/common/libs/utils:known_paths",
+        "//cuttlefish/files:file_exists",
+        "//cuttlefish/files:recursively_remove_directory",
+        "//cuttlefish/host/commands/cvd/utils:flags_collector",
+        "//cuttlefish/host/libs/config:config_constants",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:managed_stdio",
+        "//cuttlefish/process:subprocess_options",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/cleanup",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "secure_hals",
     srcs = ["secure_hals.cpp"],
     hdrs = ["secure_hals.h"],
@@ -605,6 +629,18 @@ cf_cc_test(
         ":media",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
+    ],
+)
+
+cf_cc_test(
+    name = "secure_env_weaver_test",
+    srcs = ["secure_env_weaver_test.cc"],
+    deps = [
+        "//cuttlefish/files:recursively_remove_directory",
+        "//cuttlefish/host/libs/config:secure_env_weaver",
+        "@abseil-cpp//absl/cleanup",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 
