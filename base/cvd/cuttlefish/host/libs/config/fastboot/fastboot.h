@@ -17,21 +17,14 @@
 
 #include "fruit/fruit.h"
 
-#include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 
 namespace cuttlefish {
 
-class FastbootConfigFlag : public FlagFeature {};
-
 fruit::Component<FastbootConfig> FastbootConfigComponent();
-fruit::Component<fruit::Required<FastbootConfig, ConfigFlag>,
-                 FastbootConfigFlag>
-FastbootConfigFlagComponent();
 fruit::Component<fruit::Required<FastbootConfig>, FastbootConfigFragment>
 FastbootConfigFragmentComponent();
 fruit::Component<fruit::Required<KernelLogPipeProvider,

@@ -34,10 +34,9 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
+#include "absl/strings/str_replace.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
-#include "fruit/component.h"
-#include "fruit/injector.h"
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
@@ -67,7 +66,6 @@
 #include "cuttlefish/host/commands/assemble_cvd/disk/misc_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk/os_composite_disk.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk_builder.h"
-#include "cuttlefish/host/commands/assemble_cvd/flag_feature.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/initramfs_path.h"
@@ -87,8 +85,9 @@
 #include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
 #include "cuttlefish/host/libs/config/adb/adb_flags.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
+#include "cuttlefish/host/libs/config/apply_config_flags.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
-#include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/custom_action_config.h"
@@ -103,8 +102,6 @@
 #include "cuttlefish/host/libs/config/instance_nums.h"
 #include "cuttlefish/host/libs/config/log_string_to_dir.h"
 #include "cuttlefish/host/libs/config/media.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/io/write_exact.h"
@@ -607,39 +604,68 @@ Result<void> VerifyConditionsOnSnapshotRestore(
   return {};
 }
 
-fruit::Component<> FlagsComponent(SystemImageDirFlag* system_image_dir) {
-  return fruit::createComponent()
-      .bindInstance(*system_image_dir)
-      .install(GflagsComponent)
-      .install(ConfigFlagComponent);
+struct AssembleCvdNonGflags {
+  AdbConfig adb;
+  FastbootConfig fastboot;
+  CustomActionConfig custom_actions;
+  std::vector<CuttlefishConfig::DisplayConfig> displays;
+  std::vector<std::vector<CuttlefishConfig::MediaConfig>> media;
+  std::vector<CuttlefishConfig::TouchpadConfig> touchpads;
+};
+
+Result<AssembleCvdNonGflags> ParseNonGflags(
+    ArgsWithAppliedConfig& applied_args) {
+  std::vector<std::string>& args = applied_args.Args();
+  AssembleCvdNonGflags result;
+  result.adb = CF_EXPECT(ParseAdbFlags(args));
+  result.fastboot = CF_EXPECT(ParseFastbootFlags(args));
+  result.custom_actions = CF_EXPECT(ParseCustomActionFlags(args));
+  result.displays = CF_EXPECT(ParseDisplayConfigsFromArgs(args));
+  const std::vector<int32_t> instance_nums =
+      CF_EXPECT(InstanceNumsCalculator().FromFlags(args).Calculate());
+  result.media =
+      CF_EXPECT(ParseMediaConfigsFromArgs(args, instance_nums.size()));
+  result.touchpads = CF_EXPECT(ParseTouchpadConfigsFromArgs(args));
+  return result;
 }
 
-bool WriteHelpXml(const std::vector<FlagFeature*>& flag_features,
-                  const AdbConfig& adb_config,
-                  const FastbootConfig& fastboot_config, std::ostream& out) {
+std::string XmlEscape(const std::string& s) {
+  return absl::StrReplaceAll(s, {{"<", "&lt;"}, {">", "&gt;"}});
+}
+
+void WriteGflagsHelpXml(std::ostream& out) {
+  // Lifted from external/gflags/src/gflags_reporting.cc:ShowXMLOfFlags
+  std::vector<gflags::CommandLineFlagInfo> flags;
+  gflags::GetAllFlags(&flags);
+  for (const gflags::CommandLineFlagInfo& flag : flags) {
+    // From external/gflags/src/gflags_reporting.cc:DescribeOneFlagInXML
+    out << "<flag>\n";
+    out << "  <file>" << XmlEscape(flag.filename) << "</file>\n";
+    out << "  <name>" << XmlEscape(flag.name) << "</name>\n";
+    out << "  <meaning>" << XmlEscape(flag.description) << "</meaning>\n";
+    out << "  <default>" << XmlEscape(flag.default_value) << "</default>\n";
+    out << "  <current>" << XmlEscape(flag.current_value) << "</current>\n";
+    out << "  <type>" << XmlEscape(flag.type) << "</type>\n";
+    out << "</flag>\n";
+  }
+}
+
+void WriteHelpXml(const ArgsWithAppliedConfig& applied_args,
+                  const AssembleCvdNonGflags& non_gflags, std::ostream& out) {
   // Lifted from external/gflags/src/gflags_reporting.cc:ShowXMLOfFlags
   out << "<?xml version=\"1.0\"?>\n";
   out << "<AllFlags>\n";
   out << "  <program>program</program>\n";
   out << "  <usage>usage</usage>\n";
-  for (const FlagFeature* const feature : flag_features) {
-    if (!feature) {
-      LOG(ERROR) << "Received null feature";
-      return false;
-    }
-    if (!feature->WriteGflagsCompatHelpXml(out)) {
-      LOG(ERROR) << "Failure to write xml";
-      return false;
-    }
-  }
-  WriteAdbFlagsHelpXml(adb_config, out);
+  WriteConfigFlagHelpXml(applied_args, out);
+  WriteGflagsHelpXml(out);
+  WriteAdbFlagsHelpXml(non_gflags.adb, out);
   WriteCustomActionFlagsHelpXml(out);
   WriteDisplayFlagsHelpXml(out);
-  WriteFastbootFlagsHelpXml(fastboot_config, out);
+  WriteFastbootFlagsHelpXml(non_gflags.fastboot, out);
   WriteMediaFlagsHelpXml(out);
   WriteTouchpadFlagsHelpXml(out);
   out << "</AllFlags>";
-  return true;
 }
 
 }  // namespace
@@ -699,28 +725,9 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
   VendorBootImageFlag vendor_boot_image =
       VendorBootImageFlag::FromGlobalGflags(system_image_dir);
 
-  fruit::Injector<> injector(FlagsComponent, &system_image_dir);
-
-  for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
-    CF_EXPECT(late_injected->LateInject(injector));
-  }
-
-  auto flag_features = injector.getMultibindings<FlagFeature>();
-  CF_EXPECT(FlagFeature::ProcessFlags(flag_features, args),
-            "Failed to parse flags.");
-
-  AdbConfig adb_config = CF_EXPECT(ParseAdbFlags(args));
-  FastbootConfig fastboot_config = CF_EXPECT(ParseFastbootFlags(args));
-  const CustomActionConfig custom_action_config =
-      CF_EXPECT(ParseCustomActionFlags(args));
-  const std::vector<CuttlefishConfig::DisplayConfig> display_configs =
-      CF_EXPECT(ParseDisplayConfigsFromArgs(args));
-  const std::vector<int32_t> instance_nums =
-      CF_EXPECT(InstanceNumsCalculator().FromFlags(args).Calculate());
-  const std::vector<std::vector<CuttlefishConfig::MediaConfig>> media_configs =
-      CF_EXPECT(ParseMediaConfigsFromArgs(args, instance_nums.size()));
-  const std::vector<CuttlefishConfig::TouchpadConfig> touchpad_configs =
-      CF_EXPECT(ParseTouchpadConfigsFromArgs(args));
+  ArgsWithAppliedConfig applied_args =
+      CF_EXPECT(ApplyConfigFlags(system_image_dir, std::move(args)));
+  AssembleCvdNonGflags non_gflags = CF_EXPECT(ParseNonGflags(applied_args));
 
   if (help || !help_str.empty()) {
     CF_TRACE("Help");
@@ -729,9 +736,7 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
     return 1;
   } else if (helpxml) {
     CF_TRACE("Help");
-    if (!WriteHelpXml(flag_features, adb_config, fastboot_config, std::cout)) {
-      LOG(ERROR) << "Failure in writing gflags helpxml output";
-    }
+    WriteHelpXml(applied_args, non_gflags, std::cout);
     return 1;  // For parity with gflags
   }
 
@@ -772,19 +777,19 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
                   "aborting: "
                << defaults.error().Message();
   }
-  const AdbConfigFragment adb_fragment(adb_config);
-  const FastbootConfigFragment fastboot_fragment(fastboot_config);
+  const AdbConfigFragment adb_fragment(non_gflags.adb);
+  const FastbootConfigFragment fastboot_fragment(non_gflags.fastboot);
   const std::vector<const ConfigFragment*> fragments = {
       &adb_fragment,
       &fastboot_fragment,
-      &custom_action_config,
+      &non_gflags.custom_actions,
   };
   const CuttlefishConfig* config = CF_EXPECT(
       InitFilesystemAndCreateConfig(
           std::move(fetcher_configs), guest_configs, fragments, log, boot_image,
           initramfs_path, kernel_path, super_image, system_image_dir,
-          vendor_boot_image, vm_manager_flag, *defaults, display_configs,
-          media_configs, touchpad_configs, android_builds),
+          vendor_boot_image, vm_manager_flag, *defaults, non_gflags.displays,
+          non_gflags.media, non_gflags.touchpads, android_builds),
       "Failed to create config");
 
   std::cout << GetConfigFilePath(*config) << "\n";
