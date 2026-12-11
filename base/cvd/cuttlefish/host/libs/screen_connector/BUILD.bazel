@@ -1,4 +1,4 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -61,5 +61,13 @@ cf_cc_library(
         "@fmt",
         "@libdrm//:libdrm_fourcc",
         "@libyuv",
+    ],
+)
+
+cf_cc_test(
+    name = "composition_manager_test",
+    srcs = ["composition_manager_test.cpp"],
+    deps = [
+        ":screen_connector",
     ],
 )
