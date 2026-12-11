@@ -39,6 +39,8 @@ static constexpr char kMediaTypeV4l2EmulatedCameraMPlaneExternal[] =
     "v4l2_emulated_camera_mplane_external";
 static constexpr char kMediaTypeV4l2Proxy[] = "v4l2_proxy";
 static constexpr char kMediaTypeV4l2Stream[] = "v4l2_stream_proxy";
+static constexpr char kMediaTypeV4l2VideoEncoderLibavcodec[] =
+    "v4l2_video_encoder_libavcodec";
 
 Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     const std::string& flag) {
@@ -59,6 +61,8 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     type = CuttlefishConfig::MediaType::kV4l2Proxy;
   } else if (type_str == kMediaTypeV4l2Stream) {
     type = CuttlefishConfig::MediaType::kV4l2StreamProxy;
+  } else if (type_str == kMediaTypeV4l2VideoEncoderLibavcodec) {
+    type = CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec;
   } else {
     return CF_ERRF("Unknown media type value: \"{}\"", type_str);
   }
@@ -137,11 +141,28 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     v4l2_stream_proxy = stream_config;
   }
 
+  std::optional<CuttlefishConfig::MediaConfig::V4l2VideoEncoderLibavcodecConfig>
+      v4l2_video_encoder_libavcodec;
+  if (type == CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec) {
+    const auto encoder_it = props.find("encoder");
+    CF_EXPECT(encoder_it != props.end() && !encoder_it->second.empty(),
+              "Missing 'encoder' for v4l2_video_encoder_libavcodec");
+    // libavcodec encoder names are plain identifiers, e.g. "libx264".
+    static const std::regex kEncoderRegex(R"([A-Za-z0-9_\-]+)");
+    CF_EXPECT(std::regex_match(encoder_it->second, kEncoderRegex),
+              "Invalid encoder: \"" << encoder_it->second << "\"");
+    v4l2_video_encoder_libavcodec =
+        CuttlefishConfig::MediaConfig::V4l2VideoEncoderLibavcodecConfig{
+            .encoder = encoder_it->second,
+    };
+  }
+
   return CuttlefishConfig::MediaConfig{
       .type = type,
       .lens_facing = lens_facing,
       .v4l2_proxy = v4l2_proxy,
       .v4l2_stream_proxy = v4l2_stream_proxy,
+      .v4l2_video_encoder_libavcodec = v4l2_video_encoder_libavcodec,
   };
 }
 

@@ -1,0 +1,15 @@
+[package]
+name = "video_encoder_libavcodec_bin"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "video_encoder_libavcodec_bin"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+env_logger = { workspace = true }
+log = { workspace = true }
+thiserror = { workspace = true }
+video_encoder = { workspace = true }

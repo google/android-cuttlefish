@@ -126,6 +126,7 @@ class CuttlefishConfig {
     kV4l2Proxy,
     kV4l2StreamProxy,
     kV4l2EmulatedCameraMPlaneExternal,
+    kV4l2VideoEncoderLibavcodec,
   };
 
   struct MediaConfig {
@@ -144,6 +145,13 @@ class CuttlefishConfig {
       std::string input_fps;
     };
     std::optional<V4l2StreamProxyConfig> v4l2_stream_proxy;
+
+    struct V4l2VideoEncoderLibavcodecConfig {
+      // libavcodec encoder name, e.g. "libx264".
+      std::string encoder;
+    };
+    std::optional<V4l2VideoEncoderLibavcodecConfig>
+        v4l2_video_encoder_libavcodec;
   };
 
   void set_secure_hals(const std::set<SecureHal>&);

@@ -2140,6 +2140,7 @@ static constexpr char kMediaInputPath[] = "input_path";
 static constexpr char kMediaInputWidth[] = "input_width";
 static constexpr char kMediaInputHeight[] = "input_height";
 static constexpr char kMediaInputFps[] = "input_fps";
+static constexpr char kMediaEncoder[] = "encoder";
 
 std::vector<CuttlefishConfig::MediaConfig>
 CuttlefishConfig::InstanceSpecific::media_configs() const {
@@ -2174,6 +2175,15 @@ CuttlefishConfig::InstanceSpecific::media_configs() const {
       }
       config.v4l2_stream_proxy = stream_config;
     }
+    if (config.type ==
+        CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec) {
+      CuttlefishConfig::MediaConfig::V4l2VideoEncoderLibavcodecConfig
+          encoder_config = {};
+      if (json.isMember(kMediaEncoder)) {
+        encoder_config.encoder = json[kMediaEncoder].asString();
+      }
+      config.v4l2_video_encoder_libavcodec = encoder_config;
+    }
     configs.emplace_back(config);
   }
   return configs;
@@ -2197,6 +2207,11 @@ void CuttlefishConfig::MutableInstanceSpecific::set_media_configs(
       json[kMediaInputWidth] = config.v4l2_stream_proxy->input_width;
       json[kMediaInputHeight] = config.v4l2_stream_proxy->input_height;
       json[kMediaInputFps] = config.v4l2_stream_proxy->input_fps;
+    }
+    if (config.type ==
+            CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec &&
+        config.v4l2_video_encoder_libavcodec.has_value()) {
+      json[kMediaEncoder] = config.v4l2_video_encoder_libavcodec->encoder;
     }
     configs_json.append(json);
   }

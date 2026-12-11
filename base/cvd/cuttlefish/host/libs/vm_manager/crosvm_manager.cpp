@@ -1045,7 +1045,9 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
     if (config.type == CuttlefishConfig::MediaType::kV4l2EmulatedCameraMPlane ||
         config.type ==
             CuttlefishConfig::MediaType::kV4l2EmulatedCameraMPlaneExternal ||
-        config.type == CuttlefishConfig::MediaType::kV4l2StreamProxy) {
+        config.type == CuttlefishConfig::MediaType::kV4l2StreamProxy ||
+        config.type ==
+            CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec) {
       crosvm_cmd.Cmd().AddParameter("--vhost-user=type=media,socket=",
                                     instance.media_socket_path(index));
     } else if (config.type == CuttlefishConfig::MediaType::kV4l2Proxy) {
