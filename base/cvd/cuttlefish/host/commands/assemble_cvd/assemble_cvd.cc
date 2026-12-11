@@ -82,7 +82,6 @@
 #include "cuttlefish/host/commands/assemble_cvd/media.h"
 #include "cuttlefish/host/commands/assemble_cvd/required_directories.h"
 #include "cuttlefish/host/commands/assemble_cvd/resolve_instance_files.h"
-#include "cuttlefish/host/commands/assemble_cvd/touchpad.h"
 #include "cuttlefish/host/libs/command_util/snapshot_utils.h"
 #include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
@@ -96,6 +95,7 @@
 #include "cuttlefish/host/libs/config/fetcher_configs.h"
 #include "cuttlefish/host/libs/config/instance_nums.h"
 #include "cuttlefish/host/libs/config/log_string_to_dir.h"
+#include "cuttlefish/host/libs/config/touchpad.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
@@ -381,18 +381,20 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
     const SystemImageDirFlag& system_image_dir,
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
     AndroidBuilds& android_builds) {
   {
     // The config object is created here, but only exists in memory until the
     // SaveConfig line below. Don't launch cuttlefish subprocesses between these
     // two operations, as those will assume they can read the config object from
     // disk.
-    auto config = CF_EXPECT(
-        InitializeCuttlefishConfiguration(
-            FLAGS_instance_dir, guest_configs, injector, fetcher_configs,
-            boot_image, initramfs_path, kernel_path, super_image,
-            system_image_dir, vendor_boot_image, vm_manager_flag, defaults),
-        "cuttlefish configuration initialization failed");
+    auto config =
+        CF_EXPECT(InitializeCuttlefishConfiguration(
+                      FLAGS_instance_dir, guest_configs, injector,
+                      fetcher_configs, boot_image, initramfs_path, kernel_path,
+                      super_image, system_image_dir, vendor_boot_image,
+                      vm_manager_flag, defaults, touchpad_configs),
+                  "cuttlefish configuration initialization failed");
 
     const std::string snapshot_path = FLAGS_snapshot_path;
     if (!snapshot_path.empty()) {
@@ -604,8 +606,6 @@ fruit::Component<> FlagsComponent(SystemImageDirFlag* system_image_dir) {
       .install(DisplaysConfigsComponent)
       .install(DisplaysConfigsFlagComponent)
       .install(DisplaysConfigsFragmentComponent)
-      .install(TouchpadsConfigsComponent)
-      .install(TouchpadsConfigsFlagComponent)
       .install(FastbootConfigComponent)
       .install(FastbootConfigFlagComponent)
       .install(FastbootConfigFragmentComponent)
@@ -615,6 +615,28 @@ fruit::Component<> FlagsComponent(SystemImageDirFlag* system_image_dir) {
       .install(MediaConfigsComponent)
       .install(MediaConfigsFlagComponent)
       .install(MediaConfigsFragmentComponent);
+}
+
+bool WriteHelpXml(const std::vector<FlagFeature*>& flag_features,
+                  std::ostream& out) {
+  // Lifted from external/gflags/src/gflags_reporting.cc:ShowXMLOfFlags
+  out << "<?xml version=\"1.0\"?>\n";
+  out << "<AllFlags>\n";
+  out << "  <program>program</program>\n";
+  out << "  <usage>usage</usage>\n";
+  for (const FlagFeature* const feature : flag_features) {
+    if (!feature) {
+      LOG(ERROR) << "Received null feature";
+      return false;
+    }
+    if (!feature->WriteGflagsCompatHelpXml(out)) {
+      LOG(ERROR) << "Failure to write xml";
+      return false;
+    }
+  }
+  WriteTouchpadFlagsHelpXml(out);
+  out << "</AllFlags>";
+  return true;
 }
 
 }  // namespace
@@ -684,6 +706,9 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
   CF_EXPECT(FlagFeature::ProcessFlags(flag_features, args),
             "Failed to parse flags.");
 
+  const std::vector<CuttlefishConfig::TouchpadConfig> touchpad_configs =
+      CF_EXPECT(ParseTouchpadConfigsFromArgs(args));
+
   if (help || !help_str.empty()) {
     CF_TRACE("Help");
     LOG(WARNING) << "TODO(schuffelen): Implement `--help` for assemble_cvd.";
@@ -691,7 +716,7 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
     return 1;
   } else if (helpxml) {
     CF_TRACE("Help");
-    if (!FlagFeature::WriteGflagsHelpXml(flag_features, std::cout)) {
+    if (!WriteHelpXml(flag_features, std::cout)) {
       LOG(ERROR) << "Failure in writing gflags helpxml output";
     }
     return 1;  // For parity with gflags
@@ -734,12 +759,13 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
                   "aborting: "
                << defaults.error().Message();
   }
-  const CuttlefishConfig* config = CF_EXPECT(
-      InitFilesystemAndCreateConfig(
-          std::move(fetcher_configs), guest_configs, injector, log, boot_image,
-          initramfs_path, kernel_path, super_image, system_image_dir,
-          vendor_boot_image, vm_manager_flag, *defaults, android_builds),
-      "Failed to create config");
+  const CuttlefishConfig* config =
+      CF_EXPECT(InitFilesystemAndCreateConfig(
+                    std::move(fetcher_configs), guest_configs, injector, log,
+                    boot_image, initramfs_path, kernel_path, super_image,
+                    system_image_dir, vendor_boot_image, vm_manager_flag,
+                    *defaults, touchpad_configs, android_builds),
+                "Failed to create config");
 
   std::cout << GetConfigFilePath(*config) << "\n";
   std::cout << std::flush;

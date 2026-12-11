@@ -16,6 +16,7 @@
 
 #include "cuttlefish/host/libs/config/touchpad.h"
 
+#include <ostream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -26,10 +27,27 @@
 
 #include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/flag_parser/flag.h"
+#include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+namespace {
+
+Flag TouchpadFlag() {
+  return Flag::StringFlag("touchpad")
+      .Help(
+          "Comma separated key=value pairs of touchpad properties. Supported "
+          "properties:\n"
+          " 'width': required, width of the touchpad in pixels\n"
+          " 'height': required, height of the touchpad in pixels\n"
+          " 'type': optional, 'touchpad' or 'touch_navigation' (default "
+          "'touchpad')\n"
+          ". Example usage: \n"
+          "--touchpad=width=640,height=480\n");
+}
+
+}  // namespace
 
 Result<CuttlefishConfig::TouchpadConfig> ParseTouchpadConfig(
     const std::string& flag) {
@@ -81,12 +99,10 @@ ParseTouchpadConfigsFromArgs(std::vector<std::string>& args) {
   std::vector<std::string> repeated_touchpad_flag_values;
 
   const std::vector<Flag> touchpad_flags = {
-      Flag::StringFlag(kTouchpadFlag)
-          .Help(kTouchpadHelp)
-          .Setter([&](absl::string_view arg) -> Result<void> {
-            repeated_touchpad_flag_values.emplace_back(arg);
-            return {};
-          }),
+      TouchpadFlag().Setter([&](absl::string_view arg) -> Result<void> {
+        repeated_touchpad_flag_values.emplace_back(arg);
+        return {};
+      }),
   };
 
   CF_EXPECT(ConsumeFlags(touchpad_flags, args),
@@ -100,6 +116,10 @@ ParseTouchpadConfigsFromArgs(std::vector<std::string>& args) {
   }
 
   return touchpad_configs;
+}
+
+void WriteTouchpadFlagsHelpXml(std::ostream& out) {
+  WriteGflagsCompatXml(TouchpadFlag(), out);
 }
 
 }  // namespace cuttlefish

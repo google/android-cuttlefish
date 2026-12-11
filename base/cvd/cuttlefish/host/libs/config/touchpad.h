@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -23,21 +24,12 @@
 
 namespace cuttlefish {
 
-constexpr const char kTouchpadFlag[] = "touchpad";
-constexpr const char kTouchpadHelp[] =
-    "Comma separated key=value pairs of touchpad properties. Supported "
-    "properties:\n"
-    " 'width': required, width of the touchpad in pixels\n"
-    " 'height': required, height of the touchpad in pixels\n"
-    " 'type': optional, 'touchpad' or 'touch_navigation' (default "
-    "'touchpad')\n"
-    ". Example usage: \n"
-    "--touchpad=width=640,height=480\n";
-
 Result<CuttlefishConfig::TouchpadConfig> ParseTouchpadConfig(
     const std::string& flag);
 
 Result<std::vector<CuttlefishConfig::TouchpadConfig>>
 ParseTouchpadConfigsFromArgs(std::vector<std::string>& args);
+
+void WriteTouchpadFlagsHelpXml(std::ostream& out);
 
 }  // namespace cuttlefish

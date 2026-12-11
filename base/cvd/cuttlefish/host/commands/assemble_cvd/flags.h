@@ -50,7 +50,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const BootImageFlag&, const InitramfsPathFlag&,
     const KernelPathFlag& kernel_path, const SuperImageFlag&,
     const SystemImageDirFlag&, const VendorBootImageFlag&, const VmManagerFlag&,
-    const Defaults&);
+    const Defaults&,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs);
 
 std::string GetConfigFilePath(const CuttlefishConfig& config);
 
