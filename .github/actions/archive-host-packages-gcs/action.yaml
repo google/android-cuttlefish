@@ -27,6 +27,10 @@ runs:
   - name: Archive deb packages in GCS
     run: |
       set -euo pipefail
+      if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+        echo "refusing to archive packages from ${GITHUB_REF}: only main commits are archived" >&2
+        exit 1
+      fi
       DEST="gs://${INPUTS_BUCKET}/${GITHUB_SHA}/${INPUTS_ARCH}"
 
       STAGING="$(mktemp -d)"
