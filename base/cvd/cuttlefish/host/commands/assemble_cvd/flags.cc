@@ -97,7 +97,6 @@
 #include "cuttlefish/host/commands/assemble_cvd/network_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/commands/assemble_cvd/system_image_dir_path_resolution.h"
-#include "cuttlefish/host/commands/assemble_cvd/touchpad.h"
 #include "cuttlefish/host/commands/cvdalloc/interface.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
@@ -428,7 +427,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const KernelPathFlag& kernel_path, const SuperImageFlag& super_image,
     const SystemImageDirFlag& system_image_dir,
     const VendorBootImageFlag& vendor_boot_image,
-    const VmManagerFlag& vm_manager_flag, const Defaults& defaults) {
+    const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs) {
   CF_TRACE("InitializeCuttlefishConfiguration");
 
   CuttlefishConfig tmp_config_obj;
@@ -1162,16 +1162,13 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
     instance.set_display_configs(display_configs);
 
-    auto touchpad_configs_bindings =
-        injector.getMultibindings<TouchpadsConfigs>();
-    CF_EXPECT_EQ(touchpad_configs_bindings.size(), 1,
-                 "Expected a single binding?");
-    auto touchpad_configs = touchpad_configs_bindings[0]->GetConfigs();
-    if (touchpad_configs.empty() &&
-        !guest_configs[instance_index].touchpads.empty()) {
-      touchpad_configs = guest_configs[instance_index].touchpads;
-    }
-    instance.set_touchpad_configs(touchpad_configs);
+    const std::vector<CuttlefishConfig::TouchpadConfig>&
+        instance_touchpad_configs =
+            touchpad_configs.empty() &&
+                    !guest_configs[instance_index].touchpads.empty()
+                ? guest_configs[instance_index].touchpads
+                : touchpad_configs;
+    instance.set_touchpad_configs(instance_touchpad_configs);
 
     const int memory_mb =
         memory_mb_values.IsDefault() &&
