@@ -44,7 +44,7 @@ DiskBuilder BaseDiskBuilder(const std::string& dir,
       .FooterPath(dir + "/gpt_footer.img")
       .CompositeDiskPath(dir + "/composite.img")
       .OverlayPath(dir + "/overlay.img")
-      .ResumeIfPossible(true);
+      .Resume(true);
 }
 
 TEST(DiskBuilderTest, WillRebuildWhenCompositeDiskSupportOrReadOnlyToggles) {
