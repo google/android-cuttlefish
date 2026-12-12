@@ -63,7 +63,7 @@ mkdir -p /run /var/run
 # $4 = IPv6 address prefix ("a:b::")
 # $5 = IPv6 address prefix length
 start_dnsmasq() {
-    if [ -n "${4}" -a -n "${5}" ]; then
+    if [ -n "${4}" ] && [ -n "${5}" ]; then
         ipv6_args="--dhcp-range=${4},ra-stateless,${5} --enable-ra"
     else
         ipv6_args=""
@@ -217,7 +217,7 @@ create_interface() {
 
     create_tap "${tap}"
     ip addr add "${gateway}${netmask}" broadcast + dev "${tap}"
-    if [ -n "${ipv6_prefix}" -a -n "${ipv6_prefix_length}" ]; then
+    if [ -n "${ipv6_prefix}" ] && [ -n "${ipv6_prefix_length}" ]; then
         ip -6 addr add "${ipv6_prefix}1/${ipv6_prefix_length}" dev "${tap}"
     fi
     manage_nft_rule add masq "${tap}" "ip saddr ${network} masquerade"
@@ -239,7 +239,7 @@ destroy_interface() {
 
     manage_nft_rule delete masq "${tap}"
     ip addr del "${gateway}${netmask}" dev "${tap}"
-    if [ -n "${ipv6_prefix}" -a -n "${ipv6_prefix_length}" ]; then
+    if [ -n "${ipv6_prefix}" ] && [ -n "${ipv6_prefix_length}" ]; then
         ip -6 addr del "${ipv6_prefix}1/${ipv6_prefix_length}" dev "${tap}"
     fi
     destroy_tap "${tap}"
@@ -283,7 +283,7 @@ create_bridged_interfaces() {
         ipv6_prefix="${4}"
         ipv6_prefix_length="${5}"
         ip addr add "${gateway}${netmask}" broadcast + dev "${2}"
-        if [ -n "${ipv6_prefix}" -a -n "${ipv6_prefix_length}" ]; then
+        if [ -n "${ipv6_prefix}" ] && [ -n "${ipv6_prefix_length}" ]; then
             ip -6 addr add "${ipv6_prefix}1/${ipv6_prefix_length}" dev "${2}"
         fi
         start_dnsmasq \
@@ -308,7 +308,7 @@ destroy_bridged_interfaces() {
         ipv6_prefix_length="${5}"
         manage_nft_rule delete masq "br-${2}"
         stop_dnsmasq "${2}"
-        if [ -n "${ipv6_prefix}" -a -n "${ipv6_prefix_length}" ]; then
+        if [ -n "${ipv6_prefix}" ] && [ -n "${ipv6_prefix_length}" ]; then
             ip -6 addr del "${ipv6_prefix}1/${ipv6_prefix_length}" dev "${2}"
         fi
         ip addr del "${gateway}${netmask}" dev "${2}"

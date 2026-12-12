@@ -1,9 +1,5 @@
 ### These are turned off so we can submit shellcheck without breaking the presubmit. They should be fixed eventually.
 
-# Warning: 'Prefer [ p ] && [ q ] as [ p -a q ] is not well-defined.'
-# Reason:
-disable=SC2166
-
 # Warning: 'var is referenced but not assigned.'
 # Reason:
 disable=SC2154
