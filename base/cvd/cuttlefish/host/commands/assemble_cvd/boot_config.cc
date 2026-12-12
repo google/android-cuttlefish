@@ -36,6 +36,7 @@
 #include "absl/strings/string_view.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/size_utils.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/commands/assemble_cvd/bootconfig_args.h"
@@ -45,6 +46,7 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/kernel_args.h"
 #include "cuttlefish/host/libs/config/mkenvimage_slim.h"
+#include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/posix/remove.h"
 #include "cuttlefish/result/result.h"
 
@@ -82,7 +84,8 @@ void WritePausedEntrypoint(absl::string_view entrypoint,
 }
 
 void WriteAndroidEnvironment(
-    std::ostream& env, const CuttlefishConfig::InstanceSpecific& instance) {
+    std::ostream& env, const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance) {
   const std::string entrypoint =
       "bcb load virtio 0 misc; "
       "if bcb test command = boot-quiescent; then "
@@ -95,10 +98,21 @@ void WriteAndroidEnvironment(
   if (!instance.boot_slot().empty()) {
     env << "android_slot_suffix=_" << instance.boot_slot() << '\0';
   }
+  if (config.vm_manager() == VmmMode::kQemu &&
+      instance.target_arch() == Arch::Arm) {
+    // On 32-bit ARM under QEMU (CONFIG_VMSPLIT_3G=y), kernel LowMem spans
+    // ~760 MB above the 0x40000000 physical RAM base (0x40000000..0x6f7fffff).
+    // Constrain U-Boot's ramdisk and DTB relocation below 0x6f000000 so early
+    // boot code can access them via __va() before HighMem mappings are
+    // initialized.
+    env << "initrd_high=0x6effffff" << '\0';
+    env << "fdt_high=0x6effffff" << '\0';
+  }
   env << '\0';
 }
 
-size_t WriteEnvironment(const CuttlefishConfig::InstanceSpecific& instance,
+size_t WriteEnvironment(const CuttlefishConfig& config,
+                        const CuttlefishConfig::InstanceSpecific& instance,
                         const BootFlow& flow, const std::string& kernel_args,
                         const std::string& env_path) {
   std::ostringstream env;
@@ -112,7 +126,7 @@ size_t WriteEnvironment(const CuttlefishConfig::InstanceSpecific& instance,
 
   switch (flow) {
     case BootFlow::Android:
-      WriteAndroidEnvironment(env, instance);
+      WriteAndroidEnvironment(env, config, instance);
       break;
     case BootFlow::AndroidEfiLoader:
     case BootFlow::ChromeOs:
@@ -178,8 +192,9 @@ Result<void> PrepareBootEnvImage(
         " " + CF_EXPECT(BootconfigArgsString(bootconfig_args, " "));
   }
 
-  CF_EXPECTF(WriteEnvironment(instance, flow, kernel_cmdline, uboot_env_path),
-             "Unable to write out plaintext env '{}'", uboot_env_path);
+  CF_EXPECTF(
+      WriteEnvironment(config, instance, flow, kernel_cmdline, uboot_env_path),
+      "Unable to write out plaintext env '{}'", uboot_env_path);
 
   CF_EXPECT(MkenvimageSlim(uboot_env_path, tmp_boot_env_image_path));
 
