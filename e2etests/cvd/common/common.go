@@ -155,6 +155,54 @@ func (tc *TestContext) WaitForDeviceOffline(serial string, timeoutSeconds int) e
 	return nil
 }
 
+// WaitForBootCompleted waits for a device serial to reconnect over adb and complete boot.
+func (tc *TestContext) WaitForBootCompleted(serial string, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(tc.context, timeout)
+	defer cancel()
+	if _, err := runCmdWithContextEnv(ctx, []string{"adb", "-s", serial, "wait-for-device"}, map[string]string{}); err != nil {
+		return fmt.Errorf("device %s did not reconnect within %s: %w", serial, timeout, err)
+	}
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		callCtx, callCancel := context.WithTimeout(ctx, 5*time.Second)
+		res, err := runCmdWithContextEnv(callCtx, []string{"adb", "-s", serial, "shell", "getprop", "sys.boot_completed"}, map[string]string{})
+		callCancel()
+		if err == nil && strings.TrimSpace(res.Stdout) == "1" {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("device %s did not complete boot within %s: %w", serial, timeout, ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
+// RunAdbRootSerial restarts adbd as root for a device serial and waits for root shell readiness.
+func (tc *TestContext) RunAdbRootSerial(serial string) error {
+	ctx, cancel := context.WithTimeout(tc.context, 30*time.Second)
+	defer cancel()
+	if _, err := runCmdWithContextEnv(ctx, []string{"adb", "-s", serial, "root"}, map[string]string{}); err != nil {
+		return fmt.Errorf("failed to restart adbd as root on %s: %w", serial, err)
+	}
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		callCtx, callCancel := context.WithTimeout(ctx, 5*time.Second)
+		res, err := runCmdWithContextEnv(callCtx, []string{"adb", "-s", serial, "shell", "id", "-u"}, map[string]string{})
+		callCancel()
+		if err == nil && strings.TrimSpace(res.Stdout) == "0" {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("timed out waiting for root adb shell on %s: %w", serial, ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
 // Runs the given command with the existing envvars.
 func (tc *TestContext) RunCmd(args ...string) (CommandOutput, error) {
 	command := []string{}

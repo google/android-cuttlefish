@@ -50,6 +50,17 @@ cf_cc_library(
     ],
 )
 
+cf_cc_test(
+    name = "blank_data_image_mb_test",
+    srcs = ["blank_data_image_mb_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
+        "//cuttlefish/result:assert",
+        "@gflags",
+    ],
+)
+
 cf_cc_library(
     name = "boot_image",
     srcs = ["boot_image.cc"],

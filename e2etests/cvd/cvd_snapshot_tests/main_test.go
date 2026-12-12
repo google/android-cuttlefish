@@ -17,7 +17,9 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/android-cuttlefish/e2etests/cvd/common"
 )
@@ -33,6 +35,7 @@ func TestCvdSnapshot(t *testing.T) {
 		},
 	}
 	const tmpFile = "/data/local/tmp/foo"
+	const tmpContent = "snapshot-test"
 	for _, tc := range testcases {
 		t.Run(fmt.Sprintf("BUILD=%s/%s", tc.branch, tc.target), func(t *testing.T) {
 			c := e2etests.TestContext{}
@@ -68,7 +71,7 @@ func TestCvdSnapshot(t *testing.T) {
 				t.Fatalf("failed to wait for Cuttlefish device %s to connect to adb: %v", serial, err)
 			}
 
-			if _, err := c.RunCmd("adb", "-s", serial, "shell", "touch", tmpFile); err != nil {
+			if _, err := c.RunCmd("adb", "-s", serial, "shell", fmt.Sprintf("printf '%%s' '%s' > %s && sync", tmpContent, tmpFile)); err != nil {
 				t.Fatalf("failed to create %s: %v", tmpFile, err)
 			}
 
@@ -111,6 +114,31 @@ func TestCvdSnapshot(t *testing.T) {
 
 			if _, err := c.RunCmd("adb", "-s", serial, "shell", "stat", tmpFile); err != nil {
 				t.Fatalf("failed to stat %s after snapshot restore: %v", tmpFile, err)
+			}
+
+			// Drop guest caches so reads hit the restored overlay rather than RAM page cache.
+			if err := c.RunAdbRootSerial(serial); err != nil {
+				t.Fatalf("failed to switch %s to adb root after snapshot restore: %v", serial, err)
+			}
+			if _, err := c.RunCmd("adb", "-s", serial, "shell", "echo 3 > /proc/sys/vm/drop_caches"); err != nil {
+				t.Fatalf("failed to drop guest caches after snapshot restore: %v", err)
+			}
+			if out, err := c.RunCmd("adb", "-s", serial, "shell", "cat", tmpFile); err != nil || strings.TrimSpace(out.Stdout) != tmpContent {
+				t.Fatalf("failed to read %s after dropping guest caches: got %q, err=%v", tmpFile, out.Stdout, err)
+			}
+
+			// Reboot to verify the restored userdata overlay survives a full boot.
+			if _, err := c.RunCmd("adb", "-s", serial, "reboot"); err != nil {
+				t.Fatalf("failed to reboot %s after snapshot restore: %v", serial, err)
+			}
+			if err := c.WaitForDeviceOffline(serial, 30); err != nil {
+				t.Fatalf("device %s did not disconnect for reboot: %v", serial, err)
+			}
+			if err := c.WaitForBootCompleted(serial, 120*time.Second); err != nil {
+				t.Fatalf("device %s did not complete boot after post-restore reboot: %v", serial, err)
+			}
+			if out, err := c.RunCmd("adb", "-s", serial, "shell", "cat", tmpFile); err != nil || strings.TrimSpace(out.Stdout) != tmpContent {
+				t.Fatalf("failed to read %s after post-restore reboot: got %q, err=%v", tmpFile, out.Stdout, err)
 			}
 		})
 	}
