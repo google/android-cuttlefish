@@ -20,7 +20,6 @@
 
 #include <mutex>
 #include <optional>
-#include <vector>
 
 #include "wayland-server-core.h"
 
@@ -47,18 +46,27 @@ class Surface {
     int32_t h;
   };
 
+  struct FrameCallback {
+    struct wl_resource* resource;
+    struct wl_list link;
+
+    explicit FrameCallback(struct wl_resource* res) : resource(res) {
+      wl_list_init(&link);
+    }
+    ~FrameCallback() { wl_list_remove(&link); }
+
+    FrameCallback(const FrameCallback&) = delete;
+    FrameCallback& operator=(const FrameCallback&) = delete;
+  };
+
   void SetRegion(const Region& region);
 
   // Sets the buffer of the pending frame.
   void Attach(struct wl_resource* buffer);
 
-  // Registers a wl_callback resource to be signaled when the next committed
-  // frame has been consumed.
-  void AddFrameCallback(struct wl_resource* callback);
-
-  // Removes a previously registered pending wl_callback resource (e.g., if the
-  // client destroys it before Commit()).
-  void RemoveFrameCallback(struct wl_resource* callback);
+  // Registers a FrameCallback to be signaled when the next committed frame has
+  // been consumed.
+  void AddFrameCallback(FrameCallback& callback);
 
   // Commits the pending frame state.
   void Commit();
@@ -83,7 +91,10 @@ class Surface {
 
     // Pending wl_surface.frame callbacks to fire after the next Commit()
     // finishes reading the committed buffer.
-    std::vector<struct wl_resource*> pending_frame_callbacks;
+    //
+    // Note that frame callbacks are 1 time use as `wl_callback`'s
+    // `done` event is marked as a `destructor` event.
+    struct wl_list pending_frame_callbacks;
 
     // The buffers expected dimensions.
     Region region;

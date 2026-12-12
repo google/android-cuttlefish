@@ -18,15 +18,14 @@
 
 #include <stdint.h>
 
-#include <algorithm>
 #include <chrono>
 #include <mutex>
-#include <vector>
 
 #include "absl/log/check.h"
 #include "drm/drm_fourcc.h"
 #include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
+#include "wayland-util.h"
 
 #include "cuttlefish/host/libs/wayland/wayland_dmabuf.h"
 #include "cuttlefish/host/libs/wayland/wayland_surfaces.h"
@@ -47,15 +46,20 @@ uint32_t GetDrmFormat(uint32_t wl_shm_format) {
 
 }  // namespace
 
-Surface::Surface(Surfaces& surfaces) : surfaces_(surfaces) {}
+Surface::Surface(Surfaces& surfaces) : surfaces_(surfaces) {
+  wl_list_init(&state_.pending_frame_callbacks);
+}
 
 Surface::~Surface() {
   {
     std::unique_lock<std::mutex> lock(state_mutex_);
-    for (struct wl_resource* callback : state_.pending_frame_callbacks) {
-      wl_resource_set_user_data(callback, nullptr);
+    FrameCallback* callback = nullptr;
+    FrameCallback* tmp = nullptr;
+    wl_list_for_each_safe(callback, tmp, &state_.pending_frame_callbacks,
+                          link) {
+      wl_list_remove(&callback->link);
+      wl_list_init(&callback->link);
     }
-    state_.pending_frame_callbacks.clear();
   }
   if (state_.virtio_gpu_metadata_.scanout_id.has_value()) {
     const uint32_t display_number = *state_.virtio_gpu_metadata_.scanout_id;
@@ -73,26 +77,19 @@ void Surface::Attach(struct wl_resource* buffer) {
   state_.pending_buffer = buffer;
 }
 
-void Surface::AddFrameCallback(struct wl_resource* callback) {
+void Surface::AddFrameCallback(FrameCallback& callback) {
   std::unique_lock<std::mutex> lock(state_mutex_);
-  state_.pending_frame_callbacks.push_back(callback);
-}
-
-void Surface::RemoveFrameCallback(struct wl_resource* callback) {
-  std::unique_lock<std::mutex> lock(state_mutex_);
-  std::vector<struct wl_resource*>& callbacks = state_.pending_frame_callbacks;
-  callbacks.erase(std::remove(callbacks.begin(), callbacks.end(), callback),
-                  callbacks.end());
+  wl_list_insert(state_.pending_frame_callbacks.prev, &callback.link);
 }
 
 void Surface::Commit() {
   std::unique_lock<std::mutex> lock(state_mutex_);
-  std::vector<struct wl_resource*> frame_callbacks;
-  frame_callbacks.swap(state_.pending_frame_callbacks);
-  for (struct wl_resource* callback : frame_callbacks) {
-    // Detach before destroying below so the resource destroy callback does not
-    // re-enter Surface::RemoveFrameCallback while state_mutex_ is held.
-    wl_resource_set_user_data(callback, nullptr);
+
+  struct wl_list frame_callbacks;
+  wl_list_init(&frame_callbacks);
+  if (!wl_list_empty(&state_.pending_frame_callbacks)) {
+    wl_list_insert_list(&frame_callbacks, &state_.pending_frame_callbacks);
+    wl_list_init(&state_.pending_frame_callbacks);
   }
 
   state_.current_buffer = state_.pending_buffer;
@@ -169,17 +166,19 @@ void Surface::Commit() {
     state_.current_frame_number++;
   }
 
-  if (!frame_callbacks.empty()) {
+  if (!wl_list_empty(&frame_callbacks)) {
     const uint32_t now_ms = static_cast<uint32_t>(
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch())
             .count());
-    for (struct wl_resource* callback : frame_callbacks) {
+    FrameCallback* callback = nullptr;
+    FrameCallback* tmp = nullptr;
+    wl_list_for_each_safe(callback, tmp, &frame_callbacks, link) {
       if (client == nullptr) {
-        client = wl_resource_get_client(callback);
+        client = wl_resource_get_client(callback->resource);
       }
-      wl_callback_send_done(callback, now_ms);
-      wl_resource_destroy(callback);
+      wl_callback_send_done(callback->resource, now_ms);
+      wl_resource_destroy(callback->resource);
     }
   }
 
