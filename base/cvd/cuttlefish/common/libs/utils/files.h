@@ -49,6 +49,7 @@ Result<void> EnsureDirectoryExists(const std::string& directory_path,
                                    mode_t mode = S_IRWXU | S_IRWXG | S_IROTH |
                                                  S_IXOTH,
                                    const std::string& group_name = "");
+Result<void> EnsureSymlink(const std::string& target, const std::string& link);
 Result<void> ChangeGroup(const std::string& path,
                          const std::string& group_name);
 off_t FileSize(const std::string& path);
