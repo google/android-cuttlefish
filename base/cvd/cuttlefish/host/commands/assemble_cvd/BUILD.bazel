@@ -444,6 +444,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd:dice_handover",
         "//cuttlefish/host/commands/assemble_cvd:disk_image_flags_vectorization",
         "//cuttlefish/host/commands/assemble_cvd:display",
+        "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
         "//cuttlefish/host/commands/assemble_cvd:graphics_flags",
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd:guest_config_cc_proto",
@@ -479,6 +480,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/cvdalloc:interface",
         "//cuttlefish/host/libs/config:ap_boot_flow",
         "//cuttlefish/host/libs/config:config_constants",
+        "//cuttlefish/host/libs/config:config_flag",
         "//cuttlefish/host/libs/config:config_fragment",
         "//cuttlefish/host/libs/config:config_utils",
         "//cuttlefish/host/libs/config:cuttlefish_config",
@@ -557,6 +559,26 @@ cf_cc_library(
         "@fmt",
         "@protobuf",
         "@protobuf//src/google/protobuf/io",
+    ],
+)
+
+cf_cc_test(
+    name = "config_flag_precedence_test",
+    srcs = ["config_flag_precedence_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:assemble_cvd_flags",
+        "//cuttlefish/host/commands/assemble_cvd:display",
+        "//cuttlefish/host/commands/assemble_cvd:touchpad",
+        "//cuttlefish/host/commands/assemble_cvd/flags:memory_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:config_flag",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/strings",
+        "@fruit",
+        "@gflags",
     ],
 )
 

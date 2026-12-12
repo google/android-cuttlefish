@@ -117,7 +117,24 @@ class ConfigReader : public FlagFeature {
 // b/554046764
 bool ShouldPadWithUnset(absl::string_view flag) {
   static constexpr std::array kFlags = {
+      "dpi",
+      "enable_vhal_proxy_server",
       "gpu_mode",
+      "memory_mb",
+      "refresh_rate_hz",
+      "use_sdcard",
+      "x_res",
+      "y_res",
+  };
+  return Contains(kFlags, flag);
+}
+
+// Non-gflag flags consumed per-instance by dedicated FlagFeatures via
+// ConfigFlag::PerInstancePresetArgs(), so they stay separate from explicit CLI
+// flags and do not leak across instances.
+bool IsHandledPerInstanceByFeature(absl::string_view flag) {
+  static constexpr std::array kFlags = {
+      "display", "display0", "display1", "display2", "display3", "touchpad",
   };
   return Contains(kFlags, flag);
 }
@@ -141,6 +158,22 @@ class ConfigFlagImpl : public ConfigFlag {
                   return {};
                 })) {}
 
+  bool IsDefault() const override { return is_default_; }
+  const std::vector<std::vector<std::string>>& PerInstancePresetArgs()
+      const override {
+    return per_instance_preset_args_;
+  }
+  bool HasExplicitPresetFlag(size_t instance_index,
+                             absl::string_view flag) const override {
+    if (is_default_ || per_instance_preset_flag_names_.empty()) {
+      return false;
+    }
+    const size_t idx = instance_index < per_instance_preset_flag_names_.size()
+                           ? instance_index
+                           : 0;
+    return per_instance_preset_flag_names_[idx].contains(flag);
+  }
+
   std::string Name() const override { return "ConfigFlagImpl"; }
   std::unordered_set<FlagFeature*> Dependencies() const override {
     return {
@@ -159,6 +192,8 @@ class ConfigFlagImpl : public ConfigFlag {
       }
     }
     std::map<std::string, std::vector<std::string>> flags;
+    per_instance_preset_args_.assign(configs_.size(), {});
+    per_instance_preset_flag_names_.assign(configs_.size(), {});
     VLOG(0) << "Launching CVD using --config='" << VectorizedFlagValue(configs_)
             << "'";
     for (size_t i = 0; i < configs_.size(); ++i) {
@@ -177,6 +212,11 @@ class ConfigFlagImpl : public ConfigFlag {
           value = Json::writeString(factory, config_values[flag]);
         } else {
           value = config_values[flag].asString();
+        }
+        per_instance_preset_flag_names_[i].insert(flag);
+        if (IsHandledPerInstanceByFeature(flag)) {
+          per_instance_preset_args_[i].push_back("--" + flag + "=" + value);
+          continue;
         }
         if (ShouldPadWithUnset(flag)) {
           CF_EXPECTF(
@@ -263,6 +303,9 @@ class ConfigFlagImpl : public ConfigFlag {
   ConfigReader& config_reader_;
   SystemImageDirFlag& system_image_dir_flag_;
   std::vector<std::string> configs_;
+  std::vector<std::vector<std::string>> per_instance_preset_args_;
+  std::vector<std::set<std::string, std::less<>>>
+      per_instance_preset_flag_names_;
   bool is_default_;
   Flag flag_;
 };
@@ -284,12 +327,14 @@ ConfigFlagComponent() {
   return fruit::createComponent()
       .addMultibinding<FlagFeature, ConfigReader>()
       .bind<ConfigFlag, ConfigFlagImpl>()
-      .addMultibinding<FlagFeature, ConfigFlag>();
+      .addMultibinding<FlagFeature, ConfigFlag>()
+      .addMultibinding<ConfigFlag, ConfigFlag>();
 }
 
 fruit::Component<ConfigFlag> ConfigFlagPlaceholder() {
   return fruit::createComponent()
       .addMultibinding<FlagFeature, ConfigFlag>()
+      .addMultibinding<ConfigFlag, ConfigFlag>()
       .bind<ConfigFlag, ConfigFlagPlaceholderImpl>();
 }
 

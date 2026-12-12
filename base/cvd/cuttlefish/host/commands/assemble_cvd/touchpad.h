@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include <string>
 #include <vector>
 
@@ -38,7 +40,21 @@ class TouchpadsConfigs {
       const = 0;
   virtual void SetConfigs(
       const std::vector<CuttlefishConfig::TouchpadConfig>& configs) = 0;
+
+  virtual const std::vector<CuttlefishConfig::TouchpadConfig>& GetPresetConfigs(
+      size_t instance_index) const = 0;
+  virtual void SetPresetConfigs(
+      std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> configs) = 0;
 };
+
+// Resolves per-instance touchpads with precedence:
+// explicit CLI --touchpad > explicit CLI --config preset > guest_config >
+// implicit preset (from android-info.txt).
+std::vector<CuttlefishConfig::TouchpadConfig> ResolveTouchpadConfigs(
+    const std::vector<CuttlefishConfig::TouchpadConfig>& cli_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& preset_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& guest_touchpads,
+    bool explicit_config_preset);
 
 // Component to parse the --touchpad command line flag and update the
 // TouchpadConfigs.

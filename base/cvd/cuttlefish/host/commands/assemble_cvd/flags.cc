@@ -86,6 +86,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_block.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/graphics_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/commands/assemble_cvd/media.h"
@@ -96,6 +97,7 @@
 #include "cuttlefish/host/commands/cvdalloc/interface.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
+#include "cuttlefish/host/libs/config/config_flag.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -381,11 +383,21 @@ std::optional<std::string> InstancesUdsDir() {
   return instances_uds_dir;
 }
 
+bool PreferGuestConfig(const ConfigFlag& config_flag, bool flag_is_default,
+                       size_t instance_index, absl::string_view flag_name) {
+  return flag_is_default &&
+         !config_flag.HasExplicitPresetFlag(instance_index, flag_name);
+}
+
 template <typename T, typename U>
-T FlagOrGuestDefault(const char* flag_name, const U& flag_value,
+T FlagOrGuestDefault(const ConfigFlag& config_flag, const char* flag_name,
+                     size_t instance_index, const U& flag_value,
                      const std::optional<T>& guest_default) {
   if (guest_default.has_value() &&
-      gflags::GetCommandLineFlagInfoOrDie(flag_name).is_default) {
+      PreferGuestConfig(
+          config_flag,
+          gflags::GetCommandLineFlagInfoOrDie(flag_name).is_default,
+          instance_index, flag_name)) {
     return *guest_default;
   }
   return static_cast<T>(flag_value);
@@ -840,6 +852,21 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       }
     }
   }
+  auto config_flag_bindings = injector.getMultibindings<ConfigFlag>();
+  CF_EXPECT_EQ(config_flag_bindings.size(), 1, "Expected a single binding?");
+  const ConfigFlag& config_flag = *config_flag_bindings[0];
+
+  auto displays_configs_bindings = injector.getMultibindings<DisplaysConfigs>();
+  CF_EXPECT_EQ(displays_configs_bindings.size(), 1,
+               "Expected a single binding?");
+  const DisplaysConfigs& displays_configs = *displays_configs_bindings[0];
+
+  auto touchpad_configs_bindings =
+      injector.getMultibindings<TouchpadsConfigs>();
+  CF_EXPECT_EQ(touchpad_configs_bindings.size(), 1,
+               "Expected a single binding?");
+  const TouchpadsConfigs& touchpad_configs = *touchpad_configs_bindings[0];
+
   for (const auto& num : instance_nums) {
     auto instance = tmp_config_obj.ForInstance(num);
     auto const_instance =
@@ -1064,63 +1091,57 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_vhost_user_block(
         vhost_user_block_values.ForIndex(instance_index));
 
-    std::optional<std::vector<CuttlefishConfig::DisplayConfig>>
-        binding_displays_configs;
-    auto displays_configs_bindings =
-        injector.getMultibindings<DisplaysConfigs>();
-    CF_EXPECT_EQ(displays_configs_bindings.size(), 1,
-                 "Expected a single binding?");
-    if (auto configs = displays_configs_bindings[0]->GetConfigs();
-        !configs.empty()) {
-      binding_displays_configs = configs;
+    std::optional<std::vector<CuttlefishConfig::DisplayConfig>> proto_displays;
+    if (instances_display_configs.Config() &&
+        instance_index < instances_display_configs.Config()->size()) {
+      proto_displays = (*instances_display_configs.Config())[instance_index];
     }
 
-    std::vector<CuttlefishConfig::DisplayConfig> display_configs;
-    // assume displays proto input has higher priority than original display
-    // inputs
-    if (instances_display_configs.Config()) {
-      if (instance_index < instances_display_configs.Config()->size()) {
-        display_configs = (*instances_display_configs.Config())[instance_index];
-      }  // else display_configs is an empty vector
-    } else if (binding_displays_configs) {
-      display_configs = *binding_displays_configs;
-    }
-
-    const bool explicit_xy_res =
-        !gflags::GetCommandLineFlagInfoOrDie("x_res").is_default ||
+    const bool x_res_explicit =
+        !gflags::GetCommandLineFlagInfoOrDie("x_res").is_default;
+    const bool y_res_explicit =
         !gflags::GetCommandLineFlagInfoOrDie("y_res").is_default;
-    if (display_configs.empty() && !explicit_xy_res &&
-        !guest_configs[instance_index].displays.empty()) {
-      display_configs = guest_configs[instance_index].displays;
-    } else if (x_res_vec[instance_index] > 0 && y_res_vec[instance_index] > 0) {
-      if (display_configs.empty()) {
-        display_configs.push_back({
-            .width = x_res_vec[instance_index],
-            .height = y_res_vec[instance_index],
-            .dpi = dpi_vec[instance_index],
-            .refresh_rate_hz = refresh_rate_hz_vec[instance_index],
-            .overlays = overlays_vec[instance_index],
-        });
-      } else {
-        LOG(WARNING)
-            << "Ignoring --x_res and --y_res when --display specified.";
-      }
-    }
-    instance.set_display_configs(display_configs);
+    CF_EXPECTF(!(x_res_explicit && x_res_vec[instance_index] > 0 &&
+                 y_res_vec[instance_index] <= 0) &&
+                   !(y_res_explicit && y_res_vec[instance_index] > 0 &&
+                     x_res_vec[instance_index] <= 0),
+               "Both --x_res and --y_res must be > 0 (or 0 for headless), got "
+               "x_res={}, y_res={}",
+               x_res_vec[instance_index], y_res_vec[instance_index]);
 
-    auto touchpad_configs_bindings =
-        injector.getMultibindings<TouchpadsConfigs>();
-    CF_EXPECT_EQ(touchpad_configs_bindings.size(), 1,
-                 "Expected a single binding?");
-    auto touchpad_configs = touchpad_configs_bindings[0]->GetConfigs();
-    if (touchpad_configs.empty() &&
-        !guest_configs[instance_index].touchpads.empty()) {
-      touchpad_configs = guest_configs[instance_index].touchpads;
+    std::optional<CuttlefishConfig::DisplayConfig> fallback_xy_res;
+    if (x_res_vec[instance_index] > 0 && y_res_vec[instance_index] > 0) {
+      const int dpi = dpi_vec[instance_index] > 0 ? dpi_vec[instance_index]
+                                                  : CF_DEFAULTS_DISPLAY_DPI;
+      fallback_xy_res = CuttlefishConfig::DisplayConfig{
+          .width = x_res_vec[instance_index],
+          .height = y_res_vec[instance_index],
+          .dpi = dpi,
+          .refresh_rate_hz = refresh_rate_hz_vec[instance_index],
+          .overlays = overlays_vec[instance_index],
+      };
     }
-    instance.set_touchpad_configs(touchpad_configs);
+    instance.set_display_configs(ResolveDisplayConfigs(DisplayConfigInputs{
+        .proto_displays = std::move(proto_displays),
+        .cli_displays = displays_configs.GetConfigs(),
+        .preset_displays = displays_configs.GetPresetConfigs(instance_index),
+        .guest_displays = guest_configs[instance_index].displays,
+        .explicit_config_preset = !config_flag.IsDefault(),
+        .explicit_config_xy_res =
+            config_flag.HasExplicitPresetFlag(instance_index, "x_res") ||
+            config_flag.HasExplicitPresetFlag(instance_index, "y_res"),
+        .explicit_xy_res = x_res_explicit || y_res_explicit,
+        .fallback_xy_res = fallback_xy_res,
+    }));
+
+    instance.set_touchpad_configs(ResolveTouchpadConfigs(
+        touchpad_configs.GetConfigs(),
+        touchpad_configs.GetPresetConfigs(instance_index),
+        guest_configs[instance_index].touchpads, !config_flag.IsDefault()));
 
     const int memory_mb =
-        memory_mb_values.IsDefault() &&
+        PreferGuestConfig(config_flag, memory_mb_values.IsDefault(),
+                          instance_index, "memory_mb") &&
                 guest_configs[instance_index].memory_mb.has_value()
             ? *guest_configs[instance_index].memory_mb
             : memory_mb_values.ForIndex(instance_index);
@@ -1218,7 +1239,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_fastboot_host_port(const_instance.adb_host_port());
 
     instance.set_enable_vhal_proxy_server(FlagOrGuestDefault(
-        "enable_vhal_proxy_server",
+        config_flag, "enable_vhal_proxy_server", instance_index,
         enable_vhal_proxy_server_vec[instance_index],
         guest_configs[instance_index].vhal_proxy_server_enabled));
     instance.set_vhal_proxy_server_port(
@@ -1417,7 +1438,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
 
     const bool sdcard =
-        FlagOrGuestDefault("use_sdcard", use_sdcard_vec[instance_index],
+        FlagOrGuestDefault(config_flag, "use_sdcard", instance_index,
+                           use_sdcard_vec[instance_index],
                            guest_configs[instance_index].use_sdcard);
     instance.set_use_sdcard(sdcard);
     if (sdcard) {

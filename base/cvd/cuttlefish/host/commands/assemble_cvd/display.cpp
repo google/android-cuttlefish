@@ -15,9 +15,13 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
 
+#include <stddef.h>
+
+#include <optional>
 #include <ostream>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -52,10 +56,29 @@ class DisplaysConfigsImpl : public DisplaysConfigs {
     display_configs_ = configs;
   }
 
+  const std::vector<CuttlefishConfig::DisplayConfig>& GetPresetConfigs(
+      size_t instance_index) const override {
+    static const std::vector<CuttlefishConfig::DisplayConfig> kEmpty;
+    if (preset_display_configs_.empty()) {
+      return kEmpty;
+    }
+    const size_t idx =
+        instance_index < preset_display_configs_.size() ? instance_index : 0;
+    return preset_display_configs_[idx];
+  }
+
+  void SetPresetConfigs(
+      std::vector<std::vector<CuttlefishConfig::DisplayConfig>> configs)
+      override {
+    preset_display_configs_ = std::move(configs);
+  }
+
   std::string Name() const override { return "DisplaysConfigsImpl"; }
 
  private:
   std::vector<CuttlefishConfig::DisplayConfig> display_configs_;
+  std::vector<std::vector<CuttlefishConfig::DisplayConfig>>
+      preset_display_configs_;
 };
 
 }  // namespace
@@ -82,6 +105,16 @@ class DisplaysConfigsFlagImpl : public DisplaysConfigsFlag {
 
   Result<void> Process(std::vector<std::string>& args) override {
     display_configs_.SetConfigs(CF_EXPECT(ParseDisplayConfigsFromArgs(args)));
+    std::vector<std::vector<CuttlefishConfig::DisplayConfig>> preset_configs;
+    preset_configs.reserve(
+        config_flag_dependency_.PerInstancePresetArgs().size());
+    for (const std::vector<std::string>& instance_args :
+         config_flag_dependency_.PerInstancePresetArgs()) {
+      std::vector<std::string> args_copy = instance_args;
+      preset_configs.push_back(
+          CF_EXPECT(ParseDisplayConfigsFromArgs(args_copy)));
+    }
+    display_configs_.SetPresetConfigs(std::move(preset_configs));
     return {};
   }
 
@@ -170,6 +203,49 @@ DisplaysConfigsFragmentComponent() {
   return fruit::createComponent()
       .bind<DisplaysConfigsFragment, DisplaysConfigsFragmentImpl>()
       .addMultibinding<ConfigFragment, DisplaysConfigsFragment>();
+}
+
+std::vector<CuttlefishConfig::DisplayConfig> ResolveDisplayConfigs(
+    const DisplayConfigInputs& inputs) {
+  auto warn_if_explicit_xy = [&]() {
+    if (inputs.explicit_xy_res && inputs.fallback_xy_res.has_value()) {
+      LOG(WARNING) << "Ignoring --x_res and --y_res when --display specified.";
+    }
+  };
+
+  if (inputs.proto_displays.has_value() && !inputs.proto_displays->empty()) {
+    warn_if_explicit_xy();
+    return *inputs.proto_displays;
+  }
+  if (!inputs.cli_displays.empty()) {
+    warn_if_explicit_xy();
+    return inputs.cli_displays;
+  }
+  if (inputs.explicit_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (inputs.explicit_config_preset && !inputs.preset_displays.empty()) {
+    return inputs.preset_displays;
+  }
+  if (inputs.explicit_config_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (!inputs.guest_displays.empty()) {
+    return inputs.guest_displays;
+  }
+  if (!inputs.preset_displays.empty()) {
+    return inputs.preset_displays;
+  }
+  if (inputs.fallback_xy_res.has_value()) {
+    return {*inputs.fallback_xy_res};
+  }
+  return {};
 }
 
 }  // namespace cuttlefish
