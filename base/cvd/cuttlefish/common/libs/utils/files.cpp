@@ -52,11 +52,14 @@
 #include "cuttlefish/files/file_device_id.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/files/link_or_copy.h"
+#include "cuttlefish/files/recursively_remove_directory.h"
 #include "cuttlefish/io/string.h"
 #include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/posix/remove.h"
 #include "cuttlefish/posix/rename.h"
 #include "cuttlefish/posix/stat.h"
+#include "cuttlefish/posix/strerror.h"
+#include "cuttlefish/posix/symlink.h"
 #include "cuttlefish/result/result.h"
 
 #ifdef __APPLE__
@@ -174,6 +177,21 @@ Result<void> EnsureDirectoryExists(const std::string& directory_path,
     CF_EXPECT(ChangeGroup(directory_path, group_name));
   }
 
+  return {};
+}
+
+// Link might be a directory. Clean that up and create a link from target to
+// link
+Result<void> EnsureSymlink(const std::string& target, const std::string& link) {
+  if (DirectoryExists(link, /* follow_symlinks */ false)) {
+    CF_EXPECTF(RecursivelyRemoveDirectory(link),
+               "Failed to remove legacy directory \"{}\"", link);
+  }
+  if (FileExists(link, /* follow_symlinks */ false)) {
+    CF_EXPECTF(RemoveFile(link), "Failed to remove file \"{}\": {}", link,
+               StrError());
+  }
+  CF_EXPECT(Symlink(target, link));
   return {};
 }
 

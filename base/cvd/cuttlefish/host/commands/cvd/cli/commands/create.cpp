@@ -43,7 +43,6 @@
 #include "cuttlefish/files/copy.h"
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
-#include "cuttlefish/files/recursively_remove_directory.h"
 #include "cuttlefish/flag_parser/flag.h"
 #include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
@@ -64,9 +63,6 @@
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/posix/realpath.h"
-#include "cuttlefish/posix/remove.h"
-#include "cuttlefish/posix/strerror.h"
-#include "cuttlefish/posix/symlink.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -156,21 +152,6 @@ Result<std::unordered_map<std::string, std::string>> GetEnvs(
     envs["HOME"] = AbsolutePath(given_home_dir);
   }
   return envs;
-}
-
-// link might be a directory, so we clean that up, and create a link from
-// target to link
-Result<void> EnsureSymlink(const std::string& target, const std::string link) {
-  if (DirectoryExists(link, /* follow_symlinks */ false)) {
-    CF_EXPECTF(RecursivelyRemoveDirectory(link),
-               "Failed to remove legacy directory \"{}\"", link);
-  }
-  if (FileExists(link, /* follow_symlinks */ false)) {
-    CF_EXPECTF(RemoveFile(link), "Failed to remove file \"{}\": {}", link,
-               StrError());
-  }
-  CF_EXPECT(Symlink(target, link));
-  return {};
 }
 
 Result<bool> IsDefaultGroup(
