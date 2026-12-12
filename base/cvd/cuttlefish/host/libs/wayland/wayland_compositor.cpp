@@ -81,14 +81,6 @@ void surface_damage(wl_client*, wl_resource* surface_resource, int32_t x,
           << " y=" << y << " w=" << w << " h=" << h;
 }
 
-void frame_callback_destroy(wl_resource* callback_resource) {
-  Surface* const surface =
-      static_cast<Surface*>(wl_resource_get_user_data(callback_resource));
-  if (surface != nullptr) {
-    surface->RemoveFrameCallback(callback_resource);
-  }
-}
-
 void surface_frame(wl_client* client, wl_resource* surface_resource,
                    uint32_t callback) {
   VLOG(1) << __FUNCTION__ << " surface=" << surface_resource
@@ -101,10 +93,13 @@ void surface_frame(wl_client* client, wl_resource* surface_resource,
     return;
   }
 
+  std::unique_ptr<Surface::FrameCallback> frame_callback =
+      std::make_unique<Surface::FrameCallback>(callback_resource);
   Surface* const surface = GetUserData<Surface>(surface_resource);
-  wl_resource_set_implementation(callback_resource, nullptr, surface,
-                                 frame_callback_destroy);
-  surface->AddFrameCallback(callback_resource);
+  surface->AddFrameCallback(*frame_callback);
+  wl_resource_set_implementation(callback_resource, nullptr,
+                                 frame_callback.release(),
+                                 DestroyUserData<Surface::FrameCallback>);
 }
 
 void surface_set_opaque_region(wl_client*, wl_resource* surface_resource,
