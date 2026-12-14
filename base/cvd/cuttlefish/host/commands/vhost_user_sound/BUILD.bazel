@@ -1,8 +1,14 @@
 load("@rules_rust//rust:defs.bzl", "rust_binary")
 load("@vhost_user_sound_crates//:defs.bzl", "aliases", "all_crate_deps")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_build_test(
+    name = "vhost_user_sound_build_test",
+    srcs = ["vhost_user_sound.MODULE.bazel"],
 )
 
 rust_binary(

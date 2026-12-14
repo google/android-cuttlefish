@@ -1,9 +1,14 @@
 load("@append_squashfs_overlay_crates//:defs.bzl", "aliases", "all_crate_deps")
 load("@rules_rust//rust:defs.bzl", "rust_test")
-load("//cuttlefish/bazel:rules.bzl", "cf_rust_binary")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_rust_binary")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_build_test(
+    name = "append_squashfs_overlay_build_test",
+    srcs = ["append_squashfs_overlay.MODULE.bazel"],
 )
 
 cf_rust_binary(

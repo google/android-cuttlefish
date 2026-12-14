@@ -1,7 +1,10 @@
 load("@rules_rust//rust:defs.bzl", "rust_library")
 load("@vhost_user_media_workspace_crates//:defs.bzl", "crate_deps")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
 
 package(default_visibility = ["//visibility:public"])
+
+cf_build_test(name = "vhu_media_build_test")
 
 rust_library(
     name = "vhu_media",
