@@ -52,5 +52,6 @@ std::string SwitchesEventsServerPath(const CuttlefishConfig::InstanceSpecific&);
 std::string SwitchesCaptureServerPath(
     const CuttlefishConfig::InstanceSpecific&);
 std::string RestoreAdbdPipeName(const CuttlefishConfig::InstanceSpecific&);
+std::string VhostUserRtcSocketPath(const CuttlefishConfig::InstanceSpecific&);
 
 }  // namespace cuttlefish

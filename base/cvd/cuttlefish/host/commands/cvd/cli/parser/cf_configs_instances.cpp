@@ -28,6 +28,7 @@
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_media_configs.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_security_configs.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_streaming_configs.h"
+#include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_time_keeping_configs.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_vm_configs.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/load_config.pb.h"
 #include "cuttlefish/result/result.h"
@@ -69,6 +70,7 @@ Result<std::vector<std::string>> GenerateInstancesFlags(
   res = MergeResults(std::move(res), CF_EXPECT(GenerateVmFlags(cfg)));
   res = MergeResults(std::move(res), GenerateConnectivityFlags(cfg));
   res = MergeResults(std::move(res), CF_EXPECT(GenerateMediaFlags(cfg)));
+  res = MergeResults(std::move(res), CF_EXPECT(GenerateTimeKeepingFlags(cfg)));
   res = MergeResults(std::move(res), GenerateConfigFlags(cfg));
   return res;
 }

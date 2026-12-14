@@ -20,6 +20,7 @@
 #include <cctype>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,6 +52,7 @@
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
+#include "cuttlefish/host/libs/config/vhost_user_rtc_clock.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
 #include "cuttlefish/result/result.h"
 
@@ -1111,6 +1113,50 @@ void CuttlefishConfig::MutableInstanceSpecific::set_vhost_user_block(
 }
 bool CuttlefishConfig::InstanceSpecific::vhost_user_block() const {
   return (*Dictionary())[kVhostUserBlock].asBool();
+}
+
+static constexpr char kVhostUserRtcAvailableClocks[] =
+    "vhost_user_rtc_available_clocks";
+void CuttlefishConfig::MutableInstanceSpecific::
+    set_vhost_user_rtc_available_clocks(
+        const std::set<VhostUserRtcClock>& clocks) {
+  Json::Value clocks_json(Json::arrayValue);
+  for (const VhostUserRtcClock clock : clocks) {
+    clocks_json.append(std::string(format_as(clock)));
+  }
+  (*Dictionary())[kVhostUserRtcAvailableClocks] = clocks_json;
+}
+Result<std::set<VhostUserRtcClock>>
+CuttlefishConfig::InstanceSpecific::vhost_user_rtc_available_clocks() const {
+  std::set<VhostUserRtcClock> clocks;
+  const Json::Value& clocks_json =
+      (*Dictionary())[kVhostUserRtcAvailableClocks];
+  if (clocks_json.isNull()) {
+    return clocks;
+  }
+  CF_EXPECT(clocks_json.isArray(),
+            "vhost_user_rtc_available_clocks must be a JSON array");
+  for (const Json::Value& clock : clocks_json) {
+    CF_EXPECT(clock.isString(),
+              "vhost_user_rtc_available_clocks entries must be strings");
+    clocks.insert(CF_EXPECT(ParseVhostUserRtcClock(clock.asString())));
+  }
+  return clocks;
+}
+
+static constexpr char kVhostUserRtcAlarm[] = "vhost_user_rtc_alarm";
+void CuttlefishConfig::MutableInstanceSpecific::set_vhost_user_rtc_alarm(
+    bool vhost_user_rtc_alarm) {
+  (*Dictionary())[kVhostUserRtcAlarm] = vhost_user_rtc_alarm;
+}
+bool CuttlefishConfig::InstanceSpecific::vhost_user_rtc_alarm() const {
+  return (*Dictionary())[kVhostUserRtcAlarm].asBool();
+}
+
+bool CuttlefishConfig::InstanceSpecific::vhost_user_rtc() const {
+  const Json::Value& clocks_json =
+      (*Dictionary())[kVhostUserRtcAvailableClocks];
+  return clocks_json.isArray() && !clocks_json.empty();
 }
 
 static constexpr char kTi50[] = "ti50";

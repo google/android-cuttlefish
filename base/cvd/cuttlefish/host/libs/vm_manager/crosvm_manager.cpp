@@ -829,6 +829,10 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
     }
   }
 
+  if (instance.vhost_user_rtc()) {
+    crosvm_cmd.AddVhostUser("rtc", VhostUserRtcSocketPath(instance));
+  }
+
   // /dev/hvc0 = kernel console
   // If kernel log is enabled, the virtio-console port will be specified as
   // a true console for Linux, and kernel messages will be printed there.

@@ -41,6 +41,7 @@
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
+#include "cuttlefish/host/libs/config/vhost_user_rtc_clock.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/result/result.h"
 
@@ -492,6 +493,9 @@ class CuttlefishConfig {
     std::string boot_slot() const;
     bool fail_fast() const;
     bool vhost_user_block() const;
+    bool vhost_user_rtc() const;
+    Result<std::set<VhostUserRtcClock>> vhost_user_rtc_available_clocks() const;
+    bool vhost_user_rtc_alarm() const;
     std::string ti50_emulator() const;
     bool enable_jcard_simulator() const;
 
@@ -744,6 +748,9 @@ class CuttlefishConfig {
     void set_grpc_socket_path(const std::string& socket_path);
     void set_fail_fast(bool fail_fast);
     void set_vhost_user_block(bool qemu_vhost_user_block);
+    void set_vhost_user_rtc_available_clocks(
+        const std::set<VhostUserRtcClock>& clocks);
+    void set_vhost_user_rtc_alarm(bool vhost_user_rtc_alarm);
     void set_ti50_emulator(const std::string& ti50_emulator);
     // jcardsimulator
     void set_enable_jcard_simulator(bool enable);

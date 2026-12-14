@@ -36,6 +36,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/cvd/cli/parser/instance:cf_media_configs",
         "//cuttlefish/host/commands/cvd/cli/parser/instance:cf_security_configs",
         "//cuttlefish/host/commands/cvd/cli/parser/instance:cf_streaming_configs",
+        "//cuttlefish/host/commands/cvd/cli/parser/instance:cf_time_keeping_configs",
         "//cuttlefish/host/commands/cvd/cli/parser/instance:cf_vm_configs",
         "//cuttlefish/result",
     ],
