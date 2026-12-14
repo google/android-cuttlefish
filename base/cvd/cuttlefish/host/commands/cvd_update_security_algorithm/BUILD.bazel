@@ -46,7 +46,6 @@ cf_cc_library(
     hdrs = [
         "update_security_algorithm_command_builder.h",
     ],
-    include_cleaner_enabled = False,
     deps = [
         "@fmt",
     ],
