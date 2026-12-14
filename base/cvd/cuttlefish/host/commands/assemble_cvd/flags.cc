@@ -578,6 +578,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_INT_VALUE(vsock_guest_cid));
   std::vector<std::string> vsock_guest_group_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(vsock_guest_group));
+  const bool has_vsock_guest_group =
+      std::any_of(vsock_guest_group_vec.begin(), vsock_guest_group_vec.end(),
+                  [](const std::string& group) { return !group.empty(); });
   CpusFlag cpus_values = CF_EXPECT(CpusFlag::FromGlobalGflags());
   BlankDataImageMbFlag blank_data_image_mb_values =
       CF_EXPECT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs));
@@ -1018,6 +1021,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       if (guest_configs[instance_index].vhost_user_vsock) {
         // The android target requested it
         instance.set_vhost_user_vsock(true);
+      } else if (has_vsock_guest_group) {
+        // Guest-to-guest communication is requested via vsock_guest_group
+        instance.set_vhost_user_vsock(true);
       } else if (CanUseIsolatedKernelVsock()) {
         // Running in an isolated (local) VSOCK network namespace with usable
         // kernel vhost-vsock support
@@ -1035,6 +1041,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       instance.set_vhost_user_vsock(true);
     } else if (vhost_user_vsock_vec[instance_index] ==
                kVhostUserVsockModeFalse) {
+      CF_EXPECT(vsock_guest_group_vec[instance_index].empty(),
+                "--vsock_guest_group requires --vhost_user_vsock");
       instance.set_vhost_user_vsock(false);
     } else {
       return CF_ERRF(
