@@ -1,5 +1,9 @@
 load("//cuttlefish/package:rules.bzl", "package_executable", "package_files")
 
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
 package_executable(
     name = "cvd",
     executable = "bin/cvd",
