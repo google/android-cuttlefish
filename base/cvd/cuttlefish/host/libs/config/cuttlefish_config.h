@@ -503,6 +503,7 @@ class CuttlefishConfig {
     bool enable_kernel_log() const;
     bool vhost_net() const;
     bool vhost_user_vsock() const;
+    ::cuttlefish::config::MultiportConsoles multiport_consoles() const;
     int openthread_node_id() const;
 
     // Mobile network info (RIL)
@@ -776,6 +777,8 @@ class CuttlefishConfig {
 
     void set_vhost_net(bool vhost_net);
     void set_vhost_user_vsock(bool vhost_user_vsock);
+    void set_multiport_consoles(
+        const ::cuttlefish::config::MultiportConsoles& multiport_consoles);
 
     void set_openthread_node_id(int node_id);
 

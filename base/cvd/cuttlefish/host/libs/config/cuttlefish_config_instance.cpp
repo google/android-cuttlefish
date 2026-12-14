@@ -1317,6 +1317,38 @@ bool CuttlefishConfig::InstanceSpecific::vhost_user_vsock() const {
   return (*Dictionary())[kVhostUserVsock].asBool();
 }
 
+static constexpr char kMultiportConsoles[] = "multiport_consoles";
+static constexpr char kMultiportConsoleBluetooth[] = "bluetooth";
+static constexpr char kMultiportConsoleUwb[] = "uwb";
+static constexpr char kMultiportConsoleNfc[] = "nfc";
+void CuttlefishConfig::MutableInstanceSpecific::set_multiport_consoles(
+    const ::cuttlefish::config::MultiportConsoles& multiport_consoles) {
+  Json::Value consoles_json(Json::objectValue);
+  if (!multiport_consoles.bluetooth().empty()) {
+    consoles_json[kMultiportConsoleBluetooth] = multiport_consoles.bluetooth();
+  }
+  if (!multiport_consoles.uwb().empty()) {
+    consoles_json[kMultiportConsoleUwb] = multiport_consoles.uwb();
+  }
+  if (!multiport_consoles.nfc().empty()) {
+    consoles_json[kMultiportConsoleNfc] = multiport_consoles.nfc();
+  }
+  (*Dictionary())[kMultiportConsoles] = std::move(consoles_json);
+}
+::cuttlefish::config::MultiportConsoles
+CuttlefishConfig::InstanceSpecific::multiport_consoles() const {
+  cuttlefish::config::MultiportConsoles multiport_consoles;
+  if (!Dictionary()->isMember(kMultiportConsoles)) {
+    return multiport_consoles;
+  }
+  const Json::Value& consoles_json = (*Dictionary())[kMultiportConsoles];
+  multiport_consoles.set_bluetooth(
+      consoles_json[kMultiportConsoleBluetooth].asString());
+  multiport_consoles.set_uwb(consoles_json[kMultiportConsoleUwb].asString());
+  multiport_consoles.set_nfc(consoles_json[kMultiportConsoleNfc].asString());
+  return multiport_consoles;
+}
+
 static constexpr char kRilDns[] = "ril_dns";
 void CuttlefishConfig::MutableInstanceSpecific::set_ril_dns(
     const std::string& ril_dns) {

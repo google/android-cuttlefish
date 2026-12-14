@@ -19,12 +19,14 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <cctype>
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -108,6 +110,46 @@ Result<OpenDiceConfig> BuildOpenDiceConfig(
       .acpi_table = std::move(acpi_table),
       .device_tree_overlay = std::move(device_tree_overlay),
   };
+}
+
+Result<void> ValidateMultiportConsoleName(absl::string_view field,
+                                          absl::string_view name) {
+  if (name.empty()) {
+    return {};
+  }
+  CF_EXPECTF(std::isalnum(static_cast<unsigned char>(name.front())) &&
+                 std::isalnum(static_cast<unsigned char>(name.back())),
+             "multiport_consoles.{} in guest config must start and end with an "
+             "alphanumeric character: '{}'",
+             field, name);
+  for (char c : name) {
+    CF_EXPECTF(std::isalnum(static_cast<unsigned char>(c)) || c == '_' ||
+                   c == '-' || c == '.',
+               "multiport_consoles.{} in guest config has invalid character in "
+               "'{}'",
+               field, name);
+  }
+  return {};
+}
+
+Result<void> ValidateMultiportConsoles(
+    const config::MultiportConsoles& consoles) {
+  std::unordered_set<absl::string_view> names;
+  auto check = [&](absl::string_view field,
+                   absl::string_view name) -> Result<void> {
+    if (name.empty()) {
+      return {};
+    }
+    CF_EXPECT(ValidateMultiportConsoleName(field, name));
+    CF_EXPECTF(names.insert(name).second,
+               "duplicate multiport_consoles port name '{}' in guest config",
+               name);
+    return {};
+  };
+  CF_EXPECT(check("bluetooth", consoles.bluetooth()));
+  CF_EXPECT(check("uwb", consoles.uwb()));
+  CF_EXPECT(check("nfc", consoles.nfc()));
+  return {};
 }
 }  // namespace
 
@@ -262,6 +304,9 @@ Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
   if (virtualization_config.has_vhost_user_vsock()) {
     guest_config.vhost_user_vsock = virtualization_config.vhost_user_vsock();
   }
+  CF_EXPECT(
+      ValidateMultiportConsoles(virtualization_config.multiport_consoles()));
+  guest_config.multiport_consoles = virtualization_config.multiport_consoles();
   if (virtualization_config.has_ti50_emulator_path()) {
     guest_config.ti50_emulator = virtualization_config.ti50_emulator_path();
   }
@@ -390,6 +435,18 @@ Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
       MapHasValue(info, "supports_bgra_framebuffers", "true");
 
   guest_config.vhost_user_vsock = MapHasValue(info, "vhost_user_vsock", "true");
+  config::MultiportConsoles multiport_consoles;
+  if (auto it = info.find("multiport_consoles_bluetooth"); it != info.end()) {
+    multiport_consoles.set_bluetooth(it->second);
+  }
+  if (auto it = info.find("multiport_consoles_uwb"); it != info.end()) {
+    multiport_consoles.set_uwb(it->second);
+  }
+  if (auto it = info.find("multiport_consoles_nfc"); it != info.end()) {
+    multiport_consoles.set_nfc(it->second);
+  }
+  CF_EXPECT(ValidateMultiportConsoles(multiport_consoles));
+  guest_config.multiport_consoles = std::move(multiport_consoles);
   guest_config.ti50_emulator = MapGetResult(info, "ti50_emulator").value_or("");
 
   if (const Result<std::string> res =
@@ -484,6 +541,7 @@ PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
       .Member("cross_domain_sharable_query_ring_supported",
               config.cross_domain_sharable_query_ring_supported)
       .Member("vhost_user_vsock", config.vhost_user_vsock)
+      .Member("multiport_consoles", config.multiport_consoles)
       .Member("supports_bgra_framebuffers", config.supports_bgra_framebuffers)
       .Member("mouse_supported", config.mouse_supported)
       .Member("gamepad_supported", config.gamepad_supported)

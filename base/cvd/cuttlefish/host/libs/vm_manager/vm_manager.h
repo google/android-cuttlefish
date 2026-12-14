@@ -50,14 +50,14 @@ class VmManager {
   // - /dev/hvc2 = serial logging
   // - /dev/hvc3 = keymaster
   // - /dev/hvc4 = gatekeeper
-  // - /dev/hvc5 = bt
+  // - /dev/hvc5 = bt (sink when multiport_consoles.bluetooth is set)
   // - /dev/hvc6 = gnss
   // - /dev/hvc7 = location
   // - /dev/hvc8 = confirmationui (always a sink)
-  // - /dev/hvc9 = uwb
+  // - /dev/hvc9 = uwb (sink when multiport_consoles.uwb is set)
   // - /dev/hvc10 = oemlock
   // - /dev/hvc11 = keymint
-  // - /dev/hvc12 = NFC
+  // - /dev/hvc12 = NFC (sink when multiport_consoles.nfc is set)
   // - /dev/hvc13 = weaver
   // - /dev/hvc14 = MCU control
   // - /dev/hvc15 = MCU UART

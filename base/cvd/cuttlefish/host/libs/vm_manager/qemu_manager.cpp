@@ -40,6 +40,7 @@
 #include "cuttlefish/common/libs/utils/known_paths.h"
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/files/file_exists.h"
+#include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
@@ -327,6 +328,15 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
                           hvc_num);
     hvc_num++;
   };
+  auto add_vport = [&qemu_cmd](const std::string& prefix,
+                               const std::string& name) {
+    qemu_cmd.AddParameter("-chardev");
+    qemu_cmd.AddParameter("pipe,id=vport_", name, ",path=", prefix);
+    qemu_cmd.AddParameter("-device");
+    qemu_cmd.AddParameter(
+        "virtserialport,bus=virtio-console-multiport.0,chardev=vport_", name,
+        ",name=", name);
+  };
   auto add_hvc_serial = [&qemu_cmd, &hvc_num](const std::string& prefix) {
     qemu_cmd.AddParameter("-chardev");
     qemu_cmd.AddParameter("serial,id=hvc", hvc_num, ",path=", prefix);
@@ -592,8 +602,11 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   add_hvc(instance.PerInstanceInternalPath("keymaster_fifo_vm"));
   // /dev/hvc4 = gatekeeper
   add_hvc(instance.PerInstanceInternalPath("gatekeeper_fifo_vm"));
+  const config::MultiportConsoles multiport_consoles =
+      instance.multiport_consoles();
+
   // /dev/hvc5 = bt
-  if (instance.has_bluetooth()) {
+  if (instance.has_bluetooth() && multiport_consoles.bluetooth().empty()) {
     add_hvc(instance.PerInstanceInternalPath("bt_fifo_vm"));
   } else {
     add_hvc_sink();
@@ -616,7 +629,7 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   add_hvc_sink();
 
   // /dev/hvc9 = uwb
-  if (config.enable_host_uwb()) {
+  if (config.enable_host_uwb() && multiport_consoles.uwb().empty()) {
     add_hvc(instance.PerInstanceInternalPath("uwb_fifo_vm"));
   } else {
     add_hvc_sink();
@@ -629,7 +642,7 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   add_hvc(instance.PerInstanceInternalPath("keymint_fifo_vm"));
 
   // /dev/hvc12 = nfc
-  if (config.enable_host_nfc()) {
+  if (config.enable_host_nfc() && multiport_consoles.nfc().empty()) {
     add_hvc(instance.PerInstanceInternalPath("nfc_fifo_vm"));
   } else {
     add_hvc_sink();
@@ -933,6 +946,37 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
 
   qemu_cmd.AddParameter("-device");
   qemu_cmd.AddParameter("qemu-xhci,id=xhci");
+
+  const bool use_bt_multiport =
+      instance.has_bluetooth() && !multiport_consoles.bluetooth().empty();
+  const bool use_uwb_multiport =
+      config.enable_host_uwb() && !multiport_consoles.uwb().empty();
+  const bool use_nfc_multiport =
+      config.enable_host_nfc() && !multiport_consoles.nfc().empty();
+  const int multiport_count = (use_bt_multiport ? 1 : 0) +
+                              (use_uwb_multiport ? 1 : 0) +
+                              (use_nfc_multiport ? 1 : 0);
+  if (multiport_count > 0) {
+    // Dedicated controller placed after fixed PCI devices: virtio-serial.0 has
+    // 31 ports sharing a 32-entry control-in virtqueue in QEMU, which overflows
+    // and drops VIRTIO_CONSOLE_PORT_OPEN for virtserialport devices. Port 0 is
+    // reserved by QEMU for virtconsole, so reserve 1 + multiport_count ports.
+    qemu_cmd.AddParameter("-device");
+    qemu_cmd.AddParameter("virtio-serial-pci-non-transitional,max_ports=",
+                          1 + multiport_count, ",id=virtio-console-multiport");
+    if (use_bt_multiport) {
+      add_vport(instance.PerInstanceInternalPath("bt_fifo_vm"),
+                multiport_consoles.bluetooth());
+    }
+    if (use_uwb_multiport) {
+      add_vport(instance.PerInstanceInternalPath("uwb_fifo_vm"),
+                multiport_consoles.uwb());
+    }
+    if (use_nfc_multiport) {
+      add_vport(instance.PerInstanceInternalPath("nfc_fifo_vm"),
+                multiport_consoles.nfc());
+    }
+  }
 
   qemu_cmd.AddParameter("-L");
   qemu_cmd.AddParameter(HostQemuBiosPath());

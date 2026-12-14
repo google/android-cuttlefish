@@ -188,6 +188,7 @@ cf_cc_library(
         "//cuttlefish/common/libs/utils:device_type",
         "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/common/libs/utils:json",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config_cc_proto",
         "//cuttlefish/host/libs/config:config_constants",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:gpu_mode",
@@ -209,6 +210,7 @@ cf_cc_test(
     deps = [
         "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/host/commands/assemble_cvd:bootconfig_args",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config_cc_proto",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:gpu_mode",
         "//cuttlefish/host/libs/config:secure_hals",

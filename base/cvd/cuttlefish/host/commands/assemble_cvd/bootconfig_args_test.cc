@@ -23,6 +23,7 @@
 #include "gtest/gtest.h"
 
 #include "cuttlefish/common/libs/utils/host_info.h"
+#include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
@@ -303,6 +304,89 @@ TEST(BootconfigArgsTest, AudioControlServerEnabledRequiresPortAndProxy) {
   EXPECT_THAT(
       zero_port_args,
       Not(Contains(Key("androidboot.vendor.audiocontrol.server.enabled"))));
+}
+
+TEST(BootconfigArgsTest, MultiportConsolesSetsEnabledRadioArgs) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  config.set_enable_host_uwb(false);
+  config.set_enable_host_nfc(true);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+  mutable_instance.set_has_bluetooth(true);
+  config::MultiportConsoles consoles;
+  consoles.set_bluetooth("bluetooth");
+  consoles.set_uwb("uwb");
+  consoles.set_nfc("nfc");
+  mutable_instance.set_multiport_consoles(consoles);
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(
+      args,
+      Contains(Pair("androidboot.virtio_console_multiport.bluetooth", "1")));
+  EXPECT_THAT(args,
+              Not(Contains(Key("androidboot.virtio_console_multiport.uwb"))));
+  EXPECT_THAT(args,
+              Contains(Pair("androidboot.virtio_console_multiport.nfc", "1")));
+}
+
+TEST(BootconfigArgsTest, MultiportConsolesSetsOnlyConfiguredDevices) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  config.set_enable_host_uwb(true);
+  config.set_enable_host_nfc(true);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+  mutable_instance.set_has_bluetooth(true);
+  config::MultiportConsoles consoles;
+  consoles.set_uwb("uwb");
+  mutable_instance.set_multiport_consoles(consoles);
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(
+      args,
+      Not(Contains(Key("androidboot.virtio_console_multiport.bluetooth"))));
+  EXPECT_THAT(args,
+              Contains(Pair("androidboot.virtio_console_multiport.uwb", "1")));
+  EXPECT_THAT(args,
+              Not(Contains(Key("androidboot.virtio_console_multiport.nfc"))));
+}
+
+TEST(BootconfigArgsTest, MultiportConsolesUnsetOmitsArgs) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  config.set_enable_host_uwb(true);
+  config.set_enable_host_nfc(true);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::None);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+  mutable_instance.set_has_bluetooth(true);
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(
+      args,
+      Not(Contains(Key("androidboot.virtio_console_multiport.bluetooth"))));
+  EXPECT_THAT(args,
+              Not(Contains(Key("androidboot.virtio_console_multiport.uwb"))));
+  EXPECT_THAT(args,
+              Not(Contains(Key("androidboot.virtio_console_multiport.nfc"))));
 }
 
 }  // namespace

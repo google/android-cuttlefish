@@ -1008,6 +1008,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
           vhost_user_vsock_vec[instance_index]);
     }
 
+    if (VmManagerIsCrosvm(tmp_config_obj) || VmManagerIsQemu(tmp_config_obj)) {
+      instance.set_multiport_consoles(
+          guest_configs[instance_index].multiport_consoles);
+    }
+
     if (enable_pkvm_vec[instance_index]) {
       CF_EXPECT_EQ(tmp_config_obj.vm_manager(), VmmMode::kCrosvm,
                    "Only crosvm supports --enable_pkvm");

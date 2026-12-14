@@ -48,6 +48,10 @@ class CrosvmBuilder {
   void AddHvcReadOnly(const std::string& output, bool console = false);
   void AddHvcReadWrite(const std::string& output, const std::string& input);
   void AddHvcSocket(const std::string& socket);
+  int AddVirtioConsoleMultiport();
+  void AddVirtioConsolePort(int device_num, const std::string& name,
+                            const std::string& output,
+                            const std::string& input);
 
   void AddKvmPath(const std::string& path);
 
