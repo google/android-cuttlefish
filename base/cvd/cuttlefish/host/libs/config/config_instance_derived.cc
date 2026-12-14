@@ -146,4 +146,9 @@ std::string RestoreAdbdPipeName(const CuttlefishConfig::InstanceSpecific& ins) {
   return AbsolutePath(ins.PerInstanceInternalPath("restore-pipe-adbd"));
 }
 
+std::string VhostUserRtcSocketPath(
+    const CuttlefishConfig::InstanceSpecific& ins) {
+  return ins.PerInstanceInternalUdsPath("vhost-user-rtc.sock");
+}
+
 }  // namespace cuttlefish

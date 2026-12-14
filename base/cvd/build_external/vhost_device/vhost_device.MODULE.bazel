@@ -1,0 +1,40 @@
+VHOST_DEVICE_REMOTE = "https://github.com/rust-vmm/vhost-device.git"
+
+VHOST_DEVICE_REV = "ec31e650e4f6c9d903487c4267fe5b5411b638b8"
+
+vhost_device_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+vhost_device_crates.spec(
+    artifact = "bin",
+    git = VHOST_DEVICE_REMOTE,
+    package = "vhost-device-rtc",
+    repositories = ["vhost_device_crates"],
+    rev = VHOST_DEVICE_REV,
+)
+vhost_device_crates.spec(
+    artifact = "bin",
+    git = VHOST_DEVICE_REMOTE,
+    package = "vhost-device-vsock",
+    repositories = ["vhost_device_crates"],
+    rev = VHOST_DEVICE_REV,
+)
+vhost_device_crates.annotation(
+    crate = "vhost-device-rtc",
+    gen_all_binaries = True,
+    repositories = ["vhost_device_crates"],
+)
+vhost_device_crates.annotation(
+    crate = "vhost-device-vsock",
+    gen_all_binaries = True,
+    patch_args = ["-p2"],
+    patches = [
+        "@//build_external/vhost_device:vhost-device-vsock-backend-rxq-cleanup.patch",
+        "@//build_external/vhost_device:vhost-device-vsock-handshake-cleanup.patch",
+        "@//build_external/vhost_device:vhost-device-vsock-stream-io-error-reset.patch",
+    ],
+    repositories = ["vhost_device_crates"],
+)
+vhost_device_crates.from_specs(
+    name = "vhost_device_crates",
+    host_tools = "@rust_host_tools_nightly",
+)
+use_repo(vhost_device_crates, "vhost_device_crates")

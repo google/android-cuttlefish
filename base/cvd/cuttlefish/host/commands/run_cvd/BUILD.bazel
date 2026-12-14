@@ -146,6 +146,7 @@ cf_cc_binary(
         "//cuttlefish/host/commands/run_cvd/launch:tombstone_receiver",
         "//cuttlefish/host/commands/run_cvd/launch:uwb_connector",
         "//cuttlefish/host/commands/run_cvd/launch:vhal_proxy_server",
+        "//cuttlefish/host/commands/run_cvd/launch:vhost_device_rtc",
         "//cuttlefish/host/commands/run_cvd/launch:vhost_device_vsock",
         "//cuttlefish/host/commands/run_cvd/launch:vhost_user_media_devices",
         "//cuttlefish/host/commands/run_cvd/launch:virtual_tuner_server",
