@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/commands/cvd_update_security_algorithm/update_security_algorithm_command_builder.h"
 
+#include <stdint.h>
+
 #include <string>
 
 #include "fmt/format.h"
