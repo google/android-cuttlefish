@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/commands/cvd_send_id_disclosure/cellular_identifier_disclosure_command_builder.h"
 
+#include <stdint.h>
+
 #include <string>
 
 #include "fmt/format.h"
