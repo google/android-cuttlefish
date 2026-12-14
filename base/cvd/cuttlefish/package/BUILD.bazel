@@ -1,8 +1,13 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_cc_binary")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_binary")
 load("//cuttlefish/package:rules.bzl", "package_executable", "package_files")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_build_test(
+    name = "package_build_test",
+    srcs = ["rules.bzl"],
 )
 
 cf_cc_binary(

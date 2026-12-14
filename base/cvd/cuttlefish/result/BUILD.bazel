@@ -1,9 +1,11 @@
 load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
-load("//cuttlefish/bazel:rules.bzl", "cf_cc_library", "cf_cc_test")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
 )
+
+cf_build_test(name = "result_build_test")
 
 cf_cc_library(
     name = "assert",

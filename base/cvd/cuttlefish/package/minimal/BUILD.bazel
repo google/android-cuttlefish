@@ -1,8 +1,11 @@
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
 load("//cuttlefish/package:rules.bzl", "package_executable", "package_files")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
 )
+
+cf_build_test(name = "minimal_build_test")
 
 package_executable(
     name = "cvd",
