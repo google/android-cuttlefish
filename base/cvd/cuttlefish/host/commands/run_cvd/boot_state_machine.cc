@@ -76,7 +76,6 @@ using grpc::ClientContext;
 using openwrtcontrolserver::LuciRpcReply;
 using openwrtcontrolserver::LuciRpcRequest;
 using openwrtcontrolserver::OpenwrtControlService;
-using openwrtcontrolserver::OpenwrtIpaddrReply;
 
 DEFINE_int32(reboot_notification_fd, CF_DEFAULTS_REBOOT_NOTIFICATION_FD,
              "A file descriptor to notify when boot completes.");

@@ -26,11 +26,6 @@
 namespace cuttlefish {
 namespace {
 
-using ::testing::AllOf;
-using ::testing::ElementsAre;
-using ::testing::Eq;
-using ::testing::Field;
-
 TEST(GflagsXmlParserTest, ParseValidXml) {
   std::string xml = R"(<?xml version="1.0"?>
 <AllFlags>
