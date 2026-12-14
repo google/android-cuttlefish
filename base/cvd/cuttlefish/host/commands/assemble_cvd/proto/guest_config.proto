@@ -183,6 +183,10 @@ message Virtualization {
 
   // OpenDICE handover configuration for the guest.
   OpenDice open_dice = 4;
+
+  // Named ports on a multiport virtio-console device to use instead of
+  // /dev/hvc* TTY consoles.
+  MultiportConsoles multiport_consoles = 5;
 }
 
 message Services {
@@ -227,6 +231,17 @@ message OpenDice {
     // Path to the device tree overlay (used on arm64/riscv64 guests).
     string device_tree_overlay = 3;
   }
+}
+
+message MultiportConsoles {
+  // Named virtio-console port for Bluetooth (/dev/virtio-ports/<name>).
+  string bluetooth = 1;
+
+  // Named virtio-console port for UWB (/dev/virtio-ports/<name>).
+  string uwb = 2;
+
+  // Named virtio-console port for NFC (/dev/virtio-ports/<name>).
+  string nfc = 3;
 }
 
 // GuestConfigFile represents the configuration for a Cuttlefish guest device,

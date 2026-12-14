@@ -48,6 +48,7 @@
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
+#include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/command_util/snapshot_utils.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
@@ -919,8 +920,11 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
       instance.PerInstanceInternalPath("gatekeeper_fifo_vm.out"),
       instance.PerInstanceInternalPath("gatekeeper_fifo_vm.in"));
 
+  const config::MultiportConsoles multiport_consoles =
+      instance.multiport_consoles();
+
   // /dev/hvc5 = bt
-  if (instance.has_bluetooth()) {
+  if (instance.has_bluetooth() && multiport_consoles.bluetooth().empty()) {
     crosvm_cmd.AddHvcReadWrite(
         instance.PerInstanceInternalPath("bt_fifo_vm.out"),
         instance.PerInstanceInternalPath("bt_fifo_vm.in"));
@@ -949,7 +953,7 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
   crosvm_cmd.AddHvcSink();
 
   // /dev/hvc9 = uwb
-  if (config.enable_host_uwb()) {
+  if (config.enable_host_uwb() && multiport_consoles.uwb().empty()) {
     crosvm_cmd.AddHvcReadWrite(
         instance.PerInstanceInternalPath("uwb_fifo_vm.out"),
         instance.PerInstanceInternalPath("uwb_fifo_vm.in"));
@@ -968,7 +972,7 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
       instance.PerInstanceInternalPath("keymint_fifo_vm.in"));
 
   // /dev/hvc12 = NFC
-  if (config.enable_host_nfc()) {
+  if (config.enable_host_nfc() && multiport_consoles.nfc().empty()) {
     crosvm_cmd.AddHvcReadWrite(
         instance.PerInstanceInternalPath("nfc_fifo_vm.out"),
         instance.PerInstanceInternalPath("nfc_fifo_vm.in"));
@@ -1034,6 +1038,34 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
              "devices",
              crosvm_cmd.HvcNum(), disk_num,
              VmManager::kMaxDisks + VmManager::kDefaultNumHvcs);
+
+  const bool use_bt_multiport =
+      instance.has_bluetooth() && !multiport_consoles.bluetooth().empty();
+  const bool use_uwb_multiport =
+      config.enable_host_uwb() && !multiport_consoles.uwb().empty();
+  const bool use_nfc_multiport =
+      config.enable_host_nfc() && !multiport_consoles.nfc().empty();
+  if (use_bt_multiport || use_uwb_multiport || use_nfc_multiport) {
+    const int multiport_num = crosvm_cmd.AddVirtioConsoleMultiport();
+    if (use_bt_multiport) {
+      crosvm_cmd.AddVirtioConsolePort(
+          multiport_num, multiport_consoles.bluetooth(),
+          instance.PerInstanceInternalPath("bt_fifo_vm.out"),
+          instance.PerInstanceInternalPath("bt_fifo_vm.in"));
+    }
+    if (use_uwb_multiport) {
+      crosvm_cmd.AddVirtioConsolePort(
+          multiport_num, multiport_consoles.uwb(),
+          instance.PerInstanceInternalPath("uwb_fifo_vm.out"),
+          instance.PerInstanceInternalPath("uwb_fifo_vm.in"));
+    }
+    if (use_nfc_multiport) {
+      crosvm_cmd.AddVirtioConsolePort(
+          multiport_num, multiport_consoles.nfc(),
+          instance.PerInstanceInternalPath("nfc_fifo_vm.out"),
+          instance.PerInstanceInternalPath("nfc_fifo_vm.in"));
+    }
+  }
 
   if (instance.enable_audio()) {
     crosvm_cmd.Cmd().AddParameter("--sound=", instance.audio_server_path());

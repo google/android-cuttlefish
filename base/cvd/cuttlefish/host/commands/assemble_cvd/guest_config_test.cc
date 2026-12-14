@@ -489,5 +489,122 @@ TEST(GuestConfigTest, ParseTxtCrossDomainSharableQueryRingDefaultFalse) {
   EXPECT_FALSE(config.cross_domain_sharable_query_ring_supported);
 }
 
+TEST(GuestConfigTest, ParseTextProtoMultiportConsoles) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    bluetooth: "bluetooth"
+    nfc: "nfc"
+  }
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_EQ(config.multiport_consoles.bluetooth(), "bluetooth");
+  EXPECT_TRUE(config.multiport_consoles.uwb().empty());
+  EXPECT_EQ(config.multiport_consoles.nfc(), "nfc");
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesDefaultUnset) {
+  const std::string path = WriteTempGuestConfig("device_type: Phone\n");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_TRUE(config.multiport_consoles.bluetooth().empty());
+  EXPECT_TRUE(config.multiport_consoles.uwb().empty());
+  EXPECT_TRUE(config.multiport_consoles.nfc().empty());
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesEmptyTreatedAsUnset) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    bluetooth: ""
+  }
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_TRUE(config.multiport_consoles.bluetooth().empty());
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesRejectsDuplicateNames) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    bluetooth: "radio"
+    uwb: "radio"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesRejectsInvalidChars) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    uwb: "uwb,type=file"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesRejectsLeadingNonAlnum) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    bluetooth: "-bluetooth"
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTextProtoMultiportConsolesRejectsTrailingNonAlnum) {
+  const std::string path = WriteTempGuestConfig(R"(
+virtualization {
+  multiport_consoles {
+    bluetooth: "bluetooth."
+  }
+}
+)");
+  GuestConfig config;
+  EXPECT_THAT(ParseGuestConfigTextProto(path, config), IsError());
+}
+
+TEST(GuestConfigTest, ParseTxtMultiportConsoles) {
+  const std::string path = WriteTempGuestConfig(
+      "multiport_consoles_bluetooth=bluetooth\n"
+      "multiport_consoles_uwb=uwb\n"
+      "multiport_consoles_nfc=nfc\n",
+      ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_EQ(config.multiport_consoles.bluetooth(), "bluetooth");
+  EXPECT_EQ(config.multiport_consoles.uwb(), "uwb");
+  EXPECT_EQ(config.multiport_consoles.nfc(), "nfc");
+}
+
+TEST(GuestConfigTest, ParseTxtMultiportConsolesDefaultUnset) {
+  const std::string path = WriteTempGuestConfig("config=phone\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_TRUE(config.multiport_consoles.bluetooth().empty());
+  EXPECT_TRUE(config.multiport_consoles.uwb().empty());
+  EXPECT_TRUE(config.multiport_consoles.nfc().empty());
+}
+
+TEST(GuestConfigTest, ParseTxtMultiportConsolesEmptyTreatedAsUnset) {
+  const std::string path =
+      WriteTempGuestConfig("multiport_consoles_nfc=\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_TRUE(config.multiport_consoles.nfc().empty());
+}
+
 }  // namespace
 }  // namespace cuttlefish

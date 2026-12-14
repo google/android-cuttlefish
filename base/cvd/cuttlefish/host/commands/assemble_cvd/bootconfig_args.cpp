@@ -37,6 +37,7 @@
 #include "cuttlefish/common/libs/utils/device_type.h"
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
@@ -435,6 +436,18 @@ Result<std::unordered_map<std::string, std::string>> BootconfigArgsFromConfig(
     bootconfig_args["androidboot.wifi_impl"] = "mac80211_hwsim_virtio";
   } else {
     bootconfig_args["androidboot.wifi_impl"] = "virt_wifi";
+  }
+
+  const config::MultiportConsoles multiport_consoles =
+      instance.multiport_consoles();
+  if (instance.has_bluetooth() && !multiport_consoles.bluetooth().empty()) {
+    bootconfig_args["androidboot.virtio_console_multiport.bluetooth"] = "1";
+  }
+  if (config.enable_host_uwb() && !multiport_consoles.uwb().empty()) {
+    bootconfig_args["androidboot.virtio_console_multiport.uwb"] = "1";
+  }
+  if (config.enable_host_nfc() && !multiport_consoles.nfc().empty()) {
+    bootconfig_args["androidboot.virtio_console_multiport.nfc"] = "1";
   }
 
   if (!builtin_bootconfig_args.count(

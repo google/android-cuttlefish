@@ -137,6 +137,22 @@ void CrosvmBuilder::AddHvcSocket(const std::string& socket) {
       "--serial=hardware=virtio-console,num=", ++hvc_num_,
       ",type=unix-stream,input-unix-stream=true,path=", socket);
 }
+int CrosvmBuilder::AddVirtioConsoleMultiport() {
+  // Reuse hvc_num_ to allocate a unique crosvm --serial num= (called after
+  // the HvcNum() + disk_num check).
+  int device_num = ++hvc_num_;
+  command_.AddParameter("--serial=hardware=virtio-console,num=", device_num,
+                        ",multiport");
+  return device_num;
+}
+void CrosvmBuilder::AddVirtioConsolePort(int device_num,
+                                         const std::string& name,
+                                         const std::string& output,
+                                         const std::string& input) {
+  command_.AddParameter("--virtio-console-port=type=file,name=", name,
+                        ",path=", output, ",input=", input,
+                        ",device-num=", device_num);
+}
 
 void CrosvmBuilder::AddKvmPath(const std::string& path) {
   command_.AddParameter("--hypervisor=kvm[device=", path, "]");

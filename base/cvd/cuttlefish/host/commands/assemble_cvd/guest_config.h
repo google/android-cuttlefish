@@ -53,6 +53,7 @@ struct GuestConfig {
   std::optional<std::string> custom_keyboard_config;
   std::optional<std::string> domkey_mapping_config;
   std::optional<::cuttlefish::config::Audio> audio_settings;
+  ::cuttlefish::config::MultiportConsoles multiport_consoles;
   Arch target_arch;
   DeviceType device_type;
   int output_audio_streams_count = 1;
