@@ -19,6 +19,7 @@
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -110,11 +111,11 @@ class Command {
 
   // Specify the environment for the subprocesses to be started. By default
   // subprocesses inherit the parent's environment.
-  Command& SetEnvironment(std::vector<std::string> env) & {
+  Command& SetEnvironment(std::unordered_map<std::string, std::string> env) & {
     env_ = std::move(env);
     return *this;
   }
-  Command SetEnvironment(std::vector<std::string> env) && {
+  Command SetEnvironment(std::unordered_map<std::string, std::string> env) && {
     return std::move(SetEnvironment(std::move(env)));
   }
 
@@ -203,7 +204,7 @@ class Command {
   std::vector<std::function<Result<void>()>> prerequisites_;
   std::map<SharedFD, int> inherited_fds_{};
   std::map<StdIoChannel, int> redirects_{};
-  std::vector<std::string> env_{};
+  std::unordered_map<std::string, std::string> env_{};
   SubprocessStopper subprocess_stopper_;
   SharedFD working_directory_;
 };
