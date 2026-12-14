@@ -58,6 +58,5 @@ cf_cc_test(
     srcs = [
         "unittest/cellular_identifier_disclosure_command_builder_test.cc",
     ],
-    include_cleaner_enabled = False,
     deps = [":libcvd_id_disclosure_builder"],
 )
