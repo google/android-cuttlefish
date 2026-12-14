@@ -21,7 +21,6 @@
 #include <array>
 #include <functional>
 #include <map>
-#include <optional>
 #include <ostream>
 #include <set>
 #include <string>
@@ -107,33 +106,24 @@ bool ShouldPadWithUnset(absl::string_view flag) {
   return Contains(kFlags, flag);
 }
 
-std::optional<std::string> FindAndroidInfoConfig(
+Result<std::string> FindAndroidInfoConfig(
     const SystemImageDirFlag& system_image_dir, size_t index,
     const std::set<std::string>& allowed_config_presets) {
   const std::string info_path =
       system_image_dir.ForIndex(index) + "/android-info.txt";
-  if (!FileExists(info_path)) {
-    return {};
-  }
+  CF_EXPECTF(FileExists(info_path), "\"{}\" does not exist", info_path);
   VLOG(0) << "Reading --config option from: " << info_path;
-  Result<std::string> android_info_result = ReadFileContents(info_path);
-  if (!android_info_result.has_value()) {
-    return {};
-  }
-  const std::string android_info = std::move(*android_info_result);
-  const Result<std::map<std::string, std::string, std::less<void>>>
-      parsed_config = ParseKeyEqualsValue(android_info);
-  if (!parsed_config.has_value()) {
-    return {};
-  }
-  const auto config_it = parsed_config->find("config");
-  if (config_it == parsed_config->end()) {
-    return {};
-  }
+  const std::string android_info = CF_EXPECT(ReadFileContents(info_path));
+  const std::map<std::string, std::string, std::less<void>> parsed_config =
+      CF_EXPECT(ParseKeyEqualsValue(android_info));
+  const auto config_it = parsed_config.find("config");
+  CF_EXPECTF(config_it != parsed_config.end(),
+             "\"config\" key not found in \"{}\"", info_path);
   if (allowed_config_presets.count(config_it->second) == 0) {
     LOG(WARNING) << info_path << " contains invalid config preset: '"
                  << config_it->second << "'.";
-    return {};
+    return CF_ERRF("{} contains invalid config preset: '{}'", info_path,
+                   config_it->second);
   }
   return config_it->second;
 }
@@ -167,7 +157,7 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
   if (is_default) {
     // The default value is read from android-info.txt when available.
     for (size_t i = 0; i < configs.size(); ++i) {
-      const std::optional<std::string> info_cfg =
+      const Result<std::string> info_cfg =
           FindAndroidInfoConfig(system_image_dir, i, allowed_config_presets);
       configs[i] = info_cfg.value_or(kDefaultConfig);
     }
