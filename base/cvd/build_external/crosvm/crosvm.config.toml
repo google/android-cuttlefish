@@ -1,6 +1,6 @@
 [patch.crates-io]
 # this needs to be at parity with MODULE.bazel
-audio_streams = { git = "https://chromium.googlesource.com/crosvm/crosvm", rev = "7644716341320502d04d9b9e96d8bed591bb0c16" }
-libcras = { git = "https://chromium.googlesource.com/crosvm/crosvm", rev = "7644716341320502d04d9b9e96d8bed591bb0c16" }
+audio_streams = { git = "https://chromium.googlesource.com/crosvm/crosvm", rev = "5b1aa3a300be3252bed617cf934ebd8ecf2bcd8a" }
+libcras = { git = "https://chromium.googlesource.com/crosvm/crosvm", rev = "5b1aa3a300be3252bed617cf934ebd8ecf2bcd8a" }
 # this needs to be at parity with the crosvm submodule third_party/minijail
 minijail = { git = "https://chromium.googlesource.com/chromiumos/platform/minijail", rev = "7845d89927a82dbdcdee6276837cd0978f69ba19" }
