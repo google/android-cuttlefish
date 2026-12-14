@@ -33,16 +33,15 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
-#include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
@@ -50,6 +49,7 @@
 #include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
+#include "cuttlefish/process/envp_to_map.h"
 #include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/process/subprocess_options.h"
 #include "cuttlefish/result/result.h"
@@ -101,13 +101,20 @@ std::vector<const char*> ToCharPointers(const std::vector<std::string>& vect) {
   ret.push_back(NULL);
   return ret;
 }
+
+std::vector<std::string> EnvMapToVector(
+    const std::unordered_map<std::string, std::string>& env) {
+  std::vector<std::string> entries;
+  entries.reserve(env.size());
+  for (const auto& [key, value] : env) {
+    entries.emplace_back(absl::StrCat(key, "=", value));
+  }
+  return entries;
+}
 }  // namespace
 
 Command::Command(std::string executable, SubprocessStopper stopper)
-    : subprocess_stopper_(stopper) {
-  for (char** env = environ; *env; env++) {
-    env_.emplace_back(*env);
-  }
+    : env_(EnvpToMap(environ)), subprocess_stopper_(stopper) {
   command_.emplace_back(std::move(executable));
 }
 
@@ -145,7 +152,7 @@ void Command::BuildParameter(std::stringstream* stream, bool arg) {
 
 Command& Command::AddEnvironmentVariable(absl::string_view env_var,
                                          absl::string_view value) & {
-  env_.emplace_back(absl::StrCat(env_var, "=", value));
+  env_.insert_or_assign(std::string(env_var), std::string(value));
   return *this;
 }
 
@@ -156,14 +163,7 @@ Command Command::AddEnvironmentVariable(absl::string_view env_var,
 }
 
 Command& Command::UnsetFromEnvironment(absl::string_view env_var) & {
-  const std::string test_value = absl::StrCat(env_var, "=");
-  for (auto it = env_.begin(); it != env_.end();) {
-    if (absl::StartsWith(*it, test_value)) {
-      it = env_.erase(it);
-    } else {
-      ++it;
-    }
-  }
+  env_.erase(std::string(env_var));
   return *this;
 }
 
@@ -267,8 +267,10 @@ Subprocess Command::Start(SubprocessOptions options) const {
     }
   }
 
-  // ToCharPointers allocates memory so it can't be called in the child process.
-  auto envp = ToCharPointers(env_);
+  // EnvMapToVector and ToCharPointers allocate memory so they can't be called
+  // in the child process.
+  const std::vector<std::string> env_strings = EnvMapToVector(env_);
+  const std::vector<const char*> envp = ToCharPointers(env_strings);
   pid_t pid = fork();
   if (!pid) {
     // LOG(...) can't be used in the child process because it may block waiting
@@ -328,20 +330,19 @@ std::ostream& operator<<(std::ostream& out, const Command& command) {
                                           "ANDROID_PRODUCT_OUT",
                                           "CUTTLEFISH_CONFIG_FILE",
                                           "CUTTLEFISH_INSTANCE"};
-  for (const std::string& env_var : command.env_) {
-    std::vector<absl::string_view> env_split =
-        absl::StrSplit(env_var, absl::MaxSplits('=', 1));
-    if (!env_split.empty() && Contains(to_show, env_split.front())) {
-      out << env_var << " ";
+  for (const auto& [key, value] : command.env_) {
+    if (Contains(to_show, key)) {
+      out << key << "=" << value << " ";
     }
   }
   return out << absl::StrJoin(command.command_, " ");
 }
 
 std::string Command::ToString() const {
+  const std::vector<std::string> env_strings = EnvMapToVector(env_);
   std::vector<absl::string_view> elements;
-  elements.reserve(command_.size() + env_.size());
-  elements.insert(elements.end(), env_.begin(), env_.end());
+  elements.reserve(command_.size() + env_strings.size());
+  elements.insert(elements.end(), env_strings.begin(), env_strings.end());
   elements.insert(elements.end(), command_.begin(), command_.end());
   return absl::StrJoin(elements, " ");
 }
