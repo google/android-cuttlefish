@@ -36,7 +36,6 @@ cf_cc_binary(
         "@gflags",
         "@grpc//:grpc++",
         "@grpc//:grpc++_reflection",
-        "@protobuf//:empty_cc_proto",
     ],
 )
 

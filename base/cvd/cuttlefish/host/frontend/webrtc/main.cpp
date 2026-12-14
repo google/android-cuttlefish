@@ -106,7 +106,6 @@ namespace cuttlefish {
 using webrtc_streaming::RecordingManager;
 using webrtc_streaming::Streamer;
 using webrtc_streaming::StreamerConfig;
-using webrtc_streaming::VideoSink;
 
 constexpr auto kOpewnrtWanIpAddressName = "wan_ipaddr";
 constexpr auto kTouchscreenPrefix = "display_";

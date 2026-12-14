@@ -57,8 +57,6 @@ namespace cuttlefish {
 
 static constexpr mode_t kRwxAllMode = S_IRWXU | S_IRWXG | S_IRWXO;
 
-using android::base::Dirname;
-
 namespace {
 
 bool IsVbmetaImage(absl::string_view path) {

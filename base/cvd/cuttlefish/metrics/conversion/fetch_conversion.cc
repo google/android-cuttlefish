@@ -25,7 +25,6 @@
 #include "cuttlefish/metrics/external_proto/cf_fetch_build.pb.h"
 #include "cuttlefish/metrics/external_proto/cf_fetch_builds.pb.h"
 #include "cuttlefish/metrics/external_proto/cf_fetch_complete.pb.h"
-#include "cuttlefish/metrics/external_proto/cf_fetch_failure.pb.h"
 #include "cuttlefish/metrics/external_proto/cf_fetch_start.pb.h"
 #include "cuttlefish/metrics/external_proto/cf_metrics_event_v2.pb.h"
 #include "cuttlefish/metrics/external_proto/cf_safe_level.pb.h"
@@ -38,8 +37,6 @@ using logs::proto::wireless::android::cuttlefish::events::CuttlefishBuild;
 using logs::proto::wireless::android::cuttlefish::events::CuttlefishFetchBuilds;
 using logs::proto::wireless::android::cuttlefish::events::
     CuttlefishFetchComplete;
-using logs::proto::wireless::android::cuttlefish::events::
-    CuttlefishFetchFailure;
 using logs::proto::wireless::android::cuttlefish::events::CuttlefishFetchStart;
 using logs::proto::wireless::android::cuttlefish::events::MetricsEventV2;
 using ProtoSafeLevel =

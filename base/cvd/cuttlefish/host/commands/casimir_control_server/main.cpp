@@ -27,7 +27,6 @@
 #include "absl/strings/escaping.h"
 #include "absl/strings/string_view.h"
 #include "gflags/gflags.h"
-#include "google/protobuf/empty.pb.h"
 #include "grpcpp/ext/proto_server_reflection_plugin.h"
 #include "grpcpp/grpcpp.h"
 #include "grpcpp/health_check_service_interface.h"
@@ -54,7 +53,6 @@ using casimircontrolserver::Void;
 
 using cuttlefish::CasimirController;
 
-using google::protobuf::Empty;
 using grpc::Server;
 using grpc::ServerBuilder;
 using grpc::ServerContext;

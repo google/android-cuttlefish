@@ -18,7 +18,6 @@ cf_cc_library(
         "//cuttlefish/metrics/external_proto:cf_fetch_build_cc_proto",
         "//cuttlefish/metrics/external_proto:cf_fetch_builds_cc_proto",
         "//cuttlefish/metrics/external_proto:cf_fetch_complete_cc_proto",
-        "//cuttlefish/metrics/external_proto:cf_fetch_failure_cc_proto",
         "//cuttlefish/metrics/external_proto:cf_fetch_start_cc_proto",
         "//cuttlefish/metrics/external_proto:cf_metrics_event_v2_cc_proto",
         "//cuttlefish/metrics/external_proto:cf_safe_level_cc_proto",
