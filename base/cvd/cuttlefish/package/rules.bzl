@@ -1,21 +1,23 @@
-def _file_from_label(l):
-    files = l.files.to_list()
+"""Rules for packaging Cuttlefish host artifacts into output directories."""
+
+def _file_from_label(label):
+    files = label.files.to_list()
     if len(files) != 1:
-        fail(msg = "Unexpected number of files in target {}: {}".format(l, len(files)))
+        fail(msg = "Unexpected number of files in target {}: {}".format(label, len(files)))
     return files[0]
 
-"""
-Due to https://www.github.com/bazelbuild/bazel/issues/21782 , a
-declare_directory target cannot overlap with any other declare_file targets.
-That means the entire directory has to be created at once, pushing in the
-direction of implementing a tool that creates the complete packaged directory.
-
-Without using declare_directory and regenerating the whole directory, the
-implementation risks stale files staying in the build directory, making builds
-less hermetic.
-"""
-
 def _package_files_impl(ctx):
+    """Creates a complete packaged output directory.
+
+    Due to https://www.github.com/bazelbuild/bazel/issues/21782 , a
+    declare_directory target cannot overlap with any other declare_file targets.
+    That means the entire directory has to be created at once, pushing in the
+    direction of implementing a tool that creates the complete packaged directory.
+
+    Without using declare_directory and regenerating the whole directory, the
+    implementation risks stale files staying in the build directory, making builds
+    less hermetic.
+    """
     inputs = list()
 
     base_dir = ctx.actions.declare_directory(ctx.attr.base_dir)
@@ -47,9 +49,6 @@ def _package_files_impl(ctx):
 package_files = rule(
     attrs = {
         "base_dir": attr.string(),
-        "package_file_to_src": attr.string_keyed_label_dict(
-            doc = "File paths within the generated package archive to the target providing the file.",
-            allow_files = True),
         "extra_package_file_to_src": attr.string_keyed_label_dict(
             doc = """Merged into "package_file_to_src". Separate so it
             can be a select() while "package_file_to_src" stays a plain
@@ -59,6 +58,10 @@ package_files = rule(
         "package_file_symlink_to_package_file": attr.string_dict(
             doc = """File path within the generated package archive for a symlink pointing to another package file created by "package_file_to_src".""",
         ),
+        "package_file_to_src": attr.string_keyed_label_dict(
+            doc = "File paths within the generated package archive to the target providing the file.",
+            allow_files = True,
+        ),
         "_packager": attr.label(
             executable = True,
             cfg = "exec",
@@ -67,6 +70,7 @@ package_files = rule(
     },
     implementation = _package_files_impl,
 )
+
 def _package_executable_impl(ctx):
     # There is a limitation on Google's bazel-based build system internally
     # that conflicts with declare_symlink. Lacking declare_symlink, this
@@ -100,13 +104,13 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
         mnemonic = "CopyForwarder",
         inputs = ctx.attr.package[DefaultInfo].files.to_list() + [tmp_forwarder],
         outputs = [executable_forwarder],
-        command = " ".join(["cp", tmp_forwarder.path, executable_forwarder.path])
+        command = " ".join(["cp", tmp_forwarder.path, executable_forwarder.path]),
     )
 
     return [
         DefaultInfo(
             executable = executable_forwarder,
-            files = depset([executable_forwarder])
+            files = depset([executable_forwarder]),
         ),
     ]
 
