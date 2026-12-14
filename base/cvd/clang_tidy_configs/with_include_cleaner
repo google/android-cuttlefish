@@ -9,6 +9,7 @@ Checks: &checks >-
   misc-definitions-in-headers,
   misc-include-cleaner,
   misc-unused-alias-decls,
+  misc-unused-using-decls,
   readability-avoid-const-params-in-decls,
   readability-const-return-type,
   readability-container-size-empty,

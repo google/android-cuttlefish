@@ -8,6 +8,7 @@ Checks: &checks >-
   -clang-diagnostic-pragma-once-outside-header,
   misc-definitions-in-headers,
   misc-unused-alias-decls,
+  misc-unused-using-decls,
   readability-avoid-const-params-in-decls,
   readability-const-return-type,
   readability-container-size-empty,
