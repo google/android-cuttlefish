@@ -25,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/base/no_destructor.h"
 #include "absl/log/log.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/str_cat.h"
@@ -808,17 +809,7 @@ Result<std::string> GetGfxstreamFeatures(
   return GetGfxstreamRendererFeaturesString(features);
 }
 
-#endif
-
-}  // namespace
-
-gfxstream::proto::GraphicsAvailability
-GetGraphicsAvailabilityWithSubprocessCheck() {
-  CF_TRACE("GetGraphicsAvailability");
-
-#ifdef __APPLE__
-  return {};
-#else
+gfxstream::proto::GraphicsAvailability ProbeGraphicsAvailability() {
   TemporaryFile graphics_availability_file;
 
   Command graphics_detector_cmd(HostBinaryPath("graphics_detector"));
@@ -867,6 +858,22 @@ GetGraphicsAvailabilityWithSubprocessCheck() {
   }
 
   return availability;
+}
+
+#endif
+
+}  // namespace
+
+gfxstream::proto::GraphicsAvailability
+GetGraphicsAvailabilityWithSubprocessCheck() {
+  CF_TRACE("GetGraphicsAvailability");
+
+#ifdef __APPLE__
+  return {};
+#else
+  static const absl::NoDestructor<gfxstream::proto::GraphicsAvailability>
+      kAvailability(ProbeGraphicsAvailability());
+  return *kAvailability;
 #endif
 }
 
