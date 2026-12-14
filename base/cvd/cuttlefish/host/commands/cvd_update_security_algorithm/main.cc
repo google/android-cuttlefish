@@ -17,11 +17,13 @@
 #include <string>
 
 #include "absl/log/log.h"
+#include "fmt/format.h"
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/commands/cvd_update_security_algorithm/update_security_algorithm_command_builder.h"
+#include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/io/writer.h"
