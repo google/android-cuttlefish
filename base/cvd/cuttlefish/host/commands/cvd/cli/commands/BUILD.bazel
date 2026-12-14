@@ -233,6 +233,17 @@ cf_cc_library(
     ],
 )
 
+cf_cc_test(
+    name = "load_configs_test",
+    srcs = ["load_configs_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/cvd/cli/commands:load_configs",
+        "//cuttlefish/host/commands/cvd/cli/parser:load_config_cc_proto",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+    ],
+)
+
 cf_cc_library(
     name = "ps",
     srcs = ["ps.cpp"],

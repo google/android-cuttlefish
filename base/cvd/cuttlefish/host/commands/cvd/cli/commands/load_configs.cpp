@@ -15,7 +15,9 @@
  */
 #include "cuttlefish/host/commands/cvd/cli/commands/load_configs.h"
 
+#include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -92,20 +94,45 @@ Result<CommandRequest> BuildStartCommand(const CommandRequest& request,
           .Build());
 }
 
+}  // namespace
+
+Result<InstanceGroupParams> BuildLoadConfigInstanceGroupParams(
+    const EnvironmentSpecification& env_spec) {
+  InstanceGroupParams group_params{
+      .group_name = env_spec.common().group_name(),
+  };
+
+  const bool has_base_instance_num = env_spec.common().has_base_instance_num();
+  const uint32_t base_instance_num = env_spec.common().base_instance_num();
+  CF_EXPECT(!has_base_instance_num || base_instance_num > 0,
+            "common.base_instance_num must be greater than zero");
+
+  for (int index = 0; index < env_spec.instances().size(); ++index) {
+    const auto& instance = env_spec.instances()[index];
+    InstanceParams instance_params{
+        .per_instance_name = instance.name(),
+    };
+    if (has_base_instance_num) {
+      const uint64_t instance_id = static_cast<uint64_t>(base_instance_num) +
+                                   static_cast<uint64_t>(index);
+      CF_EXPECT_LE(instance_id, std::numeric_limits<unsigned>::max(),
+                   "common.base_instance_num plus the number of instances "
+                   "exceeds the maximum instance id");
+      instance_params.instance_id = static_cast<unsigned>(instance_id);
+    }
+    group_params.instances.emplace_back(std::move(instance_params));
+  }
+  return group_params;
+}
+
+namespace {
+
 Result<LocalInstanceGroup> CreateGroup(
     InstanceManager& instance_manager, const std::string& base_dir,
     const EnvironmentSpecification& env_spec,
     std::optional<Fd>* out_in_progress_lock) {
-  InstanceGroupParams group_params{
-      .group_name = env_spec.common().group_name(),
-  };
-  for (const auto& instance : env_spec.instances()) {
-    group_params.instances.emplace_back(InstanceParams{
-        .per_instance_name = instance.name(),
-    });
-  }
   return CF_EXPECT(instance_manager.CreateInstanceGroup(
-      std::move(group_params),
+      CF_EXPECT(BuildLoadConfigInstanceGroupParams(env_spec)),
       CF_EXPECT(GetGroupCreationDirectories(base_dir, env_spec)),
       out_in_progress_lock));
 }

@@ -332,11 +332,12 @@ func (x *EnvironmentOptions) GetNetsimNfc() bool {
 }
 
 type Common struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GroupName     *string                `protobuf:"bytes,1,opt,name=group_name,json=groupName,proto3,oneof" json:"group_name,omitempty"`
-	HostPackage   *string                `protobuf:"bytes,2,opt,name=host_package,json=hostPackage,proto3,oneof" json:"host_package,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	GroupName       *string                `protobuf:"bytes,1,opt,name=group_name,json=groupName,proto3,oneof" json:"group_name,omitempty"`
+	HostPackage     *string                `protobuf:"bytes,2,opt,name=host_package,json=hostPackage,proto3,oneof" json:"host_package,omitempty"`
+	BaseInstanceNum *uint32                `protobuf:"varint,3,opt,name=base_instance_num,json=baseInstanceNum,proto3,oneof" json:"base_instance_num,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Common) Reset() {
@@ -381,6 +382,13 @@ func (x *Common) GetHostPackage() string {
 		return *x.HostPackage
 	}
 	return ""
+}
+
+func (x *Common) GetBaseInstanceNum() uint32 {
+	if x != nil && x.BaseInstanceNum != nil {
+		return *x.BaseInstanceNum
+	}
+	return 0
 }
 
 type Fetch struct {
@@ -2294,13 +2302,15 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"_netsim_btB\r\n" +
 	"\v_netsim_uwbB\x0f\n" +
 	"\r_netsim_modemB\r\n" +
-	"\v_netsim_nfc\"t\n" +
+	"\v_netsim_nfc\"\xbb\x01\n" +
 	"\x06Common\x12\"\n" +
 	"\n" +
 	"group_name\x18\x01 \x01(\tH\x00R\tgroupName\x88\x01\x01\x12&\n" +
-	"\fhost_package\x18\x02 \x01(\tH\x01R\vhostPackage\x88\x01\x01B\r\n" +
+	"\fhost_package\x18\x02 \x01(\tH\x01R\vhostPackage\x88\x01\x01\x12/\n" +
+	"\x11base_instance_num\x18\x03 \x01(\rH\x02R\x0fbaseInstanceNum\x88\x01\x01B\r\n" +
 	"\v_group_nameB\x0f\n" +
-	"\r_host_package\"\xde\x03\n" +
+	"\r_host_packageB\x14\n" +
+	"\x12_base_instance_num\"\xde\x03\n" +
 	"\x05Fetch\x12\x1c\n" +
 	"\aapi_key\x18\x01 \x01(\tH\x00R\x06apiKey\x88\x01\x01\x120\n" +
 	"\x11credential_source\x18\x02 \x01(\tH\x01R\x10credentialSource\x88\x01\x01\x129\n" +
