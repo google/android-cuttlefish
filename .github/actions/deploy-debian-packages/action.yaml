@@ -12,46 +12,7 @@ runs:
     with:
       version: '>= 363.0.0'
   - name: Deploy deb packages into Artifact Registry
-    run: |
-      set -euo pipefail
-      PACKAGES=(
-        "cuttlefish-base"
-        "cuttlefish-integration-gigabyte-arm64"
-        "cuttlefish-metrics"
-        "cuttlefish-orchestration"
-        "cuttlefish-user"
-        "cuttlefish-podcvd"
-      )
-
-      if [[ "${INPUTS_DEPLOY_CHANNEL}" == "stable" ]]; then
-        REPO=android-cuttlefish
-      else
-        REPO="android-cuttlefish-${INPUTS_DEPLOY_CHANNEL}"
-      fi
-
-      pushd "${INPUTS_PATH}"
-      for package in "${PACKAGES[@]}"; do
-        DEB=$(find . -maxdepth 1 -type f -name "${package}_*.deb")
-        test -f "${DEB}"
-        PKG=$(dpkg-deb -f "${DEB}" Package)
-        VER=$(dpkg-deb -f "${DEB}" Version)
-        ARCH=$(dpkg-deb -f "${DEB}" Architecture)
-        EXISTING=$(gcloud --project=android-cuttlefish-artifacts artifacts files list \
-          --location=us --repository="${REPO}" \
-          --package="${PKG}" --version="${VER}" \
-          --filter="name~_${ARCH}_[0-9a-f]+\.deb\$" \
-          --format="value(name.basename())")
-        if [[ -n "${EXISTING}" ]]; then
-          echo "Skipping ${PKG} ${VER} (${ARCH}): already exists in ${REPO}."
-          continue
-        fi
-        gcloud --project=android-cuttlefish-artifacts \
-          artifacts apt upload \
-          "${REPO}" \
-          --location=us \
-          --source="${DEB}"
-      done
-      popd
+    run: .github/scripts/deploy-debian-packages.sh
     shell: bash
     env:
       INPUTS_DEPLOY_CHANNEL: ${{ inputs.deploy-channel }}
