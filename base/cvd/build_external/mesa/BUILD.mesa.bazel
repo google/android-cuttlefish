@@ -65,8 +65,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -93,7 +93,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -205,8 +206,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -233,7 +234,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -270,7 +272,6 @@ cc_library(
         ":include_directory_include",
         ":include_directory_src",
         ":include_directory_src_compiler",
-        ":include_directory_src_compiler_libcl",
     ],
 )
 
@@ -327,7 +328,6 @@ cc_library(
         "src/gallium/auxiliary/draw/draw_pipe_cull.c",
         "src/gallium/auxiliary/draw/draw_pipe_flatshade.c",
         "src/gallium/auxiliary/draw/draw_pipe_offset.c",
-        "src/gallium/auxiliary/draw/draw_pipe_pstipple.c",
         "src/gallium/auxiliary/draw/draw_pipe_stipple.c",
         "src/gallium/auxiliary/draw/draw_pipe_twoside.c",
         "src/gallium/auxiliary/draw/draw_pipe_unfilled.c",
@@ -358,6 +358,7 @@ cc_library(
         "src/gallium/auxiliary/driver_ddebug/dd_context.c",
         "src/gallium/auxiliary/driver_ddebug/dd_draw.c",
         "src/gallium/auxiliary/driver_ddebug/dd_screen.c",
+        "src/gallium/auxiliary/driver_ddebug/dd_util.c",
         "src/gallium/auxiliary/driver_noop/noop_pipe.c",
         "src/gallium/auxiliary/driver_noop/noop_state.c",
         "src/gallium/auxiliary/driver_trace/tr_context.c",
@@ -725,8 +726,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -753,7 +754,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -801,19 +803,6 @@ cc_library(
         ":include_directory_src_compiler",
         ":include_directory_src_compiler_nir",
         ":include_directory_src_gallium_auxiliary",
-        ":include_directory_src_gallium_auxiliary_cso_cache",
-        ":include_directory_src_gallium_auxiliary_draw",
-        ":include_directory_src_gallium_auxiliary_driver_ddebug",
-        ":include_directory_src_gallium_auxiliary_driver_noop",
-        ":include_directory_src_gallium_auxiliary_driver_trace",
-        ":include_directory_src_gallium_auxiliary_gallivm",
-        ":include_directory_src_gallium_auxiliary_indices",
-        ":include_directory_src_gallium_auxiliary_nir",
-        ":include_directory_src_gallium_auxiliary_pipebuffer",
-        ":include_directory_src_gallium_auxiliary_rtasm",
-        ":include_directory_src_gallium_auxiliary_tessellator",
-        ":include_directory_src_gallium_auxiliary_tgsi",
-        ":include_directory_src_gallium_auxiliary_translate",
         ":include_directory_src_gallium_auxiliary_util",
         ":include_directory_src_gallium_include",
         ":include_directory_src_loader",
@@ -909,8 +898,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -937,7 +926,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -983,7 +973,6 @@ cc_library(
         ":include_directory_src_compiler",
         ":include_directory_src_compiler_nir",
         ":include_directory_src_gallium_auxiliary",
-        ":include_directory_src_gallium_auxiliary_vl",
         ":include_directory_src_gallium_include",
         ":mesa_util",
         ":mesa_util_c11",
@@ -1043,8 +1032,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -1071,7 +1060,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -1112,7 +1102,6 @@ cc_library(
         ":include_directory_include",
         ":include_directory_src",
         ":include_directory_src_gallium_auxiliary",
-        ":include_directory_src_gallium_auxiliary_vl",
         ":include_directory_src_gallium_include",
         ":mesa_util",
         ":mesa_util_c11",
@@ -1172,8 +1161,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -1200,7 +1189,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -1311,22 +1301,6 @@ py_binary(
 )
 
 genrule(
-    name = "gen_fill_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/fill.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/fill.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/fill.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/fill.comp) --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
     name = "gen_format_srgb",
     srcs = [],
     outs = ["src/util/format_srgb.c"],
@@ -1354,7 +1328,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/hploc_internal.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/hploc_internal.spv.h) $(location src/vulkan/runtime/bvh/hploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/hploc_internal.spv.h) $(location src/vulkan/runtime/bvh/hploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1370,7 +1344,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/id_prefix_sum.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/id_prefix_sum.spv.h) $(location src/vulkan/runtime/bvh/id_prefix_sum.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/id_prefix_sum.spv.h) $(location src/vulkan/runtime/bvh/id_prefix_sum.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1394,7 +1368,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/lbvh_generate_ir.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/lbvh_generate_ir.spv.h) $(location src/vulkan/runtime/bvh/lbvh_generate_ir.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/lbvh_generate_ir.spv.h) $(location src/vulkan/runtime/bvh/lbvh_generate_ir.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1410,7 +1384,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/lbvh_main.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/lbvh_main.spv.h) $(location src/vulkan/runtime/bvh/lbvh_main.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/lbvh_main.spv.h) $(location src/vulkan/runtime/bvh/lbvh_main.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1426,7 +1400,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/leaf.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/leaf.spv.h) $(location src/vulkan/runtime/bvh/leaf.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/leaf.spv.h) $(location src/vulkan/runtime/bvh/leaf.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1467,7 +1441,7 @@ genrule(
         "src/gallium/frontends/lavapipe/lvp_entrypoints.h",
         "src/gallium/frontends/lavapipe/lvp_entrypoints.c",
     ],
-    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/gallium/frontends/lavapipe/lvp_entrypoints.h) --out-c $(location src/gallium/frontends/lavapipe/lvp_entrypoints.c) --prefix lvp --beta false",
+    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/gallium/frontends/lavapipe/lvp_entrypoints.h) --out-c $(location src/gallium/frontends/lavapipe/lvp_entrypoints.c) --prefix lvp",
     tools = [":vk_entrypoints_gen"],
 )
 
@@ -1483,18 +1457,34 @@ genrule(
 )
 
 genrule(
-    name = "gen_morton_spv_h",
+    name = "gen_morton_sort_32_spv_h",
     srcs = [
         "src/compiler/spirv/spirv_internal_exts.h",
         "src/vulkan/runtime/bvh/leaf.h",
-        "src/vulkan/runtime/bvh/morton.comp",
+        "src/vulkan/runtime/bvh/morton_sort.comp",
         "src/vulkan/runtime/bvh/pair_triangles.h",
         "src/vulkan/runtime/bvh/vk_bvh_defines.h",
         "src/vulkan/runtime/bvh/vk_bvh_helpers.h",
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
-    outs = ["src/vulkan/runtime/bvh/morton.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/morton.spv.h) $(location src/vulkan/runtime/bvh/morton.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    outs = ["src/vulkan/runtime/bvh/morton_sort_32.spv.h"],
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/morton_sort_32.spv.h) $(location src/vulkan/runtime/bvh/morton_sort.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
+    tools = ["@glslang//:glslangValidator"],
+)
+
+genrule(
+    name = "gen_morton_sort_64_spv_h",
+    srcs = [
+        "src/compiler/spirv/spirv_internal_exts.h",
+        "src/vulkan/runtime/bvh/leaf.h",
+        "src/vulkan/runtime/bvh/morton_sort.comp",
+        "src/vulkan/runtime/bvh/pair_triangles.h",
+        "src/vulkan/runtime/bvh/vk_bvh_defines.h",
+        "src/vulkan/runtime/bvh/vk_bvh_helpers.h",
+        "src/vulkan/runtime/bvh/vk_debug.h",
+    ],
+    outs = ["src/vulkan/runtime/bvh/morton_sort_64.spv.h"],
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/morton_sort_64.spv.h) $(location src/vulkan/runtime/bvh/morton_sort.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -DMORTON_SORT_KEY64=1 -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1589,7 +1579,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/pair_triangles.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/pair_triangles.spv.h) $(location src/vulkan/runtime/bvh/pair_triangles.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/pair_triangles.spv.h) $(location src/vulkan/runtime/bvh/pair_triangles.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1605,7 +1595,7 @@ genrule(
         "src/vulkan/runtime/bvh/vk_debug.h",
     ],
     outs = ["src/vulkan/runtime/bvh/ploc_internal.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/ploc_internal.spv.h) $(location src/vulkan/runtime/bvh/ploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' -I.",
+    cmd = "$(location @glslang//:glslangValidator) -V -Isrc/vulkan/runtime/bvh -Isrc/compiler/spirv --target-env spirv1.5 -x -o $(location src/vulkan/runtime/bvh/ploc_internal.spv.h) $(location src/vulkan/runtime/bvh/ploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive : require' '-P#extension GL_EXT_control_flow_attributes : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require' '-P#extension GL_EXT_scalar_block_layout : require' '-P#extension GL_EXT_buffer_reference : require' '-P#extension GL_EXT_buffer_reference2 : require' '-P#extension GL_KHR_memory_scope_semantics : require' '-P#extension GL_KHR_shader_subgroup_arithmetic : require' '-P#extension GL_KHR_shader_subgroup_basic : require' '-P#extension GL_KHR_shader_subgroup_shuffle : require' '-P#extension GL_KHR_shader_subgroup_ballot : require' '-P#extension GL_KHR_shader_subgroup_clustered : require' '-P#extension GL_KHR_shader_subgroup_vote : require' '-P#extension GL_EXT_shader_atomic_int64 : require' '-P#extension GL_EXT_spirv_intrinsics : require' '-P#extension GL_EXT_shared_memory_block : require' -I.",
     tools = ["@glslang//:glslangValidator"],
 )
 
@@ -1644,262 +1634,6 @@ genrule(
     ],
     cmd = "$(location :enums2names) $(location src/gallium/include/pipe/p_defines.h) $(location src/gallium/include/pipe/p_video_enums.h) $(location src/util/blend.h) -C $(location src/gallium/auxiliary/tr_util.c) -H $(location src/gallium/auxiliary/tr_util.h)",
     tools = [":enums2names"],
-)
-
-genrule(
-    name = "gen_u64_histogram_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/histogram.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_histogram.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_histogram.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/histogram.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_init_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/init.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_init.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_init.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/init.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_prefix_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_prefix.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_prefix.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/prefix.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_scatter_0_even_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_0_even.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_scatter_0_even.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_scatter_0_even.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_0_even.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_scatter_0_odd_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_0_odd.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_scatter_0_odd.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_scatter_0_odd.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_0_odd.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_scatter_1_even_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_1_even.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_scatter_1_even.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_scatter_1_even.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_1_even.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u64_scatter_1_odd_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_1_odd.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u64_scatter_1_odd.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u64_scatter_1_odd.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_1_odd.comp) -DRS_KEYVAL_DWORDS=2 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_histogram_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/histogram.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_histogram.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_histogram.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/histogram.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_init_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/init.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_init.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_init.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/init.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_prefix_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.comp",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_prefix.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_prefix.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/prefix.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_0_even_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_0_even.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_0_even.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_0_even.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_0_even.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_0_odd_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_0_odd.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_0_odd.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_0_odd.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_0_odd.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_1_even_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_1_even.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_1_even.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_1_even.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_1_even.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_1_odd_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_1_odd.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_1_odd.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_1_odd.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_1_odd.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_2_even_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_2_even.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_2_even.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_2_even.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_2_even.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
-)
-
-genrule(
-    name = "gen_u96_scatter_2_odd_spv_h",
-    srcs = [
-        "src/vulkan/runtime/radix_sort/shaders/bufref.h",
-        "src/vulkan/runtime/radix_sort/shaders/config.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix.h",
-        "src/vulkan/runtime/radix_sort/shaders/prefix_limits.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/shaders/scatter.glsl",
-        "src/vulkan/runtime/radix_sort/shaders/scatter_2_odd.comp",
-    ],
-    outs = ["src/vulkan/runtime/radix_sort/shaders/u96_scatter_2_odd.spv.h"],
-    cmd = "$(location @glslang//:glslangValidator) -V --target-env spirv1.5 -x -o $(location src/vulkan/runtime/radix_sort/shaders/u96_scatter_2_odd.spv.h) $(location src/vulkan/runtime/radix_sort/shaders/scatter_2_odd.comp) -DRS_KEYVAL_DWORDS=3 --quiet -I.",
-    tools = ["@glslang//:glslangValidator"],
 )
 
 genrule(
@@ -1982,7 +1716,7 @@ genrule(
         "src/vulkan/runtime/vk_cmd_enqueue_entrypoints.h",
         "src/vulkan/runtime/vk_cmd_enqueue_entrypoints.c",
     ],
-    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/runtime/vk_cmd_enqueue_entrypoints.h) --out-c $(location src/vulkan/runtime/vk_cmd_enqueue_entrypoints.c) --prefix vk_cmd_enqueue --prefix vk_cmd_enqueue_unless_primary --beta false",
+    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/runtime/vk_cmd_enqueue_entrypoints.h) --out-c $(location src/vulkan/runtime/vk_cmd_enqueue_entrypoints.c) --prefix vk_cmd_enqueue --prefix vk_cmd_enqueue_unless_primary",
     tools = [":vk_entrypoints_gen"],
 )
 
@@ -1998,7 +1732,7 @@ genrule(
         "src/vulkan/runtime/vk_cmd_queue.c",
         "src/vulkan/runtime/vk_cmd_queue.h",
     ],
-    cmd = "$(location :vk_cmd_queue_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_cmd_queue.c) --out-h $(location src/vulkan/runtime/vk_cmd_queue.h) --beta false",
+    cmd = "$(location :vk_cmd_queue_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_cmd_queue.c) --out-h $(location src/vulkan/runtime/vk_cmd_queue.h)",
     tools = [":vk_cmd_queue_gen"],
 )
 
@@ -2014,7 +1748,7 @@ genrule(
         "src/vulkan/runtime/vk_common_entrypoints.h",
         "src/vulkan/runtime/vk_common_entrypoints.c",
     ],
-    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/runtime/vk_common_entrypoints.h) --out-c $(location src/vulkan/runtime/vk_common_entrypoints.c) --prefix vk_common --beta false",
+    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/runtime/vk_common_entrypoints.h) --out-c $(location src/vulkan/runtime/vk_common_entrypoints.c) --prefix vk_common",
     tools = [":vk_entrypoints_gen"],
 )
 
@@ -2029,7 +1763,7 @@ genrule(
         "src/vulkan/util/vk_dispatch_table.c",
         "src/vulkan/util/vk_dispatch_table.h",
     ],
-    cmd = "$(location :vk_dispatch_table_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/util/vk_dispatch_table.c) --out-h $(location src/vulkan/util/vk_dispatch_table.h) --beta false",
+    cmd = "$(location :vk_dispatch_table_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/util/vk_dispatch_table.c) --out-h $(location src/vulkan/util/vk_dispatch_table.h)",
     tools = [":vk_dispatch_table_gen"],
 )
 
@@ -2045,7 +1779,7 @@ genrule(
         "src/vulkan/runtime/vk_dispatch_trampolines.c",
         "src/vulkan/runtime/vk_dispatch_trampolines.h",
     ],
-    cmd = "$(location :vk_dispatch_trampolines_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_dispatch_trampolines.c) --out-h $(location src/vulkan/runtime/vk_dispatch_trampolines.h) --beta false",
+    cmd = "$(location :vk_dispatch_trampolines_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_dispatch_trampolines.c) --out-h $(location src/vulkan/runtime/vk_dispatch_trampolines.h)",
     tools = [":vk_dispatch_trampolines_gen"],
 )
 
@@ -2060,7 +1794,7 @@ genrule(
         "src/vulkan/util/vk_enum_to_str.h",
         "src/vulkan/util/vk_enum_defines.h",
     ],
-    cmd = "$(location :gen_enum_to_str) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/util/vk_enum_to_str.c) --out-h $(location src/vulkan/util/vk_enum_to_str.h) --out-d $(location src/vulkan/util/vk_enum_defines.h) --beta false",
+    cmd = "$(location :gen_enum_to_str) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/util/vk_enum_to_str.c) --out-h $(location src/vulkan/util/vk_enum_to_str.h) --out-d $(location src/vulkan/util/vk_enum_defines.h)",
     tools = [":gen_enum_to_str"],
 )
 
@@ -2100,7 +1834,7 @@ genrule(
         "src/vulkan/runtime/vk_physical_device_features.c",
         "src/vulkan/runtime/vk_physical_device_features.h",
     ],
-    cmd = "$(location :vk_physical_device_features_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_features.c) --out-h $(location src/vulkan/runtime/vk_physical_device_features.h) --beta false",
+    cmd = "$(location :vk_physical_device_features_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_features.c) --out-h $(location src/vulkan/runtime/vk_physical_device_features.h)",
     tools = [":vk_physical_device_features_gen"],
 )
 
@@ -2115,7 +1849,7 @@ genrule(
         "src/vulkan/runtime/vk_physical_device_properties.c",
         "src/vulkan/runtime/vk_physical_device_properties.h",
     ],
-    cmd = "$(location :vk_physical_device_properties_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_properties.c) --out-h $(location src/vulkan/runtime/vk_physical_device_properties.h) --beta false",
+    cmd = "$(location :vk_physical_device_properties_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_properties.c) --out-h $(location src/vulkan/runtime/vk_physical_device_properties.h)",
     tools = [":vk_physical_device_properties_gen"],
 )
 
@@ -2128,7 +1862,7 @@ genrule(
         "src/vulkan/util/vk_physical_device_spirv_caps_gen.py",
     ],
     outs = ["src/vulkan/runtime/vk_physical_device_spirv_caps.c"],
-    cmd = "$(location :vk_physical_device_spirv_caps_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_spirv_caps.c) --beta false",
+    cmd = "$(location :vk_physical_device_spirv_caps_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_physical_device_spirv_caps.c)",
     tools = [":vk_physical_device_spirv_caps_gen"],
 )
 
@@ -2139,7 +1873,7 @@ genrule(
         "src/vulkan/util/vk_extensions.py",
     ],
     outs = ["src/vulkan/util/vk_struct_type_cast.h"],
-    cmd = "$(location :vk_struct_type_cast_gen) --xml $(location src/vulkan/registry/vk.xml) --out $(location src/vulkan/util/vk_struct_type_cast.h) --beta false",
+    cmd = "$(location :vk_struct_type_cast_gen) --xml $(location src/vulkan/registry/vk.xml) --out $(location src/vulkan/util/vk_struct_type_cast.h)",
     tools = [":vk_struct_type_cast_gen"],
 )
 
@@ -2151,7 +1885,7 @@ genrule(
         "src/vulkan/util/vk_synchronization_helpers_gen.py",
     ],
     outs = ["src/vulkan/runtime/vk_synchronization_helpers.c"],
-    cmd = "$(location :vk_synchronization_helpers_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_synchronization_helpers.c) --beta false",
+    cmd = "$(location :vk_synchronization_helpers_gen) --xml $(location src/vulkan/registry/vk.xml) --out-c $(location src/vulkan/runtime/vk_synchronization_helpers.c)",
     tools = [":vk_synchronization_helpers_gen"],
 )
 
@@ -2204,7 +1938,7 @@ genrule(
         "src/vulkan/wsi/wsi_common_entrypoints.h",
         "src/vulkan/wsi/wsi_common_entrypoints.c",
     ],
-    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/wsi/wsi_common_entrypoints.h) --out-c $(location src/vulkan/wsi/wsi_common_entrypoints.c) --prefix wsi --beta false",
+    cmd = "$(location :vk_entrypoints_gen) --xml $(location src/vulkan/registry/vk.xml) --proto --weak --out-h $(location src/vulkan/wsi/wsi_common_entrypoints.h) --out-c $(location src/vulkan/wsi/wsi_common_entrypoints.c) --prefix wsi",
     tools = [":vk_entrypoints_gen"],
 )
 
@@ -2330,31 +2064,6 @@ cc_library(
 )
 
 cc_library(
-    name = "include_directory_src_compiler_libcl",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/compiler/libcl/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [
-        ":include_directory_src_compiler_glsl",
-        ":include_directory_src_compiler_nir",
-        ":include_directory_src_compiler_spirv",
-    ],
-)
-
-cc_library(
     name = "include_directory_src_compiler_nir",
     copts = [
         "-Wno-string-conversion",
@@ -2427,174 +2136,6 @@ cc_library(
 )
 
 cc_library(
-    name = "include_directory_src_gallium_auxiliary_cso_cache",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/cso_cache/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_draw",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/draw/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_driver_ddebug",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/driver_ddebug/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_driver_noop",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/driver_noop/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_driver_trace",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/driver_trace/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_gallivm",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/gallivm/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_indices",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/indices/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_nir",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/nir/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
     name = "include_directory_src_gallium_auxiliary_pipe_loader",
     copts = [
         "-Wno-string-conversion",
@@ -2615,111 +2156,6 @@ cc_library(
 )
 
 cc_library(
-    name = "include_directory_src_gallium_auxiliary_pipebuffer",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/pipebuffer/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_rtasm",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/rtasm/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_tessellator",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/tessellator/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_tgsi",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/tgsi/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_translate",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/translate/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
     name = "include_directory_src_gallium_auxiliary_util",
     copts = [
         "-Wno-string-conversion",
@@ -2734,27 +2170,6 @@ cc_library(
     ],
     textual_hdrs = glob(
         ["src/gallium/auxiliary/util/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_gallium_auxiliary_pipe_loader"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_auxiliary_vl",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/auxiliary/vl/**/*.h"],
         allow_empty = True,
     ),
     visibility = ["//visibility:public"],
@@ -2841,26 +2256,6 @@ cc_library(
         ":gen_lvp_drirc",
         ":gen_lvp_entrypoints",
     ],
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_gallium_frontends_lavapipe_nir",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/gallium/frontends/lavapipe/nir/**/*.h"],
-        allow_empty = True,
-    ),
     visibility = ["//visibility:public"],
 )
 
@@ -3055,30 +2450,6 @@ cc_library(
 )
 
 cc_library(
-    name = "include_directory_src_util_perf",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/util/perf/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [
-        ":include_directory_src_util_blake3",
-        ":include_directory_src_util_format",
-    ],
-)
-
-cc_library(
     name = "include_directory_src_vulkan",
     copts = [
         "-Wno-string-conversion",
@@ -3154,131 +2525,13 @@ cc_library(
         ":gen_lbvh_generate_ir_spv_h",
         ":gen_lbvh_main_spv_h",
         ":gen_leaf_spv_h",
-        ":gen_morton_spv_h",
+        ":gen_morton_sort_64_spv_h",
+        ":gen_morton_sort_32_spv_h",
         ":gen_pair_triangles_spv_h",
         ":gen_ploc_internal_spv_h",
         ":gen_hploc_internal_spv_h",
     ],
     visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_vulkan_runtime_radix_sort",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/vulkan/runtime/radix_sort/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_vulkan_runtime_radix_sort_common",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/vulkan/runtime/radix_sort/common/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_vulkan_runtime_radix_sort_common_vk",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/vulkan/runtime/radix_sort/common/vk/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_vulkan_runtime_radix_sort_shaders",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/vulkan/runtime/radix_sort/shaders/**/*.h"],
-        allow_empty = True,
-    ) + [
-        ":gen_u64_init_spv_h",
-        ":gen_u96_init_spv_h",
-        ":gen_fill_spv_h",
-        ":gen_u64_histogram_spv_h",
-        ":gen_u96_histogram_spv_h",
-        ":gen_u64_prefix_spv_h",
-        ":gen_u96_prefix_spv_h",
-        ":gen_u64_scatter_0_even_spv_h",
-        ":gen_u96_scatter_0_even_spv_h",
-        ":gen_u64_scatter_0_odd_spv_h",
-        ":gen_u96_scatter_0_odd_spv_h",
-        ":gen_u64_scatter_1_even_spv_h",
-        ":gen_u96_scatter_1_even_spv_h",
-        ":gen_u64_scatter_1_odd_spv_h",
-        ":gen_u96_scatter_1_odd_spv_h",
-        ":gen_u96_scatter_2_even_spv_h",
-        ":gen_u96_scatter_2_odd_spv_h",
-    ],
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
-    name = "include_directory_src_vulkan_runtime_rmv",
-    copts = [
-        "-Wno-string-conversion",
-        "-Wno-unused-variable",
-        "-Wno-return-type",
-        "-Wno-sometimes-uninitialized",
-    ],
-    defines = ["LVP_USE_WSI_PLATFORM"],
-    features = [
-        "-layering_check",
-        "-parse_headers",
-    ],
-    textual_hdrs = glob(
-        ["src/vulkan/runtime/rmv/**/*.h"],
-        allow_empty = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = [":include_directory_src_vulkan_runtime_bvh"],
 )
 
 cc_library(
@@ -3366,6 +2619,8 @@ cc_library(
         "src/vulkan/runtime/vk_cmd_enqueue_entrypoints.h",
         "src/vulkan/runtime/vk_cmd_queue.h",
         "src/vulkan/runtime/vk_common_entrypoints.h",
+        "src/vulkan/runtime/vk_dispatch_trampolines.h",
+        "src/vulkan/runtime/vk_format_info.h",
         "src/vulkan/runtime/vk_physical_device_features.h",
         "src/vulkan/runtime/vk_physical_device_properties.h",
         "src/vulkan/util/vk_dispatch_table.h",
@@ -3429,8 +2684,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -3457,7 +2712,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -3513,7 +2769,6 @@ cc_library(
         ":include_directory_src_gallium_auxiliary",
         ":include_directory_src_gallium_drivers_llvmpipe",
         ":include_directory_src_gallium_frontends_lavapipe",
-        ":include_directory_src_gallium_frontends_lavapipe_nir",
         ":include_directory_src_gallium_include",
         ":include_directory_src_vulkan_runtime",
         ":include_directory_src_vulkan_runtime_bvh",
@@ -3523,6 +2778,7 @@ cc_library(
         ":mesa_util_c11",
         ":nir",
         ":pipe_loader_static",
+        ":vtn",
         ":vulkan_instance",
         ":vulkan_lite_runtime",
         ":vulkan_runtime",
@@ -3685,8 +2941,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -3713,7 +2969,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -3822,8 +3079,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -3850,7 +3107,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_DRICONF",
         "USE_GCC_ATOMIC_BUILTINS",
@@ -3988,6 +3246,7 @@ cc_library(
         "src/util/texcompress_astc.cpp",
         "src/util/texcompress_astc_luts.cpp",
         "src/util/texcompress_astc_luts_wrap.cpp",
+        "src/util/texcompress_etc.c",
         "src/util/thread_sched.c",
         "src/util/u_atomic.c",
         "src/util/u_call_once.c",
@@ -4087,6 +3346,7 @@ cc_library(
         "src/util/texcompress_astc.h",
         "src/util/texcompress_astc_luts.h",
         "src/util/texcompress_astc_luts_wrap.h",
+        "src/util/texcompress_etc.h",
         "src/util/thread_sched.h",
         "src/util/timespec.h",
         "src/util/u_atomic.h",
@@ -4166,8 +3426,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -4194,7 +3454,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -4237,7 +3498,6 @@ cc_library(
         ":include_directory_src_util",
         ":include_directory_src_util_blake3",
         ":include_directory_src_util_format",
-        ":include_directory_src_util_perf",
         ":mesa_util_c11",
         ":mesa_util_simd",
         "@libdrm",
@@ -4297,8 +3557,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -4325,7 +3585,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -4417,8 +3678,8 @@ cc_library(
             "HAVE_POSIX_MEMALIGN",
             "HAVE_PTHREAD",
             "HAVE_PTHREAD_SETAFFINITY",
-            "HAVE_REALLOCARRAY",
             "HAVE_RENDERDOC_INTEGRATION=1",
+            "HAVE_SC_PHYS_PAGES",
             "HAVE_SECURE_GETENV",
             "HAVE_STRTOF",
             "HAVE_STRTOK_R",
@@ -4445,7 +3706,8 @@ cc_library(
             "MESA_DEBUG=0",
             "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
             "MESA_SYSTEM_HAS_KMS_DRM=1",
-            "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+            "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+            "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
             "THREAD_SANITIZER=0",
             "USE_GCC_ATOMIC_BUILTINS",
             "USE_LIBGLVND=0",
@@ -4547,8 +3809,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -4575,7 +3837,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -4631,7 +3894,6 @@ cc_library(
         "src/compiler/nir/nir_divergence_analysis.c",
         "src/compiler/nir/nir_dominance.c",
         "src/compiler/nir/nir_dominance_lca.c",
-        "src/compiler/nir/nir_downgrade_pls_vars.c",
         "src/compiler/nir/nir_fixup_is_exported.c",
         "src/compiler/nir/nir_format_convert.c",
         "src/compiler/nir/nir_from_ssa.c",
@@ -4785,7 +4047,6 @@ cc_library(
         "src/compiler/nir/nir_opt_frag_coord_to_pixel_coord.c",
         "src/compiler/nir/nir_opt_fragdepth.c",
         "src/compiler/nir/nir_opt_gcm.c",
-        "src/compiler/nir/nir_opt_generate_bfi.c",
         "src/compiler/nir/nir_opt_group_loads.c",
         "src/compiler/nir/nir_opt_idiv_const.c",
         "src/compiler/nir/nir_opt_if.c",
@@ -4812,10 +4073,12 @@ cc_library(
         "src/compiler/nir/nir_opt_reassociate_bfi.c",
         "src/compiler/nir/nir_opt_rematerialize_compares.c",
         "src/compiler/nir/nir_opt_remove_phis.c",
+        "src/compiler/nir/nir_opt_scalar_array_vars_to_vec.c",
         "src/compiler/nir/nir_opt_shared_vars_to_subgroup.c",
         "src/compiler/nir/nir_opt_shrink_stores.c",
         "src/compiler/nir/nir_opt_shrink_vectors.c",
         "src/compiler/nir/nir_opt_sink.c",
+        "src/compiler/nir/nir_opt_uadd_carry.c",
         "src/compiler/nir/nir_opt_undef.c",
         "src/compiler/nir/nir_opt_uniform_atomics.c",
         "src/compiler/nir/nir_opt_uniform_subgroup.c",
@@ -4934,8 +4197,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -4962,7 +4225,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -5152,8 +4416,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -5180,7 +4444,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -5273,8 +4538,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -5301,7 +4566,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -5429,8 +4695,8 @@ cc_binary(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -5457,7 +4723,8 @@ cc_binary(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -5694,6 +4961,7 @@ cc_library(
         "src/compiler/spirv/vtn_amd.c",
         "src/compiler/spirv/vtn_cfg.c",
         "src/compiler/spirv/vtn_cmat.c",
+        "src/compiler/spirv/vtn_constants.c",
         "src/compiler/spirv/vtn_debug.c",
         "src/compiler/spirv/vtn_glsl450.c",
         "src/compiler/spirv/vtn_opencl.c",
@@ -5764,8 +5032,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -5792,7 +5060,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -5932,8 +5201,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -5960,7 +5229,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6009,10 +5279,6 @@ cc_library(
         ":include_directory_src_compiler_nir",
         ":include_directory_src_vulkan_runtime",
         ":include_directory_src_vulkan_runtime_bvh",
-        ":include_directory_src_vulkan_runtime_radix_sort",
-        ":include_directory_src_vulkan_runtime_radix_sort_common_vk",
-        ":include_directory_src_vulkan_runtime_radix_sort_shaders",
-        ":include_directory_src_vulkan_runtime_rmv",
         ":include_directory_src_vulkan_util",
         ":mesa_util",
         ":mesa_util_c11",
@@ -6096,8 +5362,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -6124,7 +5390,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6172,10 +5439,6 @@ cc_library(
         ":include_directory_src_compiler_nir",
         ":include_directory_src_vulkan_runtime",
         ":include_directory_src_vulkan_runtime_bvh",
-        ":include_directory_src_vulkan_runtime_radix_sort",
-        ":include_directory_src_vulkan_runtime_radix_sort_common_vk",
-        ":include_directory_src_vulkan_runtime_radix_sort_shaders",
-        ":include_directory_src_vulkan_runtime_rmv",
         ":include_directory_src_vulkan_util",
         ":mesa_util",
         ":mesa_util_c11",
@@ -6192,6 +5455,7 @@ cc_library(
         "src/compiler/spirv/spirv_info.h",
         "src/vulkan/runtime/rmv/vk_rmv_common.c",
         "src/vulkan/runtime/rmv/vk_rmv_exporter.c",
+        "src/vulkan/runtime/vk_app_workarounds.c",
         "src/vulkan/runtime/vk_blend.c",
         "src/vulkan/runtime/vk_buffer.c",
         "src/vulkan/runtime/vk_buffer_view.c",
@@ -6210,10 +5474,12 @@ cc_library(
         "src/vulkan/runtime/vk_device_memory.c",
         "src/vulkan/runtime/vk_drm_syncobj.c",
         "src/vulkan/runtime/vk_fence.c",
+        "src/vulkan/runtime/vk_frame_pacer.c",
         "src/vulkan/runtime/vk_framebuffer.c",
         "src/vulkan/runtime/vk_graphics_state.c",
         "src/vulkan/runtime/vk_image.c",
         "src/vulkan/runtime/vk_log.c",
+        "src/vulkan/runtime/vk_memory.c",
         "src/vulkan/runtime/vk_meta_object_list.c",
         "src/vulkan/runtime/vk_object.c",
         "src/vulkan/runtime/vk_physical_device.c",
@@ -6306,8 +5572,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -6335,7 +5601,8 @@ cc_library(
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
         "MESA_VK_LOG=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6382,10 +5649,6 @@ cc_library(
         ":include_directory_src_compiler_nir",
         ":include_directory_src_vulkan_runtime",
         ":include_directory_src_vulkan_runtime_bvh",
-        ":include_directory_src_vulkan_runtime_radix_sort",
-        ":include_directory_src_vulkan_runtime_radix_sort_common_vk",
-        ":include_directory_src_vulkan_runtime_radix_sort_shaders",
-        ":include_directory_src_vulkan_runtime_rmv",
         ":include_directory_src_vulkan_util",
         ":include_directory_src_vulkan_wsi",
         ":mesa_util",
@@ -6462,8 +5725,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -6490,7 +5753,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6555,20 +5819,6 @@ cc_library(
     name = "vulkan_runtime",
     srcs = [
         "src/compiler/spirv/spirv_info.h",
-        "src/vulkan/runtime/radix_sort/common/macros.h",
-        "src/vulkan/runtime/radix_sort/common/util.c",
-        "src/vulkan/runtime/radix_sort/common/util.h",
-        "src/vulkan/runtime/radix_sort/common/vk/barrier.c",
-        "src/vulkan/runtime/radix_sort/common/vk/barrier.h",
-        "src/vulkan/runtime/radix_sort/radix_sort_u64.c",
-        "src/vulkan/runtime/radix_sort/radix_sort_u64.h",
-        "src/vulkan/runtime/radix_sort/radix_sort_u96.c",
-        "src/vulkan/runtime/radix_sort/radix_sort_vk.c",
-        "src/vulkan/runtime/radix_sort/radix_sort_vk.h",
-        "src/vulkan/runtime/radix_sort/radix_sort_vk_devaddr.h",
-        "src/vulkan/runtime/radix_sort/radix_sort_vk_ext.h",
-        "src/vulkan/runtime/radix_sort/shaders/push.h",
-        "src/vulkan/runtime/radix_sort/target.h",
         "src/vulkan/runtime/vk_acceleration_structure.c",
         "src/vulkan/runtime/vk_meta.c",
         "src/vulkan/runtime/vk_meta_blit_resolve.c",
@@ -6591,14 +5841,14 @@ cc_library(
         "src/vulkan/util/vk_struct_type_cast.h",
         ":gen_astc_spv_h",
         ":gen_builtin_types_h",
-        ":gen_fill_spv_h",
         ":gen_hploc_internal_spv_h",
         ":gen_id_prefix_sum_spv_h",
         ":gen_ir_expression_operation_h",
         ":gen_lbvh_generate_ir_spv_h",
         ":gen_lbvh_main_spv_h",
         ":gen_leaf_spv_h",
-        ":gen_morton_spv_h",
+        ":gen_morton_sort_32_spv_h",
+        ":gen_morton_sort_64_spv_h",
         ":gen_nir_builder_opcodes_h",
         ":gen_nir_intrinsics_h",
         ":gen_nir_intrinsics_indices_h",
@@ -6606,22 +5856,6 @@ cc_library(
         ":gen_pair_triangles_spv_h",
         ":gen_ploc_internal_spv_h",
         ":gen_shader_stats_h",
-        ":gen_u64_histogram_spv_h",
-        ":gen_u64_init_spv_h",
-        ":gen_u64_prefix_spv_h",
-        ":gen_u64_scatter_0_even_spv_h",
-        ":gen_u64_scatter_0_odd_spv_h",
-        ":gen_u64_scatter_1_even_spv_h",
-        ":gen_u64_scatter_1_odd_spv_h",
-        ":gen_u96_histogram_spv_h",
-        ":gen_u96_init_spv_h",
-        ":gen_u96_prefix_spv_h",
-        ":gen_u96_scatter_0_even_spv_h",
-        ":gen_u96_scatter_0_odd_spv_h",
-        ":gen_u96_scatter_1_even_spv_h",
-        ":gen_u96_scatter_1_odd_spv_h",
-        ":gen_u96_scatter_2_even_spv_h",
-        ":gen_u96_scatter_2_odd_spv_h",
         ":gen_u_format_gen_h",
     ],
     hdrs = [
@@ -6676,8 +5910,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -6704,7 +5938,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6752,11 +5987,6 @@ cc_library(
         ":include_directory_src_compiler_nir",
         ":include_directory_src_vulkan_runtime",
         ":include_directory_src_vulkan_runtime_bvh",
-        ":include_directory_src_vulkan_runtime_radix_sort",
-        ":include_directory_src_vulkan_runtime_radix_sort_common",
-        ":include_directory_src_vulkan_runtime_radix_sort_common_vk",
-        ":include_directory_src_vulkan_runtime_radix_sort_shaders",
-        ":include_directory_src_vulkan_runtime_rmv",
         ":include_directory_src_vulkan_util",
         ":mesa_util",
         ":mesa_util_c11",
@@ -6831,8 +6061,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -6859,7 +6089,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -6918,6 +6149,8 @@ cc_library(
         "src/vulkan/runtime/vk_cmd_enqueue_entrypoints.h",
         "src/vulkan/runtime/vk_cmd_queue.h",
         "src/vulkan/runtime/vk_common_entrypoints.h",
+        "src/vulkan/runtime/vk_dispatch_trampolines.h",
+        "src/vulkan/runtime/vk_format_info.h",
         "src/vulkan/runtime/vk_physical_device_features.h",
         "src/vulkan/runtime/vk_physical_device_properties.h",
         "src/vulkan/util/vk_dispatch_table.h",
@@ -6976,8 +6209,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -7004,7 +6237,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -7111,8 +6345,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -7139,7 +6373,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -7241,8 +6476,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -7269,7 +6504,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",
         "USE_LIBGLVND=0",
@@ -7373,8 +6609,8 @@ cc_library(
         "HAVE_POSIX_MEMALIGN",
         "HAVE_PTHREAD",
         "HAVE_PTHREAD_SETAFFINITY",
-        "HAVE_REALLOCARRAY",
         "HAVE_RENDERDOC_INTEGRATION=1",
+        "HAVE_SC_PHYS_PAGES",
         "HAVE_SECURE_GETENV",
         "HAVE_STRTOF",
         "HAVE_STRTOK_R",
@@ -7401,7 +6637,8 @@ cc_library(
         "MESA_DEBUG=0",
         "MESA_LLVM_VERSION_STRING=\\\"15.0.0\\\"",
         "MESA_SYSTEM_HAS_KMS_DRM=1",
-        "PACKAGE_VERSION=\\\"26.3.0-devel\\\"",
+        "PACKAGE_VERSION=\\\"27.0.0-devel\\\"",
+        "PACKAGE_VERSION_NUMERIC=\\\"27.0.0\\\"",
         "SYSCONFDIR=\\\"/usr/local/etc\\\"",
         "THREAD_SANITIZER=0",
         "USE_GCC_ATOMIC_BUILTINS",

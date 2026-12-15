@@ -3,6 +3,6 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "mesa",
     build_file = "@//build_external/mesa:BUILD.mesa.bazel",
-    commit = "541c56aa3fd24027ed46ae350287d21dcd56c901",
+    commit = "3cab3758c7c12fccd7beaa23a1e1101f4f6efb82",
     remote = "https://android.googlesource.com/platform/external/mesa3d",
 )
