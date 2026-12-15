@@ -37,6 +37,7 @@
 //cvd/launch_cvd_tests:git_sw_car_dev_sdv_core
 //cvd/launch_cvd_tests:git_sw_car_dev_sdv_media
 //cvd/logs_tests:logs_tests
+//cvd/media_tests/codecs/video_encoder/v4l2ctl_encode:git_main_phone
 //cvd/media_tests/cts:media_tests
 //cvd/media_tests/v4l2_stream_proxy/v4l2compliance:media_tests
 //cvd/media_tests/v4l2compliance:git_main_auto

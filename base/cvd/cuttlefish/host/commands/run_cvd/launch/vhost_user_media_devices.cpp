@@ -94,6 +94,15 @@ class VhostUserMediaDevices : public CommandSource {
             "--input_height=",
             std::to_string(config.v4l2_stream_proxy->input_height));
         cmd->AddParameter("--input_fps=", config.v4l2_stream_proxy->input_fps);
+      } else if (config.type ==
+                 CuttlefishConfig::MediaType::kV4l2VideoEncoderLibavcodec) {
+        CF_EXPECT(config.v4l2_video_encoder_libavcodec.has_value(),
+                  "Missing v4l2_video_encoder_libavcodec config");
+        binary_path = VhostUserMediaVideoEncoderLibavcodecBinary();
+        cmd.emplace(
+            NewCommand(binary_path, instance_.media_socket_path(index), ""));
+        cmd->AddParameter("--encoder=",
+                          config.v4l2_video_encoder_libavcodec->encoder);
       } else if (config.type == CuttlefishConfig::MediaType::kV4l2Proxy) {
         continue;
       } else {

@@ -5,6 +5,8 @@ members = [
     "emulated_camera_mplane_external",
     "vhu_media",
     "v4l2_stream_proxy",
+    "video_encoder",
+    "video_encoder_libavcodec_bin",
 ]
 
 [workspace.dependencies]
@@ -12,6 +14,7 @@ anyhow = "1.0"
 clap = { version = "4.5",  features = ["derive"] }
 emulated_camera = { path = "emulated_camera" }
 env_logger = "0.11"
+ffmpeg-sys-next = { version = "9.1.1", default-features = false, features = ["avcodec"] }
 image = "0.25.10"
 libc = "0.2"
 log = "0.4"
@@ -21,6 +24,7 @@ v4l2r = { version = "0.0.6", features = ["arch64"] }
 vhost = { version = "0.17.0", features = ["vhost-user-backend"] }
 vhost-user-backend = {  version = "0.23.0" }
 vhu_media = { path = "vhu_media" }
+video_encoder = { path = "video_encoder" }
 virtio-bindings = "0.2.7"
 virtio-media = "0.0.7"
 virtio-queue = "0.18.0"

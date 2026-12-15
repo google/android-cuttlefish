@@ -1,0 +1,16 @@
+[package]
+name = "video_encoder"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = { workspace = true }
+ffmpeg-sys-next = { workspace = true }
+libc = { workspace = true }
+log = { workspace = true }
+thiserror = { workspace = true }
+v4l2r = { workspace = true }
+vhost-user-backend = { workspace = true }
+vhu_media = { workspace = true }
+virtio-media = { workspace = true }
+vm-memory = { workspace = true }

@@ -21,6 +21,8 @@ runs:
         cmake \
         git \
         libaom-dev \
+        libavcodec-dev \
+        libavutil-dev \
         libcap-dev \
         libcurl4-openssl-dev \
         libgbm-dev \

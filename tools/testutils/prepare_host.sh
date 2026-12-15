@@ -69,7 +69,7 @@ if [[ "${PKG_DIR}" == "" ]] || ! [[ -d "${PKG_DIR}" ]]; then
 fi
 
 sudo apt-get update
-sudo apt-get install -y qemu-system-arm qemu-system-x86 qemu-utils
+sudo apt-get install -y ffmpeg qemu-system-arm qemu-system-x86 qemu-utils
 
 install_pkgs "${PKG_DIR}" cuttlefish-base cuttlefish-metrics cuttlefish-user
 

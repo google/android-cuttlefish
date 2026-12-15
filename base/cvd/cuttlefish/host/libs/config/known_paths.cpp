@@ -235,6 +235,10 @@ std::string VhostUserMediaV4l2StreamProxyBinary() {
   return HostBinaryPath("vhu_media_v4l2_stream_proxy");
 }
 
+std::string VhostUserMediaVideoEncoderLibavcodecBinary() {
+  return HostBinaryPath("vhu_media_video_encoder_libavcodec");
+}
+
 std::string VirtualTunerDaemonBinary() {
   return HostBinaryPath("virtual_tuner_daemon");
 }

@@ -1,0 +1,32 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+load("@vhost_user_media_workspace_crates//:defs.bzl", "crate_deps")
+
+package(default_visibility = ["//:android_cuttlefish"])
+
+rust_library(
+    name = "video_encoder",
+    srcs = [
+        "src/controls.rs",
+        "src/device.rs",
+        "src/ffmpeg/avcodec.rs",
+        "src/ffmpeg/mod.rs",
+        "src/format.rs",
+        "src/lib.rs",
+        "src/memory.rs",
+    ],
+    edition = "2024",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    deps = crate_deps([
+        "anyhow",
+        "ffmpeg-sys-next",
+        "libc",
+        "log",
+        "thiserror",
+        "v4l2r",
+        "vhost-user-backend",
+        "virtio-media",
+        "vm-memory",
+    ]) + [
+        "//cuttlefish/host/commands/vhost_user_media/vhu_media",
+    ],
+)
