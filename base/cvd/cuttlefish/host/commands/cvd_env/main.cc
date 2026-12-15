@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+#include <string.h>
+
+#include <algorithm>
 #include <iostream>
 #include <string>
 #include <vector>
