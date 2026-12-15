@@ -1,0 +1,116 @@
+diff --git a/src/resource.rs b/src/resource.rs
+index 620ccfdb..3cbced7b 100644
+--- a/src/resource.rs
++++ b/src/resource.rs
+@@ -34,10 +34,43 @@ pub struct Rutabaga2DInfo {
+     pub scanout_stride: Option<u32>,
+ }
+ 
++impl Rutabaga2DInfo {
++    fn new_host_mem(width: u32, height: u32) -> RutabagaResult<Vec<u8>> {
++        // All virtio formats are 4 bytes per pixel.
++        let size = width
++            .checked_mul(4)
++            .and_then(|stride| stride.checked_mul(height))
++            .and_then(|size| usize::try_from(size).ok())
++            .ok_or(RutabagaError::Invalid2DInfo)?;
++        Ok(vec![0; size])
++    }
++}
++
+ #[derive(Clone, Deserialize, Serialize)]
+ pub(crate) struct Rutabaga2DSnapshot {
+     pub(crate) width: u32,
+     pub(crate) height: u32,
++    #[serde(default)]
++    pub(crate) scanout_stride: Option<u32>,
++}
++
++impl Rutabaga2DSnapshot {
++    fn restore(self, blob: bool, blob_mem: u32) -> RutabagaResult<Rutabaga2DInfo> {
++        let host_mem = if blob {
++            if blob_mem != RUTABAGA_BLOB_MEM_GUEST {
++                return Err(RutabagaError::Invalid2DInfo);
++            }
++            None
++        } else {
++            Some(Rutabaga2DInfo::new_host_mem(self.width, self.height)?)
++        };
++        Ok(Rutabaga2DInfo {
++            width: self.width,
++            height: self.height,
++            host_mem,
++            scanout_stride: self.scanout_stride,
++        })
++    }
+ }
+ 
+ /// A Rutabaga resource, supporting 2D and 3D rutabaga features.  Assumes a single-threaded library.
+@@ -86,6 +119,7 @@ impl TryFrom<&RutabagaResource> for RutabagaResourceSnapshot {
+             info_2d: resource.info_2d.as_ref().map(|info| Rutabaga2DSnapshot {
+                 width: info.width,
+                 height: info.height,
++                scanout_stride: info.scanout_stride,
+             }),
+             info_3d: resource.info_3d,
+             vulkan_info: resource.vulkan_info,
+@@ -98,6 +132,11 @@ impl TryFrom<&RutabagaResource> for RutabagaResourceSnapshot {
+ impl TryFrom<RutabagaResourceSnapshot> for RutabagaResource {
+     type Error = RutabagaError;
+     fn try_from(snapshot: RutabagaResourceSnapshot) -> Result<Self, Self::Error> {
++        let info_2d = snapshot
++            .info_2d
++            .map(|info| info.restore(snapshot.blob, snapshot.blob_mem))
++            .transpose()?;
++
+         Ok(RutabagaResource {
+             resource_id: snapshot.resource_id,
+             handle: None,
+@@ -105,15 +144,7 @@ impl TryFrom<RutabagaResourceSnapshot> for RutabagaResource {
+             blob_mem: snapshot.blob_mem,
+             blob_flags: snapshot.blob_flags,
+             map_info: snapshot.map_info,
+-            info_2d: snapshot.info_2d.map(|info| {
+-                let size = u64::from(info.width * info.height * 4);
+-                Rutabaga2DInfo {
+-                    width: info.width,
+-                    height: info.height,
+-                    host_mem: Some(vec![0; usize::try_from(size).unwrap()]),
+-                    scanout_stride: None,
+-                }
+-            }),
++            info_2d,
+             info_3d: snapshot.info_3d,
+             vulkan_info: snapshot.vulkan_info,
+             backing_iovecs: None,
+@@ -130,17 +161,13 @@ impl RutabagaResource {
+         resource_create_3d: ResourceCreate3D,
+         component_type: RutabagaComponentType,
+     ) -> RutabagaResult<RutabagaResource> {
+-        // All virtio formats are 4 bytes per pixel.
+-        let resource_bpp = 4;
+-        let resource_size = resource_create_3d
+-            .width
+-            .checked_mul(resource_bpp)
+-            .and_then(|stride| stride.checked_mul(resource_create_3d.height))
+-            .ok_or(RutabagaError::Invalid2DInfo)? as usize;
++        let host_mem =
++            Rutabaga2DInfo::new_host_mem(resource_create_3d.width, resource_create_3d.height)?;
++        let resource_size = host_mem.len() as u64;
+         let info_2d = Rutabaga2DInfo {
+             width: resource_create_3d.width,
+             height: resource_create_3d.height,
+-            host_mem: Some(vec![0; resource_size]),
++            host_mem: Some(host_mem),
+             scanout_stride: None,
+         };
+ 
+@@ -156,7 +183,7 @@ impl RutabagaResource {
+             vulkan_info: None,
+             backing_iovecs: None,
+             component_mask: 1 << (component_type as u8),
+-            size: resource_size as u64,
++            size: resource_size,
+             mapping: None,
+         })
+     }
