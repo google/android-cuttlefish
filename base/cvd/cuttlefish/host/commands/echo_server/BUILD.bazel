@@ -34,7 +34,6 @@ cf_cc_binary(
     srcs = [
         "main.cpp",
     ],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
@@ -44,11 +43,10 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
+        ":echo_server_cc_proto",
         ":libecho_server",
         "@gflags",
-        "@grpc",
         "@grpc//:grpc++",
         "@grpc//:grpc++_reflection",
     ],

@@ -25,8 +25,11 @@
 #include "grpcpp/ext/proto_server_reflection_plugin.h"
 #include "grpcpp/grpcpp.h"
 #include "grpcpp/health_check_service_interface.h"
+#include "grpcpp/security/server_credentials.h"
+#include "grpcpp/support/status.h"
 
 #include "cuttlefish/host/commands/echo_server/echo.grpc.pb.h"
+#include "cuttlefish/host/commands/echo_server/echo.pb.h"
 
 using echoserver::EchoReply;
 using echoserver::EchoRequest;
