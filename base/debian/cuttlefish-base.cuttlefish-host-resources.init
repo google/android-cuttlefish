@@ -356,7 +356,7 @@ create_static_interfaces() {
         if [ $i -lt 65 ]; then
             create_interface $tap 192.168.97 $i
         elif [ $i -lt 129 ]; then
-            create_interface $tap 192.168.93 $(($i - 64))
+            create_interface $tap 192.168.93 $((i - 64))
         fi
     done
 
@@ -375,7 +375,7 @@ create_static_interfaces() {
         if [ $i -lt 65 ]; then
             create_interface $tap 192.168.94 $i
         elif [ $i -lt 129 ]; then
-            create_interface $tap 192.168.95 $(($i - 64))
+            create_interface $tap 192.168.95 $((i - 64))
         fi
     done
 }
@@ -502,7 +502,7 @@ stop() {
         if [ $i -lt 65 ]; then
             destroy_interface $tap 192.168.97 $i
         elif [ $i -lt 129 ]; then
-            destroy_interface $tap 192.168.93 $(($i - 64))
+            destroy_interface $tap 192.168.93 $((i - 64))
         fi
     done
 
@@ -515,7 +515,7 @@ stop() {
         if [ $i -lt 65 ]; then
             destroy_interface $tap 192.168.94 $i
         elif [ $i -lt 129 ]; then
-            destroy_interface $tap 192.168.95 $(($i - 64))
+            destroy_interface $tap 192.168.95 $((i - 64))
         fi
     done
     delete_nftables
