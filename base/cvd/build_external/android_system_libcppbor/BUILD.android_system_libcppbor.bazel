@@ -19,5 +19,6 @@ cc_library(
     strip_include_prefix = "include",
     deps = [
         "@android_system_libbase//:file_logging",
+        "@boringssl//:crypto",
     ],
 )
