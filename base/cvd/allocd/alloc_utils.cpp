@@ -283,9 +283,7 @@ bool StartDnsmasq(absl::string_view bridge_name, absl::string_view gateway,
               absl::StrCat("--dhcp-option=option6:dns-server,", dns6_servers),
               "--conf-file=",
               absl::StrCat("--pid-file=", DnsmasqPidFile(bridge_name)),
-              absl::StrCat("--dhcp-leasefile=", CvdDir(),
-                           "/cuttlefish-dnsmasq-", bridge_name, ".leases"),
-              "--dhcp-no-override"}) == 0;
+              "--leasefile-ro", "--dhcp-no-override"}) == 0;
 }
 
 bool StopDnsmasq(absl::string_view name) {
