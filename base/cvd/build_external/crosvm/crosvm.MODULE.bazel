@@ -81,6 +81,10 @@ crosvm_bin.annotation(
         "virgl_renderer",
     ],
     gen_build_script = "off",
+    patch_args = ["-p1"],
+    # Temporary backport of magma-gpu/rutabaga_gfx#131 until a crates.io release
+    # newer than 0.1.90 is published and rolled into crosvm.
+    patches = ["@//build_external/crosvm:PATCH.rutabaga_gfx_2d_blob_snapshot.patch"],
     repositories = ["crosvm_bin"],
     rustc_flags = [
         # Look for shared libraries in the same directory as this object,
