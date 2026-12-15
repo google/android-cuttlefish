@@ -9,7 +9,6 @@ cf_build_test(name = "mkenvimage_slim_build_test")
 cf_cc_binary(
     name = "mkenvimage_slim",
     srcs = ["mkenvimage_slim.cc"],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
