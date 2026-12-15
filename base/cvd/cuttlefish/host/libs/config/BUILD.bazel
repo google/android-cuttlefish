@@ -576,20 +576,6 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "touchpad",
-    srcs = ["touchpad.cpp"],
-    hdrs = ["touchpad.h"],
-    deps = [
-        "//cuttlefish/common/libs/utils:contains",
-        "//cuttlefish/flag_parser",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/result",
-        "@abseil-cpp//absl/strings",
-        "@abseil-cpp//absl/strings:string_view",
-    ],
-)
-
-cf_cc_library(
     name = "vhost_user_rtc_clock",
     srcs = ["vhost_user_rtc_clock.cc"],
     hdrs = ["vhost_user_rtc_clock.h"],

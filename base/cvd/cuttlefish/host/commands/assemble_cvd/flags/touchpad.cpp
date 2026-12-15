@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include "cuttlefish/host/libs/config/touchpad.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/touchpad.h"
 
 #include <ostream>
 #include <string>
