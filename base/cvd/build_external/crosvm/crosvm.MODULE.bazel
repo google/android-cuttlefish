@@ -1,12 +1,12 @@
 # this needs to be at parity with with build_external/crosvm/crosvm.config.toml
 CROSVM_REMOTE = "https://chromium.googlesource.com/crosvm/crosvm"
 
-CROSVM_REV = "7644716341320502d04d9b9e96d8bed591bb0c16"
+CROSVM_REV = "d3fb9139bfcd80db5baeed9e8eba7dfd737b7bbf"
 
 # rutabaga_gfx lives in its own repository (split out of crosvm). Crosvm at
-# CROSVM_REV still consumes rutabaga_gfx 0.1.80 from crates.io (which predates
-# broccolini), so broccolini is built in its own crate_universe repository
-# pinned here until crosvm updates past rutabaga_gfx 0.1.90.
+# CROSVM_REV pulls only the rutabaga_gfx 0.1.90 library crate from crates.io
+# (not broccolini), so broccolini is built in its own crate_universe repository
+# pinned here.
 RUTABAGA_REMOTE = "https://github.com/magma-gpu/rutabaga_gfx.git"
 
 RUTABAGA_REV = "aefe66714318166a778920d26598ed93aa212578"
@@ -80,14 +80,6 @@ crosvm_bin.annotation(
         "virgl_renderer",
     ],
     gen_build_script = "off",
-    patch_args = ["-p1"],
-    patches = [
-        "@//build_external/crosvm:PATCH.rutabaga_gfx_rendernode.patch",
-        "@//build_external/crosvm:PATCH.rutabaga_gfx_mod_rs.patch",
-        "@//build_external/crosvm:PATCH.rutabaga_gfx_minigbm_rs.patch",
-        "@//build_external/crosvm:PATCH.rutabaga_gfx_minigbm_bindings_rs.patch",
-        "@//build_external/crosvm:PATCH.rutabaga_gfx_gralloc_rs.patch",
-    ],
     repositories = ["crosvm_bin"],
     rustc_flags = [
         # Look for shared libraries in the same directory as this object,
