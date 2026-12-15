@@ -1,9 +1,5 @@
 ### These are turned off so we can submit shellcheck without breaking the presubmit. They should be fixed eventually.
 
-# Warning: 'var is referenced but not assigned.'
-# Reason:
-disable=SC2154
-
 ## Style:
 # Style: '$`/`${}` is unnecessary on arithmetic variables.'
 # Reason:
