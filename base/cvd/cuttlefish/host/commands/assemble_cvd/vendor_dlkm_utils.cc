@@ -25,7 +25,6 @@
 #include <deque>
 #include <map>
 #include <set>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -210,18 +209,18 @@ std::map<std::string, std::vector<std::string>> UpdateGKIModulePaths(
 Result<void> WriteDepsToFile(
     const std::map<std::string, std::vector<std::string>>& deps,
     const std::string& output_path) {
-  std::stringstream ss;
+  std::string out;
   for (const auto& [key, val] : deps) {
-    ss << key << ":";
+    absl::StrAppend(&out, key, ":");
     for (const auto& dep : val) {
-      ss << " " << dep;
+      absl::StrAppend(&out, " ", dep);
     }
-    ss << "\n";
+    absl::StrAppend(&out, "\n");
   }
   Fd fd = CF_EXPECT(
       Fd::Open(output_path,
                O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644));
-  CF_EXPECTF(WriteExact(fd, ss.view()), "Failed to write modules.dep to '{}'",
+  CF_EXPECTF(WriteExact(fd, out), "Failed to write modules.dep to '{}'",
              output_path);
   return {};
 }
