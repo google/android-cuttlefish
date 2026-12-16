@@ -13,57 +13,97 @@ cf_cc_binary(
 )
 
 genrule(
+    name = "gen_blit_texture.frag.spv",
+    srcs = ["blit_texture.frag"],
+    outs = ["blit_texture.frag.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
+)
+
+genrule(
     name = "gen_blit_texture.frag.inl",
     srcs = [
         "blit_texture.frag",
-        "blit_texture.frag.spv",
+        ":gen_blit_texture.frag.spv",
     ],
     outs = ["blit_texture.frag.inl"],
-    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.frag) $(execpath :blit_texture.frag.spv) kBlitTextureFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.frag) $(execpath :gen_blit_texture.frag.spv) kBlitTextureFrag $@",
     tools = [":generate_shader_embed"],
+)
+
+genrule(
+    name = "gen_blit_texture.vert.spv",
+    srcs = ["blit_texture.vert"],
+    outs = ["blit_texture.vert.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
 )
 
 genrule(
     name = "gen_blit_texture.vert.inl",
     srcs = [
         "blit_texture.vert",
-        "blit_texture.vert.spv",
+        ":gen_blit_texture.vert.spv",
     ],
     outs = ["blit_texture.vert.inl"],
-    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.vert) $(execpath :blit_texture.vert.spv) kBlitTextureVert $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture.vert) $(execpath :gen_blit_texture.vert.spv) kBlitTextureVert $@",
     tools = [":generate_shader_embed"],
+)
+
+genrule(
+    name = "gen_blit_texture_highp.frag.spv",
+    srcs = ["blit_texture_highp.frag"],
+    outs = ["blit_texture_highp.frag.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
 )
 
 genrule(
     name = "gen_blit_texture_highp.frag.inl",
     srcs = [
         "blit_texture_highp.frag",
-        "blit_texture_highp.frag.spv",
+        ":gen_blit_texture_highp.frag.spv",
     ],
     outs = ["blit_texture_highp.frag.inl"],
-    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_highp.frag) $(execpath :blit_texture_highp.frag.spv) kBlitTextureHighpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_highp.frag) $(execpath :gen_blit_texture_highp.frag.spv) kBlitTextureHighpFrag $@",
     tools = [":generate_shader_embed"],
+)
+
+genrule(
+    name = "gen_blit_texture_lowp.frag.spv",
+    srcs = ["blit_texture_lowp.frag"],
+    outs = ["blit_texture_lowp.frag.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
 )
 
 genrule(
     name = "gen_blit_texture_lowp.frag.inl",
     srcs = [
         "blit_texture_lowp.frag",
-        "blit_texture_lowp.frag.spv",
+        ":gen_blit_texture_lowp.frag.spv",
     ],
     outs = ["blit_texture_lowp.frag.inl"],
-    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_lowp.frag) $(execpath :blit_texture_lowp.frag.spv) kBlitTextureLowpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_lowp.frag) $(execpath :gen_blit_texture_lowp.frag.spv) kBlitTextureLowpFrag $@",
     tools = [":generate_shader_embed"],
+)
+
+genrule(
+    name = "gen_blit_texture_mediump.frag.spv",
+    srcs = ["blit_texture_mediump.frag"],
+    outs = ["blit_texture_mediump.frag.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
 )
 
 genrule(
     name = "gen_blit_texture_mediump.frag.inl",
     srcs = [
         "blit_texture_mediump.frag",
-        "blit_texture_mediump.frag.spv",
+        ":gen_blit_texture_mediump.frag.spv",
     ],
     outs = ["blit_texture_mediump.frag.inl"],
-    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_mediump.frag) $(execpath :blit_texture_mediump.frag.spv) kBlitTextureMediumpFrag $@",
+    cmd = "$(execpath :generate_shader_embed) $(execpath :blit_texture_mediump.frag) $(execpath :gen_blit_texture_mediump.frag.spv) kBlitTextureMediumpFrag $@",
     tools = [":generate_shader_embed"],
 )
 
