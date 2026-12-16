@@ -26,12 +26,10 @@ cf_cc_library(
     hdrs = [
         "metrics_conversion.h",
     ],
-    depend_on_what_you_use_enabled = False,
     deps = [
         "//cuttlefish/metrics/external_proto:clientanalytics_cc_proto",
         "//cuttlefish/metrics/external_proto:log_source_enum_cc_proto",
         "//cuttlefish/metrics/external_proto/client_info:client_info_cc_proto",
-        "//cuttlefish/result",
     ],
 )
 
