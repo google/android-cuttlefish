@@ -17,8 +17,6 @@
 
 #include <memory>
 #include <mutex>
-#include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "absl/strings/string_view.h"
@@ -26,7 +24,6 @@
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/result/result.h"
@@ -40,20 +37,15 @@ class Cvdalloc : public vm_manager::VmmDependencyCommand {
   static Result<std::unique_ptr<Cvdalloc>> Create(
       const CuttlefishConfig::InstanceSpecific& instance);
 
-  // CommandSource
+  // VmmDependencyCommand
   Result<std::vector<MonitorCommand>> Commands() override;
-  std::string Name() const override;
   bool Enabled() const override;
-  std::unordered_set<SetupFeature*> Dependencies() const override;
-
-  // StatusCheckCommandSource
   Result<void> WaitForAvailability() override;
 
  private:
   Cvdalloc(const CuttlefishConfig::InstanceSpecific& instance, SharedFD socket,
            SharedFD their_socket);
 
-  Result<void> ResultSetup() override;
   Result<void> BinaryIsValid(absl::string_view path);
   StopperResult Stop();
 

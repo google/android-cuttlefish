@@ -18,13 +18,8 @@
 #include <ostream>
 #include <string_view>
 #include <utility>
-#include <vector>
 
-#include "fruit/fruit.h"
-
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
@@ -64,17 +59,6 @@ struct MonitorCommand {
       : command(std::move(command)),
         is_critical(category != ProcessCategory::kNonCriticalSupport),
         category(category) {}
-};
-
-class CommandSource : public virtual SetupFeature {
- public:
-  virtual ~CommandSource() = default;
-  virtual Result<std::vector<MonitorCommand>> Commands() = 0;
-};
-
-class StatusCheckCommandSource : public virtual CommandSource {
- public:
-  virtual Result<void> WaitForAvailability() = 0;
 };
 
 }  // namespace cuttlefish

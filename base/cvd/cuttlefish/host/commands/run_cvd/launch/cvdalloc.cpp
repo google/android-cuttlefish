@@ -22,7 +22,6 @@
 #include <mutex>
 #include <string>
 #include <tuple>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -36,7 +35,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/posix/stat.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/subprocess.h"
@@ -84,11 +82,7 @@ Result<std::vector<MonitorCommand>> Cvdalloc::Commands() {
   return commands;
 }
 
-std::string Cvdalloc::Name() const { return "Cvdalloc"; }
-
 bool Cvdalloc::Enabled() const { return instance_.use_cvdalloc(); }
-
-std::unordered_set<SetupFeature*> Cvdalloc::Dependencies() const { return {}; }
 
 Result<void> Cvdalloc::WaitForAvailability() {
   std::lock_guard<std::mutex> lock(availability_mutex_);
@@ -104,8 +98,6 @@ Result<void> Cvdalloc::WaitForAvailability() {
 
   return {};
 }
-
-Result<void> Cvdalloc::ResultSetup() { return {}; }
 
 Result<void> Cvdalloc::BinaryIsValid(absl::string_view path) {
   CF_EXPECT(Stat(path));

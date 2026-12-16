@@ -93,8 +93,6 @@ Result<std::vector<MonitorCommand>> VhostDeviceVsock::Commands() {
   return commands;
 }
 
-std::string VhostDeviceVsock::Name() const { return "VhostDeviceVsock"; }
-
 bool VhostDeviceVsock::Enabled() const { return instance_.vhost_user_vsock(); }
 
 Result<void> VhostDeviceVsock::WaitForAvailability() {

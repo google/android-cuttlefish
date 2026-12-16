@@ -17,14 +17,12 @@
 
 #include <memory>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
@@ -44,13 +42,9 @@ class WmediumdServer : public vm_manager::VmmDependencyCommand {
       const CuttlefishConfig::InstanceSpecific& instance,
       LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket);
 
-  // CommandSource
+  // VmmDependencyCommand
   Result<std::vector<MonitorCommand>> Commands() override;
-
-  // SetupFeature
-  std::string Name() const override;
   bool Enabled() const override;
-
   Result<void> WaitForAvailability() override;
 
  private:
@@ -58,9 +52,6 @@ class WmediumdServer : public vm_manager::VmmDependencyCommand {
                  const CuttlefishConfig::InstanceSpecific& instance,
                  LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket,
                  std::string config_path);
-
-  std::unordered_set<SetupFeature*> Dependencies() const override;
-  Result<void> ResultSetup() override;
 
   const CuttlefishConfig::EnvironmentSpecific& environment_;
   const CuttlefishConfig::InstanceSpecific instance_;

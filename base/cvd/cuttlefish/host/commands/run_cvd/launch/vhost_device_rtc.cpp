@@ -82,8 +82,6 @@ Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
   return commands;
 }
 
-std::string VhostDeviceRtc::Name() const { return "VhostDeviceRtc"; }
-
 bool VhostDeviceRtc::Enabled() const {
 #ifdef __linux__
   return instance_.vhost_user_rtc();

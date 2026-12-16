@@ -15,14 +15,11 @@
 
 #pragma once
 
-#include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
@@ -34,19 +31,12 @@ class VhostDeviceVsock : public vm_manager::VmmDependencyCommand {
                    const CuttlefishConfig::InstanceSpecific& instance,
                    const CuttlefishConfig& cfconfig);
 
-  // CommandSource
+  // VmmDependencyCommand
   Result<std::vector<MonitorCommand>> Commands() override;
-
-  // SetupFeature
-  std::string Name() const override;
   bool Enabled() const override;
-
   Result<void> WaitForAvailability() override;
 
  private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override { return {}; }
-
   LogTeeCreator& log_tee_;
   const CuttlefishConfig::InstanceSpecific instance_;
   const CuttlefishConfig& cfconfig_;

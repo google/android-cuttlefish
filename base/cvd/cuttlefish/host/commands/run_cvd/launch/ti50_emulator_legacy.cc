@@ -30,7 +30,6 @@
 #include <memory>
 #include <string>
 #include <thread>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -43,7 +42,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/io/read_exact.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/process/command.h"
@@ -189,8 +187,6 @@ Result<std::vector<MonitorCommand>> LegacyTi50Emulator::Commands() {
   return commands;
 }
 
-std::string LegacyTi50Emulator::Name() const { return "LegacyTi50Emulator"; }
-
 bool LegacyTi50Emulator::Enabled() const {
   return !instance_.ti50_emulator().empty();
 }
@@ -215,11 +211,5 @@ Result<void> LegacyTi50Emulator::WaitForAvailability() {
   CF_EXPECT(InitializeTpm(PerInstanceTi50Path(instance_, "direct_tpm_fifo")));
   return {};
 }
-
-std::unordered_set<SetupFeature*> LegacyTi50Emulator::Dependencies() const {
-  return {};
-}
-
-Result<void> LegacyTi50Emulator::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish
