@@ -16,6 +16,7 @@
 
 #include "cuttlefish/host/libs/gpu/cuda_loader.h"
 
+#include <cuda.h>
 #include <dlfcn.h>
 
 #include "cuttlefish/result/result.h"
