@@ -15,20 +15,18 @@
 
 #pragma once
 
-#include "fruit/fruit.h"
+#include <optional>
+#include <string>
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/frontend/webrtc/webrtc_command_channel.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-class WebRtcController : public SetupFeature {
+class WebRtcController {
  public:
-  INJECT(WebRtcController()) {};
-  std::string Name() const override { return "WebRtcController"; }
-  Result<void> ResultSetup() override;
+  static Result<WebRtcController> Create();
 
   SharedFD GetClientSocket() const;
   Result<void> SendStartRecordingCommand();
@@ -36,14 +34,11 @@ class WebRtcController : public SetupFeature {
   Result<void> SendScreenshotDisplayCommand(int display_number,
                                             const std::string& screenshot_path);
 
- protected:
+ private:
+  WebRtcController(SharedFD client_socket, SharedFD host_socket);
+
   SharedFD client_socket_;
   std::optional<WebrtcClientCommandChannel> command_channel_;
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
 };
-
-fruit::Component<WebRtcController> WebRtcControllerComponent();
 
 }  // namespace cuttlefish

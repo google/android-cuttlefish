@@ -190,7 +190,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@android_system_libbase//:file_logging",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -473,7 +472,6 @@ cf_cc_library(
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -670,10 +668,8 @@ cf_cc_library(
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_command_channel",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_commands_proto",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
         "@googleapis//google/rpc:code_cc_proto",
         "@googleapis//google/rpc:status_cc_proto",
     ],
