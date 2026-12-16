@@ -17,6 +17,7 @@
 #include "cuttlefish/host/libs/gpu/nvenc_capabilities.h"
 
 #include <ffnvcodec/nvEncodeAPI.h>
+#include <stdint.h>
 #include <string.h>
 
 #include <memory>
@@ -26,8 +27,8 @@
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/libs/gpu/cuda_context.h"
-#include "cuttlefish/host/libs/gpu/cuda_loader.h"
 #include "cuttlefish/host/libs/gpu/nvenc_loader.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
