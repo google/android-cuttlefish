@@ -321,6 +321,7 @@ Result<std::set<std::string>> PreservingOnResume(
   preserving.insert(absl::StrCat(MiscImage::kName, ".img"));
   preserving.insert("vmmtruststore.img");
   preserving.insert(absl::StrCat(MetadataImage::kName, ".img"));
+  preserving.insert("userdata.img");
   preserving.insert("persistent_vbmeta.img");
   preserving.insert("oemlock_secure");
   preserving.insert("oemlock_insecure");
@@ -334,7 +335,6 @@ Result<std::set<std::string>> PreservingOnResume(
     preserving.insert(kLogNameCrosvmOpenWrt);
     preserving.insert(kLogNameCrosvmOpenWrtBoot);
     preserving.insert(kLogNameMetrics);
-    preserving.insert("userdata.img");
   }
   if (InSandbox()) {
     preserving.insert(kLogNameLauncher);  // Created before `assemble_cvd` runs

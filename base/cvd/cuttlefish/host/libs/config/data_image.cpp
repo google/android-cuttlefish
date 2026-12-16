@@ -15,6 +15,7 @@
  */
 #include "cuttlefish/host/libs/config/data_image.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -128,10 +129,22 @@ std::string GetFsType(const std::string& path) {
   return blkid_out->substr(type_begin, type_end - type_begin);
 }
 
-enum class DataImageAction { kNoAction, kResizeImage, kCreateBlankImage };
+enum class DataImageAction {
+  kKeepNewDataImage,
+  kKeepExistingDataImage,
+  kResizeImage,
+  kCreateBlankImage,
+};
 
 static Result<DataImageAction> ChooseDataImageAction(
     const CuttlefishConfig::InstanceSpecific& instance) {
+  if (FileHasContent(instance.new_data_image())) {
+    return DataImageAction::kKeepNewDataImage;
+  }
+  if (FileHasContent(instance.os_composite_disk_path()) &&
+      FileHasContent(instance.data_image())) {
+    return DataImageAction::kKeepExistingDataImage;
+  }
   if (instance.data_policy() == DataImagePolicy::AlwaysCreate) {
     return DataImageAction::kCreateBlankImage;
   }
@@ -139,7 +152,7 @@ static Result<DataImageAction> ChooseDataImageAction(
     return DataImageAction::kCreateBlankImage;
   }
   if (instance.data_policy() == DataImagePolicy::UseExisting) {
-    return DataImageAction::kNoAction;
+    return DataImageAction::kKeepExistingDataImage;
   }
   auto current_fs_type = GetFsType(instance.data_image());
   if (current_fs_type != instance.userdata_format()) {
@@ -153,7 +166,7 @@ static Result<DataImageAction> ChooseDataImageAction(
   if (instance.data_policy() == DataImagePolicy::ResizeUpTo) {
     return DataImageAction::kResizeImage;
   }
-  return DataImageAction::kNoAction;
+  return DataImageAction::kKeepExistingDataImage;
 }
 
 }  // namespace
@@ -200,18 +213,21 @@ Result<void> CreateBlankSdcardImage(absl::string_view image, int num_mb) {
 
 Result<void> InitializeDataImage(
     const CuttlefishConfig::InstanceSpecific& instance) {
-  auto action = CF_EXPECT(ChooseDataImageAction(instance));
+  const DataImageAction action = CF_EXPECT(ChooseDataImageAction(instance));
   switch (action) {
-    case DataImageAction::kNoAction:
+    case DataImageAction::kKeepNewDataImage:
+      VLOG(0) << instance.new_data_image() << " exists. Not creating it.";
+      return {};
+    case DataImageAction::kKeepExistingDataImage:
       VLOG(0) << instance.data_image() << " exists. Not creating it.";
       return {};
     case DataImageAction::kCreateBlankImage: {
       if (Result<void, int> res = RemoveFile(instance.new_data_image());
-          !res.has_value()) {
+          !res.has_value() && res.error().Value() != ENOENT) {
         LOG(ERROR) << res.error();
       }
-      CF_EXPECT(instance.blank_data_image_mb() != 0,
-                "Expected `-blank_data_image_mb` to be set for "
+      CF_EXPECT(instance.blank_data_image_mb() > 0,
+                "Expected `-blank_data_image_mb` to be > 0 for "
                 "image creation.");
       CF_EXPECTF(CreateBlankEmptyImage(instance.new_data_image(),
                                        instance.blank_data_image_mb()),
@@ -220,8 +236,8 @@ Result<void> InitializeDataImage(
       return {};
     }
     case DataImageAction::kResizeImage: {
-      CF_EXPECT(instance.blank_data_image_mb() != 0,
-                "Expected `-blank_data_image_mb` to be set for "
+      CF_EXPECT(instance.blank_data_image_mb() > 0,
+                "Expected `-blank_data_image_mb` to be > 0 for "
                 "image resizing.");
       CF_EXPECTF(Copy(instance.data_image(), instance.new_data_image()),
                  "Failed to `cp {} {}`", instance.data_image(),
