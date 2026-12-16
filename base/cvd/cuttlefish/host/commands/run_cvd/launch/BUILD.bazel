@@ -111,8 +111,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
-        "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -296,7 +294,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
-        "@fruit",
     ],
 )
 
@@ -350,8 +347,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/process:command",
-        "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -380,7 +375,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -647,7 +641,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 

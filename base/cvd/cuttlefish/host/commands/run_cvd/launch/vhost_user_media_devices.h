@@ -15,15 +15,16 @@
 
 #pragma once
 
-#include <fruit/fruit.h>
+#include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<
-    fruit::Required<const CuttlefishConfig::InstanceSpecific, LogTeeCreator>>
-VhostUserMediaDevicesComponent();
+Result<std::vector<MonitorCommand>> VhostUserMediaDevicesCommands(
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee);
 
 }  // namespace cuttlefish
