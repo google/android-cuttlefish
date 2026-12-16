@@ -1,8 +1,9 @@
-name: Stable channel
+name: Release and stable channel
 
 on:
   release:
     types:
+      - published
       - released
       - edited
 
@@ -14,41 +15,59 @@ jobs:
     if: >-
       github.repository_owner == 'google' &&
       !github.event.release.draft &&
-      !github.event.release.prerelease &&
-      (github.event.action == 'released' || format('{0}', github.event.changes.make_latest.to) == 'true')
+      ((github.event.action == 'published' && github.event.release.prerelease) ||
+       github.event.action == 'released' ||
+       format('{0}', github.event.changes.make_latest.to) == 'true')
     runs-on: ubuntu-24.04
     outputs:
-      should-deploy: ${{ steps.check.outputs.should-deploy }}
+      deploy-channel: ${{ steps.check.outputs.deploy-channel }}
+      release-version: ${{ steps.check.outputs.release-version }}
     steps:
-      - name: Verify release is latest and matches vX.Y.Z
+      - name: Classify vX.Y.Z release event
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+          EVENT_ACTION: ${{ github.event.action }}
           REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Tag '${RELEASE_TAG}' does not match vX.Y.Z; skipping."
-            echo "should-deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          LATEST_TAG=$(gh api "repos/${REPO}/releases/latest" --jq '.tag_name')
-          echo "Release tag: ${RELEASE_TAG}, latest release tag: ${LATEST_TAG}"
-          if [[ "${RELEASE_TAG}" == "${LATEST_TAG}" ]]; then
-            echo "should-deploy=true" >> "$GITHUB_OUTPUT"
+          echo "release-version=${RELEASE_TAG#v}" >> "${GITHUB_OUTPUT}"
+          if [[ "${IS_PRERELEASE}" == "true" ]]; then
+            echo "deploy-channel=unstable" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if LATEST_JSON=$(gh api "repos/${REPO}/releases/latest" 2>&1); then
+            LATEST_TAG=$(jq -r '.tag_name // ""' <<< "${LATEST_JSON}")
+          elif [[ "${LATEST_JSON}" == *"HTTP 404"* ]]; then
+            LATEST_TAG=""
           else
-            echo "should-deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Failed to query latest release: ${LATEST_JSON}" >&2
+            exit 1
+          fi
+          echo "Release tag: ${RELEASE_TAG}, latest release tag: ${LATEST_TAG}, action: ${EVENT_ACTION}"
+          if [[ "${RELEASE_TAG}" == "${LATEST_TAG}" ]]; then
+            echo "deploy-channel=stable" >> "${GITHUB_OUTPUT}"
+          elif [[ "${EVENT_ACTION}" == "released" ]]; then
+            echo "deploy-channel=unstable" >> "${GITHUB_OUTPUT}"
           fi
 
   deploy:
     needs: check-latest
-    if: needs.check-latest.outputs.should-deploy == 'true'
+    if: needs.check-latest.outputs.deploy-channel != ''
     concurrency:
       group: stable-channel
       cancel-in-progress: false
     uses: ./.github/workflows/update-cache-and-deployment.yaml
     with:
       update-cache: false
-      deploy-channel: stable
+      deploy-channel: ${{ needs.check-latest.outputs.deploy-channel }}
+      release-version: ${{ needs.check-latest.outputs.release-version }}
+      update-channel-tag: ${{ needs.check-latest.outputs.deploy-channel == 'stable' }}
     secrets:
       artifact-registry-uploader-json-creds: ${{ secrets.ARTIFACT_REGISTRY_UPLOADER }}

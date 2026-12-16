@@ -14,6 +14,14 @@ on:
         required: false
         type: boolean
         default: false
+      release-version:
+        required: false
+        type: string
+        default: ''
+      update-channel-tag:
+        required: false
+        type: boolean
+        default: true
     secrets:
       artifact-registry-uploader-json-creds:
         required: true
@@ -33,7 +41,12 @@ jobs:
       id: define-version
       run: |
         TIME=$(date -u +'%Y%m%d%H%M')
-        case "${INPUTS_DEPLOY_CHANNEL}" in
+        VERSION_MODE="${INPUTS_RELEASE_VERSION:+release}"
+        case "${VERSION_MODE:-${INPUTS_DEPLOY_CHANNEL}}" in
+          release)
+            DEBIAN_VERSION="${INPUTS_RELEASE_VERSION}"
+            IMAGE_VERSION="${INPUTS_RELEASE_VERSION}"
+            ;;
           stable)
             # Debian package format                : X.Y.Z
             # Docker tag / os image version format : X.Y.Z
@@ -42,11 +55,12 @@ jobs:
             IMAGE_VERSION="${SEMVER}"
             ;;
           unstable)
-            # Debian package format                : X.Y~gitYYYYMMDDHHMM-<Github SHA 8 digit>
+            # Debian package format                : X.Y.Z~gitYYYYMMDDHHMM.<Github SHA 8 digit>
             # Docker tag / os image version format : X.Y-<Github SHA 8 digit>
             SEMVER=$(echo ${GITHUB_REF_NAME} | grep -oE '[0-9]+.[0-9]+')
             SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
-            DEBIAN_VERSION="${SEMVER}~git${TIME}.${SHORT_SHA}"
+            BASE_VERSION=$(sed -n '1s/.*(\([0-9]\+\.[0-9]\+\.[0-9]\+\)).*/\1/p' base/debian/changelog)
+            DEBIAN_VERSION="${BASE_VERSION}~git${TIME}.${SHORT_SHA}"
             IMAGE_VERSION="${SEMVER}-${SHORT_SHA}"
             ;;
           nightly)
@@ -67,6 +81,7 @@ jobs:
         echo "debian_version is $DEBIAN_VERSION"
       env:
         INPUTS_DEPLOY_CHANNEL: ${{ inputs.deploy-channel }}
+        INPUTS_RELEASE_VERSION: ${{ inputs.release-version }}
   update-cvd-test-bazel-cache:
     if: inputs.update-cache
     runs-on: ubuntu-22.04
@@ -252,7 +267,7 @@ jobs:
     - name: Build Gigabyte Ampere installer
       uses: ./.github/actions/build-gigabyte-ampere-cuttlefish-installer
       with:
-        deploy-channel: ${{ inputs.deploy-channel }}
+        deploy-channel: ${{ inputs.release-version != '' && 'stable' || inputs.deploy-channel }}
         debian-version: ${{ needs.set-variables.outputs.debian-version }}
     - name: Authentication on GCP project android-cuttlefish-artifacts
       uses: 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'  # v3
@@ -263,6 +278,7 @@ jobs:
       with:
         deploy-channel: ${{ inputs.deploy-channel }}
         image-version: ${{ needs.set-variables.outputs.image-version }}
+        update-channel-tag: ${{ inputs.update-channel-tag }}
         path: ./gigabyte-ampere-cuttlefish-installer
 
   deploy-docker-image-amd64:
@@ -371,4 +387,5 @@ jobs:
       run: .github/scripts/deploy-docker-manifest.sh
       env:
         INPUTS_DEPLOY_CHANNEL: ${{ inputs.deploy-channel }}
+        INPUTS_UPDATE_CHANNEL_TAG: ${{ inputs.update-channel-tag }}
         NEEDS_SET_VARIABLES_OUTPUTS_IMAGE_VERSION: ${{ needs.set-variables.outputs.image-version }}
