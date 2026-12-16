@@ -27,9 +27,6 @@
 #include <vector>
 
 #include "absl/log/log.h"
-#include "fruit/component.h"
-#include "fruit/injector.h"
-#include "fruit/macro.h"
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
@@ -87,8 +84,6 @@
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
 #include "cuttlefish/host/libs/config/fastboot/launch.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/host/libs/version/version.h"
@@ -98,64 +93,6 @@
 
 namespace cuttlefish {
 namespace {
-
-class InstanceLifecycle : public LateInjected {
- public:
-  INJECT(InstanceLifecycle(ServerLoop& server_loop,
-                           KernelLogMonitor& kernel_log_monitor))
-      : server_loop_(server_loop), kernel_log_monitor_(kernel_log_monitor) {}
-
-  Result<void> LateInject(fruit::Injector<>& injector) override {
-    setup_features_ = injector.getMultibindings<SetupFeature>();
-    return {};
-  }
-
-  Result<void> Run(std::vector<MonitorCommand> commands) {
-    {
-      CF_TRACE("RunFeatureSetup");
-      CF_EXPECT(SetupFeature::RunSetup(setup_features_));
-    }
-
-    std::vector<MonitorCommand> all_commands;
-    all_commands.emplace_back(std::move(kernel_log_monitor_).BuildCommand());
-    for (MonitorCommand& command : commands) {
-      all_commands.push_back(std::move(command));
-    }
-
-    {
-      CF_TRACE("RunServerLoop");
-      CF_EXPECT(server_loop_.Run(std::move(all_commands)));
-    }
-
-    return {};
-  }
-
- private:
-  ServerLoop& server_loop_;
-  KernelLogMonitor& kernel_log_monitor_;
-  std::vector<SetupFeature*> setup_features_;
-};
-
-fruit::Component<> runCvdComponent(
-    const CuttlefishConfig* config,
-    const CuttlefishConfig::InstanceSpecific* instance,
-    const SnapshotControlFiles* snapshot_control_files,
-    const SharedFD* fg_launcher_pipe, KernelLogMonitor* kernel_log_monitor,
-    WebRtcController* webrtc_controller,
-    const vm_manager::VmManager* vm_manager) {
-  return fruit::createComponent()
-      .addMultibinding<InstanceLifecycle, InstanceLifecycle>()
-      .addMultibinding<LateInjected, InstanceLifecycle>()
-      .bindInstance(*config)
-      .bindInstance(*instance)
-      .bindInstance(*snapshot_control_files)
-      .bindInstance(*fg_launcher_pipe)
-      .bindInstance(*kernel_log_monitor)
-      .bindInstance(*webrtc_controller)
-      .bindInstance(*vm_manager)
-      .install(bootStateMachineComponent)
-      .install(serverLoopComponent);
-}
 
 void AppendCommands(std::vector<MonitorCommand>& dest, MonitorCommand command) {
   dest.push_back(std::move(command));
@@ -348,6 +285,20 @@ Result<void> RunCvdMain(int argc, char** argv) {
                  CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
                                             kernel_log_monitor)));
 
+  const std::unique_ptr<vm_manager::VmManager> vmm =
+      vm_manager::GetVmManager(config->vm_manager(), instance.target_arch());
+  CF_EXPECTF(vmm && vmm->IsSupported(),
+             "Invalid or unsupported VMM/Arch: \"{}\" \"{}\"",
+             config->vm_manager(), static_cast<int>(instance.target_arch()));
+
+  const std::unique_ptr<CvdBootStateMachine> boot_state_machine =
+      CF_EXPECT(CvdBootStateMachine::Start(
+          *config, instance, fg_launcher_pipe,
+          CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe()), *vmm));
+
+  // All kernel log subscribers have now registered their pipes.
+  AppendCommands(commands, std::move(kernel_log_monitor).BuildCommand());
+
   // VMM processes must be appended after all vhost-user and dependency
   // processes so they are stopped before their backends on shutdown.
 #ifdef __linux__
@@ -355,26 +306,15 @@ Result<void> RunCvdMain(int argc, char** argv) {
                                *config, environment, instance, log_tee,
                                *wmediumd_server, *cvdalloc)));
 #endif
-  const std::unique_ptr<vm_manager::VmManager> vmm =
-      vm_manager::GetVmManager(config->vm_manager(), instance.target_arch());
-  CF_EXPECTF(vmm && vmm->IsSupported(),
-             "Invalid or unsupported VMM/Arch: \"{}\" \"{}\"",
-             config->vm_manager(), static_cast<int>(instance.target_arch()));
   AppendCommands(commands,
                  CF_EXPECT(vmm->StartCommands(*config, adb_config, vmm_deps)));
 
-  fruit::Injector<> injector(
-      runCvdComponent, config, &instance, &snapshot_control_files,
-      &fg_launcher_pipe, &kernel_log_monitor, &webrtc_controller, vmm.get());
-
-  for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
-    CF_EXPECT(late_injected->LateInject(injector));
+  const std::unique_ptr<ServerLoop> server_loop = CF_EXPECT(ServerLoop::Create(
+      *config, instance, snapshot_control_files, webrtc_controller));
+  {
+    CF_TRACE("RunServerLoop");
+    CF_EXPECT(server_loop->Run(std::move(commands)));  // Should not return
   }
-
-  auto instance_bindings = injector.getMultibindings<InstanceLifecycle>();
-  CF_EXPECT(instance_bindings.size() == 1);
-  CF_EXPECT(
-      instance_bindings[0]->Run(std::move(commands)));  // Should not return
 
   return CF_ERR("The server loop returned, it should never happen!!");
 }

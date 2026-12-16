@@ -24,12 +24,13 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
@@ -38,9 +39,6 @@
 #include "absl/strings/string_view.h"
 #include "absl/time/time.h"
 #include "android-base/file.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 #include "gflags/gflags.h"
 #include "grpcpp/client_context.h"
 #include "grpcpp/create_channel.h"
@@ -57,14 +55,12 @@
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.grpc.pb.h"
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.pb.h"
 #include "cuttlefish/host/commands/run_cvd/daemonize_launcher.h"
-#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/wattson_rebalance_threads.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/command_util/util.h"
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/posix/strerror.h"
@@ -95,478 +91,453 @@ Result<void> MoveSelfToCgroup(absl::string_view id) {
   return {};
 }
 
-// Maintains the state of the boot process, once a final state is reached
-// (success or failure) it sends the appropriate exit code to the foreground
-// launcher process
-class CvdBootStateMachine : public SetupFeature {
- public:
-  INJECT(CvdBootStateMachine(
-      const CuttlefishConfig& config, const SharedFD& fg_launcher_pipe,
-      KernelLogMonitor& kernel_log_monitor,
-      const vm_manager::VmManager& vm_manager,
-      const CuttlefishConfig::InstanceSpecific& instance))
-      : config_(config),
-        fg_launcher_pipe_(fg_launcher_pipe),
-        kernel_log_monitor_(kernel_log_monitor),
-        vm_manager_(vm_manager),
-        instance_(instance),
-        state_(kBootStarted) {}
+}  // namespace
 
-  ~CvdBootStateMachine() {
-    CancelTimeout();
+CvdBootStateMachine::CvdBootStateMachine(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    SharedFD fg_launcher_pipe, const vm_manager::VmManager& vm_manager)
+    : config_(config),
+      fg_launcher_pipe_(std::move(fg_launcher_pipe)),
+      vm_manager_(vm_manager),
+      instance_(instance),
+      state_(kBootStarted) {}
 
-    if (interrupt_fd_write_->IsOpen()) {
-      char c = 1;
-      CHECK_EQ(interrupt_fd_write_->Write(&c, 1), 1)
-          << interrupt_fd_write_->StrError();
-    }
-    if (boot_event_handler_.joinable()) {
-      boot_event_handler_.join();
-    }
-    if (timeout_thread_.joinable()) {
-      timeout_thread_.join();
-    }
-    if (restore_complete_stop_write_->IsOpen()) {
-      char c = 1;
-      CHECK_EQ(restore_complete_stop_write_->Write(&c, 1), 1)
-          << restore_complete_stop_write_->StrError();
-    }
-    if (restore_complete_handler_.joinable()) {
-      restore_complete_handler_.join();
-    }
+Result<std::unique_ptr<CvdBootStateMachine>> CvdBootStateMachine::Start(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    SharedFD fg_launcher_pipe, SharedFD boot_events_pipe,
+    const vm_manager::VmManager& vm_manager) {
+  std::unique_ptr<CvdBootStateMachine> machine(new CvdBootStateMachine(
+      config, instance, std::move(fg_launcher_pipe), vm_manager));
+  CF_EXPECT(machine->InitializeAndStart(std::move(boot_events_pipe)));
+  return machine;
+}
+
+CvdBootStateMachine::~CvdBootStateMachine() {
+  CancelTimeout();
+
+  if (interrupt_fd_write_->IsOpen()) {
+    char c = 1;
+    CHECK_EQ(interrupt_fd_write_->Write(&c, 1), 1)
+        << interrupt_fd_write_->StrError();
   }
-
-  void CancelTimeout() {
-    {
-      std::unique_lock<std::mutex> lock(timeout_mutex_);
-      timeout_done_ = true;
-    }
-    timeout_cv_.notify_all();
+  if (boot_event_handler_.joinable()) {
+    boot_event_handler_.join();
   }
-
-  // SetupFeature
-  std::string Name() const override { return "CvdBootStateMachine"; }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override {
-    CF_EXPECT(SharedFD::Pipe(&interrupt_fd_read_, &interrupt_fd_write_));
-    CF_EXPECT(interrupt_fd_read_->IsOpen(), interrupt_fd_read_->StrError());
-    CF_EXPECT(interrupt_fd_write_->IsOpen(), interrupt_fd_write_->StrError());
-    if (FLAGS_reboot_notification_fd >= 0) {
-      reboot_notification_ = SharedFD::Dup(FLAGS_reboot_notification_fd);
-      CF_EXPECTF(reboot_notification_->IsOpen(),
-                 "Could not dup fd given for reboot_notification_fd: {}",
-                 reboot_notification_->StrError());
-      close(FLAGS_reboot_notification_fd);
-    }
-    SharedFD boot_events_pipe =
-        CF_EXPECT(kernel_log_monitor_.CreateSubscriberPipe());
-    CF_EXPECTF(boot_events_pipe->IsOpen(), "Could not get boot events pipe: {}",
-               boot_events_pipe->StrError());
-
-    // Pipe to tell `ThreadLoop` that the restore is complete.
-    SharedFD restore_complete_pipe, restore_complete_pipe_write;
-    // Pipe to tell `restore_complete_handler_` thread to give up.
-    // It isn't perfect, can only break out of the `WaitForRestoreComplete`
-    // step.
-    SharedFD restore_complete_stop_read;
-    if (IsRestoring(config_)) {
-      CF_EXPECT(
-          SharedFD::Pipe(&restore_complete_pipe, &restore_complete_pipe_write),
-          "unable to create pipe");
-      CF_EXPECT(SharedFD::Pipe(&restore_complete_stop_read,
-                               &restore_complete_stop_write_),
-                "unable to create pipe");
-
-      restore_complete_handler_ = std::thread(
-          [this, restore_complete_pipe_write, restore_complete_stop_read]() {
-            const auto result =
-                vm_manager_.WaitForRestoreComplete(restore_complete_stop_read);
-            CHECK(result.has_value())
-                << "Failed to wait for restore complete: " << result.error();
-            if (!result.value()) {
-              return;
-            }
-
-            Result<Fd> restore_adbd_pipe = Fd::Open(
-                RestoreAdbdPipeName(config_.ForDefaultInstance()), O_WRONLY);
-            CHECK(restore_adbd_pipe.has_value())
-                << "Error opening adbd restore pipe: "
-                << restore_adbd_pipe.error();
-            Result<void, int> write_res = WriteExact(*restore_adbd_pipe, "2");
-            CHECK(write_res.has_value())
-                << "Error writing to adbd restore pipe: " << write_res.error()
-                << ". This is unrecoverable.";
-
-            // Restart network service in OpenWRT, broken on restore.
-            CHECK(FileExists(instance_.grpc_socket_path() +
-                             "/OpenwrtControlServer.sock"))
-                << "unable to find grpc socket for OpenwrtControlServer";
-            auto openwrt_channel =
-                grpc::CreateChannel("unix:" + instance_.grpc_socket_path() +
-                                        "/OpenwrtControlServer.sock",
-                                    grpc::InsecureChannelCredentials());
-            auto stub_ = OpenwrtControlService::NewStub(openwrt_channel);
-            LuciRpcRequest request;
-            request.set_subpath("sys");
-            request.set_method("exec");
-            request.add_params("service network restart");
-            LuciRpcReply response;
-            ClientContext context;
-            grpc::Status status = stub_->LuciRpc(&context, request, &response);
-            CHECK(status.ok())
-                << "Failed to send network service reset" << status.error_code()
-                << ": " << status.error_message();
-            VLOG(0) << "OpenWRT `service network restart` response: "
-                    << response.result();
-
-            auto SubtoolPath = [](const std::string& subtool_name) {
-              auto my_own_dir = android::base::GetExecutableDirectory();
-              std::stringstream subtool_path_stream;
-              subtool_path_stream << my_own_dir << "/" << subtool_name;
-              auto subtool_path = subtool_path_stream.str();
-              if (my_own_dir.empty() || !FileExists(subtool_path)) {
-                return HostBinaryPath(subtool_name);
-              }
-              return subtool_path;
-            };
-            // Connect adb.
-            Command adb_connect(SubtoolPath("adb"));
-            adb_connect.SetWorkingDirectory("/");
-            adb_connect.AddParameter("connect").AddParameter(
-                instance_.adb_ip_and_port());
-            CHECK_EQ(adb_connect.Start().Wait(), 0)
-                << "Failed to run adb connect";
-            // Run the in-guest post-restore script.
-            Command adb_command(SubtoolPath("adb"));
-            // Avoid the adb server being started in the runtime directory and
-            // looking like a process that is still using the directory.
-            adb_command.SetWorkingDirectory("/");
-            adb_command.AddParameter("-s").AddParameter(
-                instance_.adb_ip_and_port());
-            adb_command.AddParameter("wait-for-device");
-            adb_command.AddParameter("shell");
-            adb_command.AddParameter(
-                "su root /vendor/bin/snapshot_hook_post_resume");
-            CHECK_EQ(adb_command.Start().Wait(), 0)
-                << "Failed to run su root "
-                   "/vendor/bin/snapshot_hook_post_resume";
-            // Done last so that adb is more likely to be ready.
-            CHECK(cuttlefish::WriteAll(restore_complete_pipe_write, "1") == 1)
-                << "Error writing to restore complete pipe: "
-                << restore_complete_pipe_write->StrError()
-                << ". This is unrecoverable.";
-          });
-    }
-
-    boot_event_handler_ =
-        std::thread([this, boot_events_pipe, restore_complete_pipe]() {
-          ThreadLoop(boot_events_pipe, restore_complete_pipe);
-        });
-
-    timeout_thread_ = std::thread([this]() { TimeoutThreadLoop(); });
-
-    return {};
+  if (timeout_thread_.joinable()) {
+    timeout_thread_.join();
   }
+  if (restore_complete_stop_write_->IsOpen()) {
+    char c = 1;
+    CHECK_EQ(restore_complete_stop_write_->Write(&c, 1), 1)
+        << restore_complete_stop_write_->StrError();
+  }
+  if (restore_complete_handler_.joinable()) {
+    restore_complete_handler_.join();
+  }
+}
 
-  void ThreadLoop(SharedFD boot_events_pipe, SharedFD restore_complete_pipe) {
-    while (true) {
-      std::vector<PollSharedFd> poll_shared_fd = {
-          {
-              .fd = boot_events_pipe,
-              .events = POLLIN | POLLHUP,
-          },
-          {
-              .fd = restore_complete_pipe,
-              .events = restore_complete_pipe->IsOpen()
-                            ? (short)(POLLIN | POLLHUP)
-                            : (short)0,
-          },
-          {
-              .fd = interrupt_fd_read_,
-              .events = POLLIN | POLLHUP,
-          },
+void CvdBootStateMachine::CancelTimeout() {
+  {
+    std::unique_lock<std::mutex> lock(timeout_mutex_);
+    timeout_done_ = true;
+  }
+  timeout_cv_.notify_all();
+}
+
+Result<void> CvdBootStateMachine::InitializeAndStart(
+    SharedFD boot_events_pipe) {
+  CF_EXPECT(SharedFD::Pipe(&interrupt_fd_read_, &interrupt_fd_write_));
+  CF_EXPECT(interrupt_fd_read_->IsOpen(), interrupt_fd_read_->StrError());
+  CF_EXPECT(interrupt_fd_write_->IsOpen(), interrupt_fd_write_->StrError());
+  if (FLAGS_reboot_notification_fd >= 0) {
+    reboot_notification_ = SharedFD::Dup(FLAGS_reboot_notification_fd);
+    CF_EXPECTF(reboot_notification_->IsOpen(),
+               "Could not dup fd given for reboot_notification_fd: {}",
+               reboot_notification_->StrError());
+    close(FLAGS_reboot_notification_fd);
+  }
+  CF_EXPECTF(boot_events_pipe->IsOpen(), "Could not get boot events pipe: {}",
+             boot_events_pipe->StrError());
+
+  // Pipe to tell `ThreadLoop` that the restore is complete.
+  SharedFD restore_complete_pipe, restore_complete_pipe_write;
+  // Pipe to tell `restore_complete_handler_` thread to give up.
+  // It isn't perfect, can only break out of the `WaitForRestoreComplete`
+  // step.
+  SharedFD restore_complete_stop_read;
+  if (IsRestoring(config_)) {
+    CF_EXPECT(
+        SharedFD::Pipe(&restore_complete_pipe, &restore_complete_pipe_write),
+        "unable to create pipe");
+    CF_EXPECT(SharedFD::Pipe(&restore_complete_stop_read,
+                             &restore_complete_stop_write_),
+              "unable to create pipe");
+
+    restore_complete_handler_ = std::thread([this, restore_complete_pipe_write,
+                                             restore_complete_stop_read]() {
+      const auto result =
+          vm_manager_.WaitForRestoreComplete(restore_complete_stop_read);
+      CHECK(result.has_value())
+          << "Failed to wait for restore complete: " << result.error();
+      if (!result.value()) {
+        return;
+      }
+
+      Result<Fd> restore_adbd_pipe =
+          Fd::Open(RestoreAdbdPipeName(config_.ForDefaultInstance()), O_WRONLY);
+      CHECK(restore_adbd_pipe.has_value())
+          << "Error opening adbd restore pipe: " << restore_adbd_pipe.error();
+      Result<void, int> write_res = WriteExact(*restore_adbd_pipe, "2");
+      CHECK(write_res.has_value())
+          << "Error writing to adbd restore pipe: " << write_res.error()
+          << ". This is unrecoverable.";
+
+      // Restart network service in OpenWRT, broken on restore.
+      CHECK(FileExists(instance_.grpc_socket_path() +
+                       "/OpenwrtControlServer.sock"))
+          << "unable to find grpc socket for OpenwrtControlServer";
+      auto openwrt_channel = grpc::CreateChannel(
+          "unix:" + instance_.grpc_socket_path() + "/OpenwrtControlServer.sock",
+          grpc::InsecureChannelCredentials());
+      auto stub_ = OpenwrtControlService::NewStub(openwrt_channel);
+      LuciRpcRequest request;
+      request.set_subpath("sys");
+      request.set_method("exec");
+      request.add_params("service network restart");
+      LuciRpcReply response;
+      ClientContext context;
+      grpc::Status status = stub_->LuciRpc(&context, request, &response);
+      CHECK(status.ok()) << "Failed to send network service reset"
+                         << status.error_code() << ": "
+                         << status.error_message();
+      VLOG(0) << "OpenWRT `service network restart` response: "
+              << response.result();
+
+      auto SubtoolPath = [](const std::string& subtool_name) {
+        auto my_own_dir = android::base::GetExecutableDirectory();
+        std::stringstream subtool_path_stream;
+        subtool_path_stream << my_own_dir << "/" << subtool_name;
+        auto subtool_path = subtool_path_stream.str();
+        if (my_own_dir.empty() || !FileExists(subtool_path)) {
+          return HostBinaryPath(subtool_name);
+        }
+        return subtool_path;
       };
-      // fg_launcher_pipe will be closed after the exit code is reported.
-      if (fg_launcher_pipe_->IsOpen()) {
-        poll_shared_fd.emplace_back(PollSharedFd{
-            .fd = fg_launcher_pipe_,
-            .events = POLLERR,
-        });
+      // Connect adb.
+      Command adb_connect(SubtoolPath("adb"));
+      adb_connect.SetWorkingDirectory("/");
+      adb_connect.AddParameter("connect").AddParameter(
+          instance_.adb_ip_and_port());
+      CHECK_EQ(adb_connect.Start().Wait(), 0) << "Failed to run adb connect";
+      // Run the in-guest post-restore script.
+      Command adb_command(SubtoolPath("adb"));
+      // Avoid the adb server being started in the runtime directory and
+      // looking like a process that is still using the directory.
+      adb_command.SetWorkingDirectory("/");
+      adb_command.AddParameter("-s").AddParameter(instance_.adb_ip_and_port());
+      adb_command.AddParameter("wait-for-device");
+      adb_command.AddParameter("shell");
+      adb_command.AddParameter("su root /vendor/bin/snapshot_hook_post_resume");
+      CHECK_EQ(adb_command.Start().Wait(), 0)
+          << "Failed to run su root "
+             "/vendor/bin/snapshot_hook_post_resume";
+      // Done last so that adb is more likely to be ready.
+      CHECK(cuttlefish::WriteAll(restore_complete_pipe_write, "1") == 1)
+          << "Error writing to restore complete pipe: "
+          << restore_complete_pipe_write->StrError()
+          << ". This is unrecoverable.";
+    });
+  }
+
+  boot_event_handler_ =
+      std::thread([this, boot_events_pipe, restore_complete_pipe]() {
+        ThreadLoop(boot_events_pipe, restore_complete_pipe);
+      });
+
+  timeout_thread_ = std::thread([this]() { TimeoutThreadLoop(); });
+
+  return {};
+}
+
+void CvdBootStateMachine::ThreadLoop(SharedFD boot_events_pipe,
+                                     SharedFD restore_complete_pipe) {
+  while (true) {
+    std::vector<PollSharedFd> poll_shared_fd = {
+        {
+            .fd = boot_events_pipe,
+            .events = POLLIN | POLLHUP,
+        },
+        {
+            .fd = restore_complete_pipe,
+            .events = restore_complete_pipe->IsOpen()
+                          ? (short)(POLLIN | POLLHUP)
+                          : (short)0,
+        },
+        {
+            .fd = interrupt_fd_read_,
+            .events = POLLIN | POLLHUP,
+        },
+    };
+    // fg_launcher_pipe will be closed after the exit code is reported.
+    if (fg_launcher_pipe_->IsOpen()) {
+      poll_shared_fd.emplace_back(PollSharedFd{
+          .fd = fg_launcher_pipe_,
+          .events = POLLERR,
+      });
+    }
+    int result = SharedFD::Poll(poll_shared_fd, -1);
+    // interrupt_fd_read_
+    if (poll_shared_fd[2].revents & POLLIN) {
+      return;
+    }
+    if (result < 0) {
+      PLOG(FATAL) << "Failed to call Select";
+      return;
+    }
+    // boot_events_pipe
+    if (poll_shared_fd[0].revents & POLLHUP) {
+      LOG(ERROR) << "Failed to read a complete kernel log boot event.";
+      state_ |= kGuestBootFailed;
+      if (MaybeWriteNotification()) {
+        break;
       }
-      int result = SharedFD::Poll(poll_shared_fd, -1);
-      // interrupt_fd_read_
-      if (poll_shared_fd[2].revents & POLLIN) {
-        return;
-      }
-      if (result < 0) {
-        PLOG(FATAL) << "Failed to call Select";
-        return;
-      }
-      // boot_events_pipe
-      if (poll_shared_fd[0].revents & POLLHUP) {
-        LOG(ERROR) << "Failed to read a complete kernel log boot event.";
-        state_ |= kGuestBootFailed;
-        if (MaybeWriteNotification()) {
-          break;
-        }
-      }
-      // fg_launcher_pipe_
-      if (poll_shared_fd.size() >= 4 && poll_shared_fd[3].revents & POLLERR) {
-        LOG(ERROR)
-            << "Foreground launcher closed the pipe, launch is cancelled";
-        // The foreground process was cancelled (possibly through a SIGINT) if
-        // the pipe was closed. This process needs to exit as result so the
-        // other processes in the group also terminate.
-        std::exit(kPipeIOError);
-      }
-      if (poll_shared_fd[0].revents & POLLIN) {
-        auto sent_code = OnBootEvtReceived(boot_events_pipe);
-        if (sent_code) {
-          if (!BootCompleted()) {
-            if (!instance_.fail_fast()) {
-              LOG(ERROR) << "Device running, likely in a bad state";
-              break;
-            }
-            auto monitor_res = GetLauncherMonitorFromInstance(instance_, 5);
-            CHECK(monitor_res.has_value()) << monitor_res.error();
-            auto fail_res = RunLauncherAction(
-                *monitor_res, LauncherAction::kFail, std::optional<int>());
-            CHECK(fail_res.has_value()) << fail_res.error();
-          }
-          break;
-        }
-      }
-      // restore_complete_pipe
-      if (poll_shared_fd[1].revents & POLLIN) {
-        char buff[1];
-        if (!restore_complete_pipe->Read(buff, 1).has_value()) {
-          LOG(ERROR) << "Could not read restore pipe: "
-                     << restore_complete_pipe->StrError();
-          state_ |= kGuestBootFailed;
-          if (MaybeWriteNotification()) {
+    }
+    // fg_launcher_pipe_
+    if (poll_shared_fd.size() >= 4 && poll_shared_fd[3].revents & POLLERR) {
+      LOG(ERROR) << "Foreground launcher closed the pipe, launch is cancelled";
+      // The foreground process was cancelled (possibly through a SIGINT) if
+      // the pipe was closed. This process needs to exit as result so the
+      // other processes in the group also terminate.
+      std::exit(kPipeIOError);
+    }
+    if (poll_shared_fd[0].revents & POLLIN) {
+      auto sent_code = OnBootEvtReceived(boot_events_pipe);
+      if (sent_code) {
+        if (!BootCompleted()) {
+          if (!instance_.fail_fast()) {
+            LOG(ERROR) << "Device running, likely in a bad state";
             break;
           }
+          auto monitor_res = GetLauncherMonitorFromInstance(instance_, 5);
+          CHECK(monitor_res.has_value()) << monitor_res.error();
+          auto fail_res = RunLauncherAction(*monitor_res, LauncherAction::kFail,
+                                            std::optional<int>());
+          CHECK(fail_res.has_value()) << fail_res.error();
         }
-        state_ |= kGuestBootCompleted;
-        if (MaybeWriteNotification()) {
-          break;
-        }
+        break;
       }
-      if (poll_shared_fd[1].revents & POLLHUP) {
-        LOG(ERROR) << "restore_complete_pipe closed unexpectedly";
+    }
+    // restore_complete_pipe
+    if (poll_shared_fd[1].revents & POLLIN) {
+      char buff[1];
+      if (!restore_complete_pipe->Read(buff, 1).has_value()) {
+        LOG(ERROR) << "Could not read restore pipe: "
+                   << restore_complete_pipe->StrError();
         state_ |= kGuestBootFailed;
         if (MaybeWriteNotification()) {
           break;
         }
       }
+      state_ |= kGuestBootCompleted;
+      if (MaybeWriteNotification()) {
+        break;
+      }
     }
-
-    // On a successful boot, keep draining events. If boot was unsuccessful,
-    // then run_cvd will get shut down anyway.
-    if (state_ &= kGuestBootCompleted) {
-      DrainBootEventPipe(boot_events_pipe);
+    if (poll_shared_fd[1].revents & POLLHUP) {
+      LOG(ERROR) << "restore_complete_pipe closed unexpectedly";
+      state_ |= kGuestBootFailed;
+      if (MaybeWriteNotification()) {
+        break;
+      }
     }
   }
 
-  void TimeoutThreadLoop() {
-    auto timeout = std::chrono::seconds(FLAGS_boot_timeout_secs);
-    bool done = false;
-    std::string formatted_timeout =
-        absl::FormatDuration(absl::Seconds(FLAGS_boot_timeout_secs));
+  // On a successful boot, keep draining events. If boot was unsuccessful,
+  // then run_cvd will get shut down anyway.
+  if (state_ &= kGuestBootCompleted) {
+    DrainBootEventPipe(boot_events_pipe);
+  }
+}
 
-    if (ShouldDisableTimeout()) {
+void CvdBootStateMachine::TimeoutThreadLoop() {
+  auto timeout = std::chrono::seconds(FLAGS_boot_timeout_secs);
+  bool done = false;
+  std::string formatted_timeout =
+      absl::FormatDuration(absl::Seconds(FLAGS_boot_timeout_secs));
+
+  if (ShouldDisableTimeout()) {
+    return;
+  }
+
+  LOG(INFO) << "TimeoutThreadLoop: waiting for " << formatted_timeout;
+
+  {
+    std::unique_lock<std::mutex> lock(timeout_mutex_);
+    done =
+        timeout_cv_.wait_for(lock, timeout, [this]() { return timeout_done_; });
+  }
+
+  if (done) {
+    return;
+  }
+
+  LOG(ERROR)
+      << "TimeoutThreadLoop: Did not receive boot completion event after "
+      << formatted_timeout;
+  auto monitor_res =
+      GetLauncherMonitorFromInstance(instance_, /* timeout_seconds= */ 5);
+  if (!monitor_res.has_value()) {
+    LOG(ERROR) << "TimeoutThreadLoop: Failed to get launcher monitor: "
+               << monitor_res.error();
+    LOG(FATAL) << "TimeoutThreadLoop: Startup timeout expired and couldn't "
+                  "cleanly shut down.";
+  }
+
+  auto fail_res = RunLauncherAction(*monitor_res, LauncherAction::kFail,
+                                    std::optional<int>());
+  if (!fail_res.has_value()) {
+    LOG(ERROR) << "TimeoutThreadLoop: Failed to send fail action: "
+               << fail_res.error();
+    LOG(FATAL) << "TimeoutThreadLoop: Startup timeout expired and couldn't "
+                  "cleanly shut down.";
+  }
+}
+
+bool CvdBootStateMachine::ShouldDisableTimeout() const {
+  if (FLAGS_boot_timeout_secs <= 0) {
+    return true;
+  }
+  bool is_flag_default =
+      gflags::GetCommandLineFlagInfoOrDie("boot_timeout_secs").is_default;
+  if (is_flag_default &&
+      (VmManagerIsQemu(config_) || VmManagerIsGem5(config_))) {
+    return true;
+  }
+  return false;
+}
+
+// Continue consuming events from boot_events_pipe, until an interrupt is sent
+// via interrupt_fd_read_.
+//
+// This is required as events are forwarded to run_cvd from
+// kernel_log_monitor, which is listening to the FIFO from the virtual
+// machine. If we don't keep consuming events from this pipe, then we can
+// cause a full kernel lockup as all of the FIFOs between the VM and ourselves
+// get filled up, eventually causing the virtio driver to fail to write to the
+// VMM.
+void CvdBootStateMachine::DrainBootEventPipe(SharedFD boot_events_pipe) {
+  while (true) {
+    std::vector<PollSharedFd> poll_shared_fd = {
+        {
+            .fd = boot_events_pipe,
+            .events = POLLIN | POLLHUP,
+        },
+        {
+            .fd = interrupt_fd_read_,
+            .events = POLLIN | POLLHUP,
+        },
+    };
+    int result = SharedFD::Poll(poll_shared_fd, -1);
+
+    // interrupt_fd_read_
+    if (poll_shared_fd[1].revents & POLLIN) {
+      return;
+    }
+    if (result < 0) {
+      PLOG(FATAL) << "Failed to call Select";
       return;
     }
 
-    LOG(INFO) << "TimeoutThreadLoop: waiting for " << formatted_timeout;
-
-    {
-      std::unique_lock<std::mutex> lock(timeout_mutex_);
-      done = timeout_cv_.wait_for(lock, timeout,
-                                  [this]() { return timeout_done_; });
-    }
-
-    if (done) {
+    // boot_events_pipe
+    if (poll_shared_fd[0].revents & POLLHUP) {
+      LOG(ERROR) << "Failed to read a complete kernel event.";
       return;
     }
-
-    LOG(ERROR)
-        << "TimeoutThreadLoop: Did not receive boot completion event after "
-        << formatted_timeout;
-    auto monitor_res =
-        GetLauncherMonitorFromInstance(instance_, /* timeout_seconds= */ 5);
-    if (!monitor_res.has_value()) {
-      LOG(ERROR) << "TimeoutThreadLoop: Failed to get launcher monitor: "
-                 << monitor_res.error();
-      LOG(FATAL) << "TimeoutThreadLoop: Startup timeout expired and couldn't "
-                    "cleanly shut down.";
-    }
-
-    auto fail_res = RunLauncherAction(*monitor_res, LauncherAction::kFail,
-                                      std::optional<int>());
-    if (!fail_res.has_value()) {
-      LOG(ERROR) << "TimeoutThreadLoop: Failed to send fail action: "
-                 << fail_res.error();
-      LOG(FATAL) << "TimeoutThreadLoop: Startup timeout expired and couldn't "
-                    "cleanly shut down.";
-    }
-  }
-
-  bool ShouldDisableTimeout() const {
-    if (FLAGS_boot_timeout_secs <= 0) {
-      return true;
-    }
-    bool is_flag_default =
-        gflags::GetCommandLineFlagInfoOrDie("boot_timeout_secs").is_default;
-    if (is_flag_default &&
-        (VmManagerIsQemu(config_) || VmManagerIsGem5(config_))) {
-      return true;
-    }
-    return false;
-  }
-
-  // Continue consuming events from boot_events_pipe, until an interrupt is sent
-  // via interrupt_fd_read_.
-  //
-  // This is required as events are forwarded to run_cvd from
-  // kernel_log_monitor, which is listening to the FIFO from the virtual
-  // machine. If we don't keep consuming events from this pipe, then we can
-  // cause a full kernel lockup as all of the FIFOs between the VM and ourselves
-  // get filled up, eventually causing the virtio driver to fail to write to the
-  // VMM.
-  void DrainBootEventPipe(SharedFD boot_events_pipe) {
-    while (true) {
-      std::vector<PollSharedFd> poll_shared_fd = {
-          {
-              .fd = boot_events_pipe,
-              .events = POLLIN | POLLHUP,
-          },
-          {
-              .fd = interrupt_fd_read_,
-              .events = POLLIN | POLLHUP,
-          },
-      };
-      int result = SharedFD::Poll(poll_shared_fd, -1);
-
-      // interrupt_fd_read_
-      if (poll_shared_fd[1].revents & POLLIN) {
+    if (poll_shared_fd[0].revents & POLLIN) {
+      // Fully parse the message and throw it away.
+      Result<std::optional<monitor::ReadEventResult>> read_result =
+          monitor::ReadEvent(boot_events_pipe);
+      if (!read_result.has_value()) {
         return;
       }
-      if (result < 0) {
-        PLOG(FATAL) << "Failed to call Select";
-        return;
-      }
-
-      // boot_events_pipe
-      if (poll_shared_fd[0].revents & POLLHUP) {
-        LOG(ERROR) << "Failed to read a complete kernel event.";
-        return;
-      }
-      if (poll_shared_fd[0].revents & POLLIN) {
-        // Fully parse the message and throw it away.
-        Result<std::optional<monitor::ReadEventResult>> read_result =
-            monitor::ReadEvent(boot_events_pipe);
-        if (!read_result.has_value()) {
-          return;
-        }
-        if ((*read_result)->event == monitor::Event::BootCompleted) {
-          LOG(INFO) << "Virtual device rebooted successfully";
-          if (!instance_.vcpu_config_path().empty()) {
-            auto res = WattsonRebalanceThreads(instance_.id());
-            if (!res.has_value()) {
-              LOG(ERROR) << res.error();
-            }
+      if ((*read_result)->event == monitor::Event::BootCompleted) {
+        LOG(INFO) << "Virtual device rebooted successfully";
+        if (!instance_.vcpu_config_path().empty()) {
+          auto res = WattsonRebalanceThreads(instance_.id());
+          if (!res.has_value()) {
+            LOG(ERROR) << res.error();
           }
         }
       }
     }
   }
+}
 
-  // Returns true if the machine is left in a final state
-  bool OnBootEvtReceived(SharedFD boot_events_pipe) {
-    Result<std::optional<monitor::ReadEventResult>> read_result =
-        monitor::ReadEvent(boot_events_pipe);
-    if (!read_result.has_value()) {
-      LOG(ERROR) << "Failed to read a complete kernel log boot event: "
-                 << read_result.error();
-      state_ |= kGuestBootFailed;
-      return MaybeWriteNotification();
-    } else if (!*read_result) {
-      LOG(ERROR) << "EOF from kernel log monitor";
-      state_ |= kGuestBootFailed;
-      return MaybeWriteNotification();
-    }
-
-    if ((*read_result)->event == monitor::Event::BootCompleted) {
-      if (!IsRestoring(config_)) {
-        state_ |= kGuestBootCompleted;
-      }
-      if (!instance_.vcpu_config_path().empty()) {
-        auto res = WattsonRebalanceThreads(instance_.id());
-        if (!res.has_value()) {
-          LOG(ERROR) << res.error();
-        }
-      }
-    } else if ((*read_result)->event == monitor::Event::BootFailed) {
-      LOG(ERROR) << "Virtual device failed to boot";
-      state_ |= kGuestBootFailed;
-    }  // Ignore the other signals
-
+// Returns true if the machine is left in a final state
+bool CvdBootStateMachine::OnBootEvtReceived(SharedFD boot_events_pipe) {
+  Result<std::optional<monitor::ReadEventResult>> read_result =
+      monitor::ReadEvent(boot_events_pipe);
+  if (!read_result.has_value()) {
+    LOG(ERROR) << "Failed to read a complete kernel log boot event: "
+               << read_result.error();
+    state_ |= kGuestBootFailed;
+    return MaybeWriteNotification();
+  } else if (!*read_result) {
+    LOG(ERROR) << "EOF from kernel log monitor";
+    state_ |= kGuestBootFailed;
     return MaybeWriteNotification();
   }
-  bool BootCompleted() const { return state_ & kGuestBootCompleted; }
-  bool BootFailed() const { return state_ & kGuestBootFailed; }
 
-  void SendExitCode(RunnerExitCodes exit_code, SharedFD fd) {
-    // TODO(schuffelen): Handle unused result
-    (void)fd->Write(&exit_code, sizeof(exit_code));
-    // The foreground process will exit after receiving the exit code, if we try
-    // to write again we'll get a SIGPIPE
-    fd->Close();
-  }
-  bool MaybeWriteNotification() {
-    bool final_state = BootCompleted() || BootFailed();
-    if (final_state) {
-      CancelTimeout();
+  if ((*read_result)->event == monitor::Event::BootCompleted) {
+    if (!IsRestoring(config_)) {
+      state_ |= kGuestBootCompleted;
     }
-    std::vector<SharedFD> fds = {reboot_notification_, fg_launcher_pipe_};
-    for (auto& fd : fds) {
-      if (fd->IsOpen()) {
-        if (BootCompleted()) {
-          SendExitCode(RunnerExitCodes::kSuccess, fd);
-        } else if (BootFailed()) {
-          SendExitCode(RunnerExitCodes::kVirtualDeviceBootFailed, fd);
-        }
+    if (!instance_.vcpu_config_path().empty()) {
+      auto res = WattsonRebalanceThreads(instance_.id());
+      if (!res.has_value()) {
+        LOG(ERROR) << res.error();
       }
     }
-    return final_state;
+  } else if ((*read_result)->event == monitor::Event::BootFailed) {
+    LOG(ERROR) << "Virtual device failed to boot";
+    state_ |= kGuestBootFailed;
+  }  // Ignore the other signals
+
+  return MaybeWriteNotification();
+}
+bool CvdBootStateMachine::BootCompleted() const {
+  return state_ & kGuestBootCompleted;
+}
+bool CvdBootStateMachine::BootFailed() const {
+  return state_ & kGuestBootFailed;
+}
+
+void CvdBootStateMachine::SendExitCode(RunnerExitCodes exit_code, SharedFD fd) {
+  // TODO(schuffelen): Handle unused result
+  (void)fd->Write(&exit_code, sizeof(exit_code));
+  // The foreground process will exit after receiving the exit code, if we try
+  // to write again we'll get a SIGPIPE
+  fd->Close();
+}
+bool CvdBootStateMachine::MaybeWriteNotification() {
+  bool final_state = BootCompleted() || BootFailed();
+  if (final_state) {
+    CancelTimeout();
   }
-
-  const CuttlefishConfig& config_;
-  SharedFD fg_launcher_pipe_;
-  KernelLogMonitor& kernel_log_monitor_;
-  const vm_manager::VmManager& vm_manager_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-
-  std::thread boot_event_handler_;
-  std::thread restore_complete_handler_;
-  std::thread timeout_thread_;
-  std::mutex timeout_mutex_;
-  std::condition_variable timeout_cv_;
-  bool timeout_done_ = false;
-  SharedFD restore_complete_stop_write_;
-  SharedFD reboot_notification_;
-  SharedFD interrupt_fd_read_;
-  SharedFD interrupt_fd_write_;
-  int state_;
-  static const int kBootStarted = 0;
-  static const int kGuestBootCompleted = 1 << 0;
-  static const int kGuestBootFailed = 1 << 1;
-};
-
-}  // namespace
+  std::vector<SharedFD> fds = {reboot_notification_, fg_launcher_pipe_};
+  for (auto& fd : fds) {
+    if (fd->IsOpen()) {
+      if (BootCompleted()) {
+        SendExitCode(RunnerExitCodes::kSuccess, fd);
+      } else if (BootFailed()) {
+        SendExitCode(RunnerExitCodes::kVirtualDeviceBootFailed, fd);
+      }
+    }
+  }
+  return final_state;
+}
 
 Result<SharedFD> ProcessLeader(
     const CuttlefishConfig& config,
@@ -594,14 +565,6 @@ Result<SharedFD> ProcessLeader(
                StrError());
   }
   return {};
-}
-
-fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogMonitor,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 const vm_manager::VmManager, const SharedFD>>
-bootStateMachineComponent() {
-  return fruit::createComponent()
-      .addMultibinding<SetupFeature, CvdBootStateMachine>();
 }
 
 }  // namespace cuttlefish

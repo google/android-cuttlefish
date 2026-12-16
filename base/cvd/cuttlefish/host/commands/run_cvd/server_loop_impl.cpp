@@ -31,7 +31,6 @@
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
-#include "fruit/injector.h"
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
@@ -108,17 +107,28 @@ ServerLoopImpl::ServerLoopImpl(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
     const SnapshotControlFiles& snapshot_control_files,
-    WebRtcController& webrtc_controller)
+    WebRtcController& webrtc_controller, SharedFD server)
     : config_(config),
       instance_(instance),
       snapshot_control_files_(snapshot_control_files),
       webrtc_controller_(webrtc_controller),
+      server_(std::move(server)),
       vm_name_to_control_sock_{InitializeVmToControlSockPath(instance)},
       device_status_{DeviceStatus::kUnknown} {}
 
-Result<void> ServerLoopImpl::LateInject(fruit::Injector<>& injector) {
-  command_sources_ = injector.getMultibindings<CommandSource>();
-  return {};
+Result<std::unique_ptr<ServerLoopImpl>> ServerLoopImpl::Create(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const SnapshotControlFiles& snapshot_control_files,
+    WebRtcController& webrtc_controller) {
+  const std::string launcher_monitor_path = LauncherMonitorSocketPath(instance);
+  SharedFD server = SharedFD::SocketLocalServer(launcher_monitor_path.c_str(),
+                                                false, SOCK_STREAM, 0666);
+  CF_EXPECTF(server->IsOpen(), "Error when opening launcher server: {}",
+             server->StrError());
+  return std::unique_ptr<ServerLoopImpl>(
+      new ServerLoopImpl(config, instance, snapshot_control_files,
+                         webrtc_controller, std::move(server)));
 }
 
 Result<void> ServerLoopImpl::Run(std::vector<MonitorCommand> commands) {
@@ -131,14 +141,6 @@ Result<void> ServerLoopImpl::Run(std::vector<MonitorCommand> commands) {
 
   for (MonitorCommand& command : commands) {
     process_monitor_properties.AddCommand(std::move(command));
-  }
-  for (auto& command_source : command_sources_) {
-    if (command_source->Enabled()) {
-      auto commands = CF_EXPECT(command_source->Commands());
-      for (auto& command : commands) {
-        process_monitor_properties.AddCommand(std::move(command));
-      }
-    }
   }
   const auto& channel_to_secure_env =
       snapshot_control_files_.run_cvd_to_secure_env_fd;
@@ -206,15 +208,6 @@ Result<void> ServerLoopImpl::Run(std::vector<MonitorCommand> commands) {
       client->Close();
     }
   }
-}
-
-Result<void> ServerLoopImpl::ResultSetup() {
-  auto launcher_monitor_path = LauncherMonitorSocketPath(instance_);
-  server_ = SharedFD::SocketLocalServer(launcher_monitor_path.c_str(), false,
-                                        SOCK_STREAM, 0666);
-  CF_EXPECTF(server_->IsOpen(), "Error when opening launcher server: {}",
-             server_->StrError());
-  return {};
 }
 
 Result<void> ServerLoopImpl::HandleExtended(

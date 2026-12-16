@@ -16,30 +16,25 @@
 
 #include "cuttlefish/host/commands/run_cvd/server_loop.h"
 
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
+#include <memory>
 
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
 #include "cuttlefish/host/commands/run_cvd/server_loop_impl.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/inject.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
 ServerLoop::~ServerLoop() = default;
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 const SnapshotControlFiles, WebRtcController>,
-                 ServerLoop>
-serverLoopComponent() {
-  using run_cvd_impl::ServerLoopImpl;
-  return fruit::createComponent()
-      .bind<ServerLoop, ServerLoopImpl>()
-      .addMultibinding<LateInjected, ServerLoopImpl>()
-      .addMultibinding<SetupFeature, ServerLoopImpl>();
+Result<std::unique_ptr<ServerLoop>> ServerLoop::Create(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const SnapshotControlFiles& snapshot_control_files,
+    WebRtcController& webrtc_controller) {
+  return CF_EXPECT(run_cvd_impl::ServerLoopImpl::Create(
+      config, instance, snapshot_control_files, webrtc_controller));
 }
 
 }  // namespace cuttlefish
