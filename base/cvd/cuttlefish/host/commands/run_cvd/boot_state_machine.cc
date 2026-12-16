@@ -57,7 +57,6 @@
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.grpc.pb.h"
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.pb.h"
 #include "cuttlefish/host/commands/run_cvd/daemonize_launcher.h"
-#include "cuttlefish/host/commands/run_cvd/validate.h"
 #include "cuttlefish/host/commands/run_cvd/wattson_rebalance_threads.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/command_util/util.h"
@@ -96,48 +95,18 @@ Result<void> MoveSelfToCgroup(absl::string_view id) {
   return {};
 }
 
-Result<SharedFD> ProcessLeader(
-    const CuttlefishConfig& config,
-    const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSetup<ValidateTapDevices>::Type& /* dependency */) {
-  if (IsRestoring(config)) {
-    CF_EXPECT(Fd::Fifo(RestoreAdbdPipeName(instance), 0600),
-              "Unable to create adbd restore fifo");
-  }
-
-  // Move to designated cgroup path when running with vcpufreq enabled.
-  if (!instance.vcpu_config_path().empty()) {
-    CF_EXPECT(MoveSelfToCgroup(instance.id()));
-  }
-
-  /* These two paths result in pretty different process state, but both
-   * achieve the same goal of making the current process the leader of a
-   * process group, and are therefore grouped together. */
-  if (instance.run_as_daemon()) {
-    return CF_EXPECT(DaemonizeLauncher(config), "DaemonizeLauncher failed");
-  }
-  // Make sure the launcher runs in its own process group even when running
-  // in the foreground
-  if (getsid(0) != getpid()) {
-    CF_EXPECTF(setpgid(0, 0) == 0, "Failed to create new process group: {}",
-               StrError());
-  }
-  return {};
-}
-
 // Maintains the state of the boot process, once a final state is reached
 // (success or failure) it sends the appropriate exit code to the foreground
 // launcher process
 class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
  public:
-  INJECT(
-      CvdBootStateMachine(const CuttlefishConfig& config,
-                          AutoSetup<ProcessLeader>::Type& process_leader,
-                          KernelLogPipeProvider& kernel_log_pipe_provider,
-                          const vm_manager::VmManager& vm_manager,
-                          const CuttlefishConfig::InstanceSpecific& instance))
+  INJECT(CvdBootStateMachine(
+      const CuttlefishConfig& config, const SharedFD& fg_launcher_pipe,
+      KernelLogPipeProvider& kernel_log_pipe_provider,
+      const vm_manager::VmManager& vm_manager,
+      const CuttlefishConfig::InstanceSpecific& instance))
       : config_(config),
-        process_leader_(process_leader),
+        fg_launcher_pipe_(fg_launcher_pipe),
         kernel_log_pipe_provider_(kernel_log_pipe_provider),
         vm_manager_(vm_manager),
         instance_(instance),
@@ -181,7 +150,6 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
  private:
   std::unordered_set<SetupFeature*> Dependencies() const override {
     return {
-        static_cast<SetupFeature*>(&process_leader_),
         static_cast<SetupFeature*>(&kernel_log_pipe_provider_),
     };
   }
@@ -189,7 +157,6 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
     CF_EXPECT(SharedFD::Pipe(&interrupt_fd_read_, &interrupt_fd_write_));
     CF_EXPECT(interrupt_fd_read_->IsOpen(), interrupt_fd_read_->StrError());
     CF_EXPECT(interrupt_fd_write_->IsOpen(), interrupt_fd_write_->StrError());
-    fg_launcher_pipe_ = *process_leader_;
     if (FLAGS_reboot_notification_fd >= 0) {
       reboot_notification_ = SharedFD::Dup(FLAGS_reboot_notification_fd);
       CF_EXPECTF(reboot_notification_->IsOpen(),
@@ -581,7 +548,7 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
   }
 
   const CuttlefishConfig& config_;
-  AutoSetup<ProcessLeader>::Type& process_leader_;
+  SharedFD fg_launcher_pipe_;
   KernelLogPipeProvider& kernel_log_pipe_provider_;
   const vm_manager::VmManager& vm_manager_;
   const CuttlefishConfig::InstanceSpecific instance_;
@@ -593,7 +560,6 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
   std::condition_variable timeout_cv_;
   bool timeout_done_ = false;
   SharedFD restore_complete_stop_write_;
-  SharedFD fg_launcher_pipe_;
   SharedFD reboot_notification_;
   SharedFD interrupt_fd_read_;
   SharedFD interrupt_fd_write_;
@@ -605,15 +571,41 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
 
 }  // namespace
 
+Result<SharedFD> ProcessLeader(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  if (IsRestoring(config)) {
+    CF_EXPECT(Fd::Fifo(RestoreAdbdPipeName(instance), 0600),
+              "Unable to create adbd restore fifo");
+  }
+
+  // Move to designated cgroup path when running with vcpufreq enabled.
+  if (!instance.vcpu_config_path().empty()) {
+    CF_EXPECT(MoveSelfToCgroup(instance.id()));
+  }
+
+  /* These two paths result in pretty different process state, but both
+   * achieve the same goal of making the current process the leader of a
+   * process group, and are therefore grouped together. */
+  if (instance.run_as_daemon()) {
+    return CF_EXPECT(DaemonizeLauncher(config), "DaemonizeLauncher failed");
+  }
+  // Make sure the launcher runs in its own process group even when running
+  // in the foreground
+  if (getsid(0) != getpid()) {
+    CF_EXPECTF(setpgid(0, 0) == 0, "Failed to create new process group: {}",
+               StrError());
+  }
+  return {};
+}
+
 fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogPipeProvider,
                                  const CuttlefishConfig::InstanceSpecific,
-                                 const vm_manager::VmManager,
-                                 AutoSetup<ValidateTapDevices>::Type>>
+                                 const vm_manager::VmManager, const SharedFD>>
 bootStateMachineComponent() {
   return fruit::createComponent()
       .addMultibinding<KernelLogPipeConsumer, CvdBootStateMachine>()
-      .addMultibinding<SetupFeature, CvdBootStateMachine>()
-      .install(AutoSetup<ProcessLeader>::Component);
+      .addMultibinding<SetupFeature, CvdBootStateMachine>();
 }
 
 }  // namespace cuttlefish

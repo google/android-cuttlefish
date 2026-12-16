@@ -15,18 +15,23 @@
  */
 #pragma once
 
-#include "cuttlefish/host/commands/run_cvd/validate.h"
+#include "fruit/component.h"
+
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
+Result<SharedFD> ProcessLeader(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance);
+
 fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogPipeProvider,
                                  const CuttlefishConfig::InstanceSpecific,
-                                 const vm_manager::VmManager,
-                                 AutoSetup<ValidateTapDevices>::Type>>
+                                 const vm_manager::VmManager, const SharedFD>>
 bootStateMachineComponent();
 
 }  // namespace cuttlefish
