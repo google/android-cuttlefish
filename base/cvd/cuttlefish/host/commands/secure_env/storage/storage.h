@@ -15,7 +15,10 @@
 
 #pragma once
 
-#include <any>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <memory>
 #include <string>
 
 #include "cuttlefish/result/result.h"
