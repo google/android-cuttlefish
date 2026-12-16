@@ -21,6 +21,7 @@
 
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -76,11 +77,13 @@
 #include "cuttlefish/host/commands/run_cvd/server_loop.h"
 #include "cuttlefish/host/commands/run_cvd/validate.h"
 #include "cuttlefish/host/libs/config/adb/adb.h"
-#include "cuttlefish/host/libs/config/config_flag.h"
-#include "cuttlefish/host/libs/config/config_fragment.h"
-#include "cuttlefish/host/libs/config/custom_actions.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
+#include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
@@ -92,45 +95,17 @@
 namespace cuttlefish {
 namespace {
 
-class CuttlefishEnvironment : public DiagnosticInformation {
- public:
-  INJECT(CuttlefishEnvironment()) {}
-
-  // DiagnosticInformation
-  std::vector<std::string> Diagnostics() const override {
-    return {
-        // TODO(rammuthiah)  replace this with a more thorough cvd host package
-        // version scheme. Currently this only reports the Build Number of
-        // run_cvd and it is possible for other host binaries to be from
-        // different versions.
-        "Launcher Build ID: " + GetVcsId(),
-    };
-  }
-
- private:
-};
-
 class InstanceLifecycle : public LateInjected {
  public:
-  INJECT(InstanceLifecycle(const CuttlefishConfig& config,
-                           ServerLoop& server_loop))
-      : config_(config), server_loop_(server_loop) {}
+  INJECT(InstanceLifecycle(ServerLoop& server_loop))
+      : server_loop_(server_loop) {}
 
   Result<void> LateInject(fruit::Injector<>& injector) override {
-    config_fragments_ = injector.getMultibindings<ConfigFragment>();
     setup_features_ = injector.getMultibindings<SetupFeature>();
-    diagnostics_ = injector.getMultibindings<DiagnosticInformation>();
     return {};
   }
 
   Result<void> Run() {
-    for (auto& fragment : config_fragments_) {
-      CF_EXPECT(config_.LoadFragment(*fragment));
-    }
-
-    // One of the setup features can consume most output, so print this early.
-    DiagnosticInformation::PrintAll(diagnostics_);
-
     {
       CF_TRACE("RunFeatureSetup");
       CF_EXPECT(SetupFeature::RunSetup(setup_features_));
@@ -145,11 +120,8 @@ class InstanceLifecycle : public LateInjected {
   }
 
  private:
-  const CuttlefishConfig& config_;
   ServerLoop& server_loop_;
-  std::vector<ConfigFragment*> config_fragments_;
   std::vector<SetupFeature*> setup_features_;
-  std::vector<DiagnosticInformation*> diagnostics_;
 };
 
 fruit::Component<> runCvdComponent(
@@ -158,14 +130,15 @@ fruit::Component<> runCvdComponent(
     const CuttlefishConfig::InstanceSpecific* instance, LogTeeCreator* log_tee,
     GrpcSocketCreator* grpc_socket,
     const SnapshotControlFiles* snapshot_control_files,
-    const SensorsSocketPair* sensors_socket_pair) {
+    const SensorsSocketPair* sensors_socket_pair, const AdbConfig* adb_config,
+    const FastbootConfig* fastboot_config,
+    const CustomActionConfig* custom_action_config) {
   // WARNING: The install order indirectly controls the order that processes
   // are started and stopped. The start order shouldn't matter, but if the stop
   // order is inccorect, then some processes may crash on shutdown. For
   // example, vhost-user processes must be stopped *after* VMM processes (so,
   // sort vhost-user before VMM in this list).
   return fruit::createComponent()
-      .addMultibinding<DiagnosticInformation, CuttlefishEnvironment>()
       .addMultibinding<InstanceLifecycle, InstanceLifecycle>()
       .addMultibinding<LateInjected, InstanceLifecycle>()
       .bindInstance(*config)
@@ -175,6 +148,9 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*grpc_socket)
       .bindInstance(*snapshot_control_files)
       .bindInstance(*sensors_socket_pair)
+      .bindInstance(*adb_config)
+      .bindInstance(*fastboot_config)
+      .bindInstance(*custom_action_config)
 #ifdef __linux__
       .install(AutoCmd<AutomotiveProxyService>::Component)
       .install(AutoCmd<ModemSimulator>::Component)
@@ -192,22 +168,15 @@ fruit::Component<> runCvdComponent(
       .install(VhostUserMediaDevicesComponent)
 #endif
       .install(CvdallocComponent)
-      .install(AdbConfigComponent)
-      .install(AdbConfigFragmentComponent)
-      .install(FastbootConfigComponent)
-      .install(FastbootConfigFragmentComponent)
       .install(bootStateMachineComponent)
       .install(AutoCmd<CasimirControlServer>::Component)
       .install(AutoCmd<ScreenRecordingServer>::Component)
-      .install(ConfigFlagPlaceholder)
-      .install(CustomActionsComponent)
       .install(LaunchAdbComponent)
       .install(LaunchFastbootComponent)
       .install(AutoCmd<BluetoothConnector>::Component)
       .install(AutoCmd<NfcConnector>::Component)
       .install(AutoCmd<UwbConnector>::Component)
       .install(AutoCmd<ConsoleForwarder>::Component)
-      .install(AutoDiagnostic<ConsoleInfo>::Component)
       .install(ControlEnvProxyServerComponent)
       .install(AutoCmd<EchoServer>::Component)
       .install(AutoCmd<GnssGrpcProxyServer>::Component)
@@ -275,6 +244,34 @@ Result<void> RunCvdMain(int argc, char** argv) {
   auto instance = config->ForDefaultInstance();
   ConfigureLogs(*config, instance);
 
+  AdbConfig adb_config;
+  AdbConfigFragment adb_fragment(adb_config);
+  CF_EXPECT(config->LoadFragment(adb_fragment));
+
+  FastbootConfig fastboot_config;
+  FastbootConfigFragment fastboot_fragment(fastboot_config);
+  CF_EXPECT(config->LoadFragment(fastboot_fragment));
+
+  CustomActionConfig custom_action_config;
+  CF_EXPECT(config->LoadFragment(custom_action_config));
+
+  // ProcessLeader can redirect output when daemonizing, so print diagnostics
+  // early.
+  std::vector<std::string> diagnostics = {
+      // TODO(rammuthiah) replace this with a more thorough cvd host package
+      // version scheme. Currently this only reports the Build Number of
+      // run_cvd and it is possible for other host binaries to be from
+      // different versions.
+      "Launcher Build ID: " + GetVcsId(),
+      ConsoleInfo(instance),
+  };
+#ifdef __linux__
+  for (std::string& line : WebRtcDiagnostics(*config, instance)) {
+    diagnostics.push_back(std::move(line));
+  }
+#endif
+  PrintDiagnostics(diagnostics);
+
   LogTeeCreator log_tee(instance);
   GrpcSocketCreator grpc_socket(instance);
   const SnapshotControlFiles snapshot_control_files =
@@ -284,7 +281,8 @@ Result<void> RunCvdMain(int argc, char** argv) {
 
   fruit::Injector<> injector(runCvdComponent, config, &environment, &instance,
                              &log_tee, &grpc_socket, &snapshot_control_files,
-                             &sensors_socket_pair);
+                             &sensors_socket_pair, &adb_config,
+                             &fastboot_config, &custom_action_config);
 
   for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
     CF_EXPECT(late_injected->LateInject(injector));

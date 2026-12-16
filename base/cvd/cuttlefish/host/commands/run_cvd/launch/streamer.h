@@ -17,18 +17,25 @@
 
 #include <fruit/fruit.h>
 
+#include <string>
+#include <vector>
+
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
 #include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
-#include "cuttlefish/host/libs/config/custom_actions.h"
+#include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 
 namespace cuttlefish {
 
+std::vector<std::string> WebRtcDiagnostics(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance);
+
 fruit::Component<fruit::Required<
     const CuttlefishConfig, KernelLogPipeProvider, InputPathsProvider,
-    const CuttlefishConfig::InstanceSpecific, const CustomActionConfigProvider,
+    const CuttlefishConfig::InstanceSpecific, const CustomActionConfig,
     WebRtcController, const SensorsSocketPair>>
 launchStreamerComponent();
 
