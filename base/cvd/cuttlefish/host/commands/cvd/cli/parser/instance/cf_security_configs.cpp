@@ -15,6 +15,7 @@
  */
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_security_configs.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -55,15 +56,32 @@ bool GuestEnforceSecurity(const Instance& instance) {
   }
 }
 
+bool EnableJcardSimulator(const Instance& instance) {
+  if (instance.security().has_enable_jcard_simulator()) {
+    return instance.security().enable_jcard_simulator();
+  } else {
+    return CF_DEFAULTS_ENABLE_JCARD_SIMULATOR;
+  }
+}
+
 }  // namespace
 
 std::vector<std::string> GenerateSecurityFlags(
     const EnvironmentSpecification& cfg) {
-  return std::vector<std::string>{
+  std::vector<std::string> flags = {
       GenerateInstanceFlag("serial_number", cfg, SerialNumber),
       GenerateInstanceFlag("use_random_serial", cfg, UseRandomSerial),
       GenerateInstanceFlag("guest_enforce_security", cfg, GuestEnforceSecurity),
   };
+  const bool has_jcard_simulator = std::any_of(
+      cfg.instances().begin(), cfg.instances().end(), [](const Instance& ins) {
+        return ins.security().has_enable_jcard_simulator();
+      });
+  if (has_jcard_simulator) {
+    flags.push_back(GenerateInstanceFlag("enable_jcard_simulator", cfg,
+                                         EnableJcardSimulator));
+  }
+  return flags;
 }
 
 }  // namespace cuttlefish

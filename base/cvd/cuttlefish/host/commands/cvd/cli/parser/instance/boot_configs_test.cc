@@ -353,4 +353,84 @@ TEST(BootFlagsParserTest, ParseTwoInstancesEnforceSecurityFlagFullJson) {
       << "guest_enforce_security flag is missing or wrongly formatted";
 }
 
+TEST(BootFlagsParserTest, ParseEmptyEnableJcardSimulatorFlag) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "security": {
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  auto serialized_data = LaunchCvdParserTester(json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_FALSE(FindConfig(*serialized_data, R"(--enable_jcard_simulator=)"))
+      << "enable_jcard_simulator flag should be omitted when unset";
+}
+
+TEST(BootFlagsParserTest, ParseExplicitFalseEnableJcardSimulatorFlag) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "security": {
+                "enable_jcard_simulator": false
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  auto serialized_data = LaunchCvdParserTester(json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_TRUE(FindConfig(*serialized_data, R"(--enable_jcard_simulator=false)"))
+      << "enable_jcard_simulator flag should be emitted when explicitly false";
+}
+
+TEST(BootFlagsParserTest,
+     ParseTwoInstancesEnableJcardSimulatorFlagPartialJson) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+            "security": {
+            }
+        },
+        {
+            "security": {
+                "enable_jcard_simulator": true
+            }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+  auto serialized_data = LaunchCvdParserTester(json_configs);
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_TRUE(
+      FindConfig(*serialized_data, R"(--enable_jcard_simulator=false,true)"))
+      << "enable_jcard_simulator flag is missing or wrongly formatted";
+}
+
 }  // namespace cuttlefish

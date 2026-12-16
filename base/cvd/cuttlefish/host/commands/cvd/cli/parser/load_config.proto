@@ -169,6 +169,9 @@ message Security {
   optional string serial_number = 1;
   optional bool use_random_serial = 2;
   optional bool guest_enforce_security = 3;
+  // Temporary flag to enable the StrongBox JCard simulator until it is enabled
+  // by default, at which point this field will be deprecated.
+  optional bool enable_jcard_simulator = 4;
 }
 
 message Streaming {
