@@ -17,6 +17,7 @@
 #include "cuttlefish/host/libs/screen_recording_controls/screen_recording_controls.h"
 
 #include <chrono>
+#include <optional>
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/command_util/runner/run_cvd.pb.h"
