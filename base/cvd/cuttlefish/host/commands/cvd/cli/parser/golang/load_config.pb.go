@@ -1160,6 +1160,7 @@ type Security struct {
 	SerialNumber         *string                `protobuf:"bytes,1,opt,name=serial_number,json=serialNumber,proto3,oneof" json:"serial_number,omitempty"`
 	UseRandomSerial      *bool                  `protobuf:"varint,2,opt,name=use_random_serial,json=useRandomSerial,proto3,oneof" json:"use_random_serial,omitempty"`
 	GuestEnforceSecurity *bool                  `protobuf:"varint,3,opt,name=guest_enforce_security,json=guestEnforceSecurity,proto3,oneof" json:"guest_enforce_security,omitempty"`
+	EnableJcardSimulator *bool                  `protobuf:"varint,4,opt,name=enable_jcard_simulator,json=enableJcardSimulator,proto3,oneof" json:"enable_jcard_simulator,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1211,6 +1212,13 @@ func (x *Security) GetUseRandomSerial() bool {
 func (x *Security) GetGuestEnforceSecurity() bool {
 	if x != nil && x.GuestEnforceSecurity != nil {
 		return *x.GuestEnforceSecurity
+	}
+	return false
+}
+
+func (x *Security) GetEnableJcardSimulator() bool {
+	if x != nil && x.EnableJcardSimulator != nil {
+		return *x.EnableJcardSimulator
 	}
 	return false
 }
@@ -2405,14 +2413,16 @@ const file_cuttlefish_host_commands_cvd_cli_parser_load_config_proto_rawDesc = "
 	"\x0f_disk_artifacts\"/\n" +
 	"\x05Super\x12\x1b\n" +
 	"\x06system\x18\x01 \x01(\tH\x00R\x06system\x88\x01\x01B\t\n" +
-	"\a_system\"\xe3\x01\n" +
+	"\a_system\"\xb9\x02\n" +
 	"\bSecurity\x12(\n" +
 	"\rserial_number\x18\x01 \x01(\tH\x00R\fserialNumber\x88\x01\x01\x12/\n" +
 	"\x11use_random_serial\x18\x02 \x01(\bH\x01R\x0fuseRandomSerial\x88\x01\x01\x129\n" +
-	"\x16guest_enforce_security\x18\x03 \x01(\bH\x02R\x14guestEnforceSecurity\x88\x01\x01B\x10\n" +
+	"\x16guest_enforce_security\x18\x03 \x01(\bH\x02R\x14guestEnforceSecurity\x88\x01\x01\x129\n" +
+	"\x16enable_jcard_simulator\x18\x04 \x01(\bH\x03R\x14enableJcardSimulator\x88\x01\x01B\x10\n" +
 	"\x0e_serial_numberB\x14\n" +
 	"\x12_use_random_serialB\x19\n" +
-	"\x17_guest_enforce_security\";\n" +
+	"\x17_guest_enforce_securityB\x19\n" +
+	"\x17_enable_jcard_simulator\";\n" +
 	"\tStreaming\x12 \n" +
 	"\tdevice_id\x18\x01 \x01(\tH\x00R\bdeviceId\x88\x01\x01B\f\n" +
 	"\n" +
