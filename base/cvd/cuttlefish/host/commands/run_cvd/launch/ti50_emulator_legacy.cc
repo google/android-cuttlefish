@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <memory>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -146,8 +147,25 @@ Result<void> InitializeTpm(const std::string& fifo_sock) {
 }  // namespace
 
 LegacyTi50Emulator::LegacyTi50Emulator(
-    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee)
-    : instance_(instance), log_tee_(log_tee) {}
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee,
+    Fd ctrl_sock)
+    : instance_(instance),
+      log_tee_(log_tee),
+      ctrl_sock_(std::move(ctrl_sock)) {}
+
+Result<std::unique_ptr<LegacyTi50Emulator>> LegacyTi50Emulator::Create(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    LogTeeCreator& log_tee) {
+  Fd ctrl_sock;
+  if (!instance.ti50_emulator().empty()) {
+    ctrl_sock = CF_EXPECT(
+        Fd::SocketLocalServer(instance.PerInstancePath(kControlSocketName),
+                              false, SOCK_STREAM, 0777));
+    CF_EXPECT(SetReceiveTimeout(ctrl_sock, kSocketTimeout));
+  }
+  return std::unique_ptr<LegacyTi50Emulator>(
+      new LegacyTi50Emulator(instance, log_tee, std::move(ctrl_sock)));
+}
 
 Result<std::vector<MonitorCommand>> LegacyTi50Emulator::Commands() {
   if (!Enabled()) {
@@ -202,14 +220,6 @@ std::unordered_set<SetupFeature*> LegacyTi50Emulator::Dependencies() const {
   return {};
 }
 
-Result<void> LegacyTi50Emulator::ResultSetup() {
-  if (!Enabled()) {
-    return {};
-  }
-  ctrl_sock_ = CF_EXPECT(Fd::SocketLocalServer(
-      instance_.PerInstancePath(kControlSocketName), false, SOCK_STREAM, 0777));
-  CF_EXPECT(SetReceiveTimeout(ctrl_sock_, kSocketTimeout));
-  return {};
-}
+Result<void> LegacyTi50Emulator::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish

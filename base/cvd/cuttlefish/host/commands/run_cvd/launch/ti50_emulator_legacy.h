@@ -19,11 +19,10 @@
 // bundles. This code is no longer used on any new standalone `ti50a-emulator`
 // build and only exists to support older branches.
 
+#include <memory>
 #include <string>
 #include <unordered_set>
 #include <vector>
-
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
@@ -37,8 +36,9 @@ namespace cuttlefish {
 
 class LegacyTi50Emulator : public vm_manager::VmmDependencyCommand {
  public:
-  INJECT(LegacyTi50Emulator(const CuttlefishConfig::InstanceSpecific& instance,
-                            LogTeeCreator& log_tee));
+  static Result<std::unique_ptr<LegacyTi50Emulator>> Create(
+      const CuttlefishConfig::InstanceSpecific& instance,
+      LogTeeCreator& log_tee);
 
   // CommandSource
   Result<std::vector<MonitorCommand>> Commands() override;
@@ -51,6 +51,9 @@ class LegacyTi50Emulator : public vm_manager::VmmDependencyCommand {
   Result<void> WaitForAvailability() override;
 
  private:
+  LegacyTi50Emulator(const CuttlefishConfig::InstanceSpecific& instance,
+                     LogTeeCreator& log_tee, Fd ctrl_sock);
+
   std::unordered_set<SetupFeature*> Dependencies() const override;
   Result<void> ResultSetup() override;
 

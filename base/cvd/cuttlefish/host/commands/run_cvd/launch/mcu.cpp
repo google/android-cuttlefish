@@ -15,14 +15,13 @@
 
 #include "cuttlefish/host/commands/run_cvd/launch/mcu.h"
 
+#include <memory>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/strings/str_replace.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 #include "json/value.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
@@ -32,7 +31,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -40,98 +38,76 @@
 #define MCU_START_TIMEOUT 30
 
 namespace cuttlefish {
-namespace {
 
-class Mcu : public vm_manager::VmmDependencyCommand {
- public:
-  INJECT(Mcu(const CuttlefishConfig::InstanceSpecific& instance,
-             LogTeeCreator& log_tee))
-      : instance_(instance), log_tee_(log_tee) {}
+Mcu::Mcu(const CuttlefishConfig::InstanceSpecific& instance,
+         LogTeeCreator& log_tee, std::string mcu_dir)
+    : mcu_dir_(std::move(mcu_dir)), instance_(instance), log_tee_(log_tee) {}
 
-  Result<void> ResultSetup() override {
-    if (!Enabled()) {
-      return {};
-    }
-
-    mcu_dir_ = instance_.PerInstanceInternalPath("/mcu/");
-    CF_EXPECT(EnsureDirectoryExists(mcu_dir_),
+Result<std::unique_ptr<Mcu>> Mcu::Create(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    LogTeeCreator& log_tee) {
+  std::string mcu_dir;
+  if (instance.mcu().type() != Json::nullValue) {
+    mcu_dir = instance.PerInstanceInternalPath("/mcu/");
+    CF_EXPECT(EnsureDirectoryExists(mcu_dir),
               "MCU directory cannot be created.");
+  }
+  return std::unique_ptr<Mcu>(new Mcu(instance, log_tee, std::move(mcu_dir)));
+}
+
+Result<std::vector<MonitorCommand>> Mcu::Commands() {
+  if (!Enabled()) {
     return {};
   }
 
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    if (!Enabled()) {
-      return {};
-    }
+  const Json::Value start = instance_.mcu()["start-cmd"];
+  CF_EXPECT(start.type() == Json::arrayValue,
+            "mcu: config: start-cmd: array expected");
+  CF_EXPECT(!start.empty(), "mcu: config: empty start-cmd");
+  Command command(absl::StrReplaceAll(start[0].asString(),
+                                      {{"${bin}", HostBinaryPath("")}}));
 
-    auto start = instance_.mcu()["start-cmd"];
-    CF_EXPECT(start.type() == Json::arrayValue,
-              "mcu: config: start-cmd: array expected");
-    CF_EXPECT(!start.empty(), "mcu: config: empty start-cmd");
-    Command command(absl::StrReplaceAll(start[0].asString(),
-                                        {{"${bin}", HostBinaryPath("")}}));
-
-    for (unsigned int i = 1; i < start.size(); i++) {
-      auto param = start[i].asString();
-      absl::StrReplaceAll(
-          {{"${wdir}", mcu_dir_}, {"${bin}", HostBinaryPath("")}}, &param);
-      command.AddParameter(param);
-    }
-
-    std::vector<MonitorCommand> commands;
-    commands.emplace_back(CF_EXPECT(log_tee_.CreateFullLogTee(command, "mcu")));
-    commands.emplace_back(std::move(command));
-    return commands;
+  for (unsigned int i = 1; i < start.size(); i++) {
+    std::string param = start[i].asString();
+    absl::StrReplaceAll({{"${wdir}", mcu_dir_}, {"${bin}", HostBinaryPath("")}},
+                        &param);
+    command.AddParameter(param);
   }
 
-  // SetupFeature
-  std::string Name() const override { return "MCU"; }
-  bool Enabled() const override {
-    return instance_.mcu().type() != Json::nullValue;
-  }
+  std::vector<MonitorCommand> commands;
+  commands.emplace_back(CF_EXPECT(log_tee_.CreateFullLogTee(command, "mcu")));
+  commands.emplace_back(std::move(command));
+  return commands;
+}
 
-  // StatusCheckCommandSource
-  Result<void> WaitForAvailability() override {
-    if (!Enabled()) {
-      return {};
-    }
+std::string Mcu::Name() const { return "MCU"; }
+
+bool Mcu::Enabled() const { return instance_.mcu().type() != Json::nullValue; }
+
+Result<void> Mcu::WaitForAvailability() {
+  if (!Enabled()) {
+    return {};
+  }
 
 #ifdef __linux__
-    auto control = instance_.mcu()["control"]["path"];
-    if (control.type() == Json::stringValue) {
-      CF_EXPECT(
-          WaitForFile(mcu_dir_ + "/" + control.asString(), MCU_START_TIMEOUT));
-    }
-    auto uart0 = instance_.mcu()["uart0"]["path"];
-    if (uart0.type() == Json::stringValue) {
-      CF_EXPECT(
-          WaitForFile(mcu_dir_ + "/" + uart0.asString(), MCU_START_TIMEOUT));
-    }
-    return {};
-#else
-    return CF_ERR("Cannot start the MCU emulator outside of Linux.");
-#endif
+  const Json::Value control = instance_.mcu()["control"]["path"];
+  if (control.type() == Json::stringValue) {
+    CF_EXPECT(
+        WaitForFile(mcu_dir_ + "/" + control.asString(), MCU_START_TIMEOUT));
   }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-
-  std::string mcu_dir_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  LogTeeCreator& log_tee_;
-};
-
-}  // namespace
-
-fruit::Component<
-    fruit::Required<const CuttlefishConfig,
-                    const CuttlefishConfig::InstanceSpecific, LogTeeCreator>>
-McuComponent() {
-  return fruit::createComponent()
-      .addMultibinding<vm_manager::VmmDependencyCommand, Mcu>()
-      .addMultibinding<CommandSource, Mcu>()
-      .addMultibinding<SetupFeature, Mcu>();
+  const Json::Value uart0 = instance_.mcu()["uart0"]["path"];
+  if (uart0.type() == Json::stringValue) {
+    CF_EXPECT(
+        WaitForFile(mcu_dir_ + "/" + uart0.asString(), MCU_START_TIMEOUT));
+  }
+  return {};
+#else
+  return CF_ERR("Cannot start the MCU emulator outside of Linux.");
+#endif
 }
+
+std::unordered_set<SetupFeature*> Mcu::Dependencies() const { return {}; }
+
+Result<void> Mcu::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish

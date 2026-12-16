@@ -17,14 +17,10 @@
 
 #include <set>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
@@ -34,42 +30,20 @@
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/vhost_user_rtc_clock.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/remove_file_if_exists.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
-namespace {
-
-class VhostDeviceRtc : public vm_manager::VmmDependencyCommand {
- public:
-  INJECT(VhostDeviceRtc(LogTeeCreator& log_tee,
-                        const CuttlefishConfig::InstanceSpecific& instance));
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override;
-
-  // SetupFeature
-  std::string Name() const override;
-  bool Enabled() const override;
-
-  Result<void> WaitForAvailability() override;
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override { return {}; }
-
-  LogTeeCreator& log_tee_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-};
 
 VhostDeviceRtc::VhostDeviceRtc(
     LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance)
     : log_tee_(log_tee), instance_(instance) {}
 
 Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
+  if (!Enabled()) {
+    return {};
+  }
   const std::string socket_path = VhostUserRtcSocketPath(instance_);
   CF_EXPECT(RemoveFileIfExists(socket_path));
 
@@ -126,17 +100,6 @@ Result<void> VhostDeviceRtc::WaitForAvailability() {
   }
 #endif
   return {};
-}
-
-}  // namespace
-
-fruit::Component<
-    fruit::Required<LogTeeCreator, const CuttlefishConfig::InstanceSpecific>>
-VhostDeviceRtcComponent() {
-  return fruit::createComponent()
-      .addMultibinding<vm_manager::VmmDependencyCommand, VhostDeviceRtc>()
-      .addMultibinding<CommandSource, VhostDeviceRtc>()
-      .addMultibinding<SetupFeature, VhostDeviceRtc>();
 }
 
 }  // namespace cuttlefish

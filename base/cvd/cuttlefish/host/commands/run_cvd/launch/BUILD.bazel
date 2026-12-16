@@ -132,7 +132,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings:string_view",
-        "@fruit",
     ],
 )
 
@@ -254,7 +253,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
-        "@fruit",
         "@jsoncpp",
     ],
 )
@@ -330,7 +328,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
     ],
 )
 
@@ -491,14 +488,13 @@ cf_cc_library(
         "//cuttlefish/process:subprocess",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
         "@jsoncpp",
     ],
 )
 
 cf_cc_library(
     name = "ti50_emulator",
-    srcs = ["ti50_module.cc"],
+    srcs = ["ti50_emulator.cc"],
     hdrs = ["ti50_emulator.h"],
     deps = [
         "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
@@ -506,10 +502,9 @@ cf_cc_library(
         "//cuttlefish/host/commands/run_cvd/launch:ti50_emulator_legacy",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:ti50_emulator",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/io:native_filesystem",
-        "@fruit",
+        "//cuttlefish/result",
     ],
 )
 
@@ -531,7 +526,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings:string_view",
-        "@fruit",
     ],
 )
 
@@ -600,7 +594,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
     ],
 )
 
@@ -623,7 +616,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -689,6 +681,5 @@ cf_cc_library(
         "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
