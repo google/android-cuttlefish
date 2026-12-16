@@ -33,7 +33,6 @@ cf_cc_library(
     name = "cuda_context",
     srcs = ["cuda_context.cpp"],
     hdrs = ["cuda_context.h"],
-    include_cleaner_enabled = False,
     deps = [
         ":cuda_loader",
         "//cuttlefish/result",

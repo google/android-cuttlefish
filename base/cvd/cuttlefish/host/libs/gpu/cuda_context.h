@@ -18,7 +18,6 @@
 
 #include <cuda.h>
 
-#include <map>
 #include <memory>
 #include <mutex>
 
