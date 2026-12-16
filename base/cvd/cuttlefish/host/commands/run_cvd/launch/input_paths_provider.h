@@ -15,7 +15,10 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
+
+#include "fruit/component.h"
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -39,8 +42,9 @@ class InputPathsProvider : public virtual SetupFeature {
   virtual std::vector<std::string> TouchpadPaths() const = 0;
 };
 
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>,
-                 InputPathsProvider, LogTeeCreator>
+fruit::Component<
+    fruit::Required<const CuttlefishConfig::InstanceSpecific, LogTeeCreator>,
+    InputPathsProvider>
 VhostInputDevicesComponent();
 
 }  // namespace cuttlefish

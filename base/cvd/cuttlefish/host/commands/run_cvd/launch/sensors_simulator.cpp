@@ -40,7 +40,7 @@ Result<Fd> Fifo(const CuttlefishConfig::InstanceSpecific& instance,
 
 Result<MonitorCommand> SensorsSimulator(
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSensorsSocketPair::Type& sensors_socket_pair,
+    const SensorsSocketPair& sensors_socket_pair,
     KernelLogPipeProvider& kernel_log_pipe_provider) {
   return Command(SensorsSimulatorBinary())
       .AddParameter("--control_from_guest_fd=",
@@ -51,7 +51,7 @@ Result<MonitorCommand> SensorsSimulator(
                     CF_EXPECT(Fifo(instance, "sensors_data_fifo_vm.out")))
       .AddParameter("--data_to_guest_fd=",
                     CF_EXPECT(Fifo(instance, "sensors_data_fifo_vm.in")))
-      .AddParameter("--webrtc_fd=", sensors_socket_pair->webrtc_socket)
+      .AddParameter("--webrtc_fd=", sensors_socket_pair.webrtc_socket)
       .AddParameter("-kernel_events_fd=",
                     kernel_log_pipe_provider.KernelLogPipe())
       .AddParameter("--device_type=", static_cast<int>(instance.device_type()));

@@ -17,8 +17,6 @@
 
 #include <string>
 
-#include "fruit/fruit.h"
-
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
@@ -27,7 +25,7 @@ namespace cuttlefish {
 
 class LogTeeCreator {
  public:
-  INJECT(LogTeeCreator(const CuttlefishConfig::InstanceSpecific& instance));
+  explicit LogTeeCreator(const CuttlefishConfig::InstanceSpecific& instance);
 
   // Creates a log tee command for the stdout and stderr channels of the given
   // command.

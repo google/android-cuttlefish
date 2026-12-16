@@ -18,6 +18,7 @@
 #include <fruit/fruit.h>
 
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
+#include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
 #include "cuttlefish/host/libs/config/custom_actions.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -28,7 +29,7 @@ namespace cuttlefish {
 fruit::Component<fruit::Required<
     const CuttlefishConfig, KernelLogPipeProvider, InputPathsProvider,
     const CuttlefishConfig::InstanceSpecific, const CustomActionConfigProvider,
-    WebRtcController>>
+    WebRtcController, const SensorsSocketPair>>
 launchStreamerComponent();
 
 }  // namespace cuttlefish
