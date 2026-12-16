@@ -17,6 +17,7 @@
 #include "cuttlefish/host/libs/gpu/nvenc_loader.h"
 
 #include <dlfcn.h>
+#include <ffnvcodec/nvEncodeAPI.h>
 
 #include "absl/base/attributes.h"
 

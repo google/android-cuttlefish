@@ -22,7 +22,6 @@ cf_cc_library(
     name = "nvenc_loader",
     srcs = ["nvenc_loader.cpp"],
     hdrs = ["nvenc_loader.h"],
-    include_cleaner_enabled = False,
     linkopts = ["-ldl"],
     deps = [
         "//cuttlefish/result",
