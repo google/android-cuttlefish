@@ -15,15 +15,16 @@
 
 #pragma once
 
-#include "fruit/fruit.h"
+#include <memory>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig, LogTeeCreator,
-                                 const CuttlefishConfig::InstanceSpecific>>
-Ti50EmulatorComponent(const CuttlefishConfig::InstanceSpecific* instance);
+Result<std::unique_ptr<vm_manager::VmmDependencyCommand>> CreateTi50Emulator(
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee);
 
 }  // namespace cuttlefish
