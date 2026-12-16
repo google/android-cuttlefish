@@ -48,11 +48,10 @@ cf_cc_library(
     name = "nvenc_capabilities",
     srcs = ["nvenc_capabilities.cpp"],
     hdrs = ["nvenc_capabilities.h"],
-    include_cleaner_enabled = False,
     deps = [
         ":cuda_context",
-        ":cuda_loader",
         ":nvenc_loader",
+        "//cuttlefish/result",
         "@abseil-cpp//absl/base:core_headers",
         "@abseil-cpp//absl/log",
         "@ffnvcodec",
