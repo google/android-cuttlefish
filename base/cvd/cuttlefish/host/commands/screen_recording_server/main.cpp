@@ -25,8 +25,12 @@
 #include "grpcpp/ext/proto_server_reflection_plugin.h"
 #include "grpcpp/grpcpp.h"
 #include "grpcpp/health_check_service_interface.h"
+#include "grpcpp/security/server_credentials.h"
+#include "grpcpp/support/status.h"
+#include "grpcpp/support/status_code_enum.h"
 
 #include "cuttlefish/host/commands/screen_recording_server/screen_recording.grpc.pb.h"
+#include "cuttlefish/host/commands/screen_recording_server/screen_recording.pb.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/host/libs/screen_recording_controls/screen_recording_controls.h"
