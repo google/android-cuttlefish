@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Environment: INPUTS_DEPLOY_CHANNEL, NEEDS_SET_VARIABLES_OUTPUTS_IMAGE_VERSION.
+# Environment: INPUTS_DEPLOY_CHANNEL, INPUTS_UPDATE_CHANNEL_TAG, NEEDS_SET_VARIABLES_OUTPUTS_IMAGE_VERSION.
 
 set -euo pipefail
 TAG="${NEEDS_SET_VARIABLES_OUTPUTS_IMAGE_VERSION}"
@@ -51,6 +51,10 @@ for IMAGE_NAME in cuttlefish-orchestration cuttlefish-orchestration-with-metrics
       echo "failed to resolve digest for ${IMAGE}:${TAG}" >&2
       exit 1
     fi
+  fi
+
+  if [[ "${INPUTS_UPDATE_CHANNEL_TAG:-true}" != "true" ]]; then
+    continue
   fi
 
   CHANNEL_DIGEST=$(get_tag_digest "${IMAGE_NAME}" "${INPUTS_DEPLOY_CHANNEL}")

@@ -6,6 +6,9 @@ inputs:
     required: true
   path:
     required: true
+  update-channel-tag:
+    required: false
+    default: 'true'
 runs:
   using: "composite"
   steps:
@@ -20,3 +23,4 @@ runs:
       INPUTS_DEPLOY_CHANNEL: ${{ inputs.deploy-channel }}
       INPUTS_IMAGE_VERSION: ${{ inputs.image-version }}
       INPUTS_PATH: ${{ inputs.path }}
+      INPUTS_UPDATE_CHANNEL_TAG: ${{ inputs.update-channel-tag }}

@@ -115,39 +115,58 @@ fi
 # Install android cuttlefish packages
 #DEPLOY_CHANNEL=
 #DEPLOY_VERSION=
+has_pkg_version() {
+    apt-cache madison "$1" \
+        | awk -F'|' '$3 ~ /Packages[[:space:]]*$/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2}' \
+        | grep -Fxq -- "$2"
+}
+
 curl -fsSL --retry 7 --retry-all-errors https://us-apt.pkg.dev/doc/repo-signing-key.gpg -o /etc/apt/trusted.gpg.d/artifact-registry.asc
 chmod a+r /etc/apt/trusted.gpg.d/artifact-registry.asc
-if [ x"${DEPLOY_CHANNEL}" = x"nightly" ]; then
-    echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish-nightly main" \
-        | tee -a /etc/apt/sources.list.d/artifact-registry.list
-elif [ x"${DEPLOY_CHANNEL}" = x"unstable" ]; then
-    echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish-unstable main" \
-        | tee -a /etc/apt/sources.list.d/artifact-registry.list
-else
-    echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main" \
-        | tee -a /etc/apt/sources.list.d/artifact-registry.list
+APT_URL="https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts"
+case "${DEPLOY_CHANNEL}" in
+    nightly|unstable) APT_REPO="android-cuttlefish-${DEPLOY_CHANNEL}" ;;
+    *) APT_REPO="android-cuttlefish" ;;
+esac
+echo "deb ${APT_URL} ${APT_REPO} main" | tee -a /etc/apt/sources.list.d/artifact-registry.list
+retry apt-get update
+
+INSTALL_REPO="${APT_REPO}"
+TEMP_UNSTABLE_LIST=""
+if [ "${DEPLOY_CHANNEL}" = "stable" ] && [ -n "${DEPLOY_VERSION}" ]; then
+    for pkg in cuttlefish-base cuttlefish-user cuttlefish-orchestration cuttlefish-integration-gigabyte-arm64; do
+        if ! has_pkg_version "${pkg}" "${DEPLOY_VERSION}"; then
+            # Fetch staged pre-release/non-latest X.Y.Z from unstable temporarily
+            # while keeping the persistent APT source on stable.
+            TEMP_UNSTABLE_LIST="/etc/apt/sources.list.d/artifact-registry-unstable-temp.list"
+            echo "deb ${APT_URL} android-cuttlefish-unstable main" > "${TEMP_UNSTABLE_LIST}"
+            retry apt-get update
+            INSTALL_REPO="android-cuttlefish-unstable"
+            break
+        fi
+    done
 fi
 
-apt-get update
-
-if [ x"${DEPLOY_CHANNEL}" = x"stable" ]; then
-    apt-get install -y cuttlefish-base="${DEPLOY_VERSION}" cuttlefish-user="${DEPLOY_VERSION}" cuttlefish-orchestration="${DEPLOY_VERSION}" -t android-cuttlefish
-    apt-mark hold cuttlefish-base cuttlefish-user cuttlefish-orchestration
-elif [ x"${DEPLOY_CHANNEL}" != x"" ]; then
-    apt-get install -y cuttlefish-base="${DEPLOY_VERSION}" cuttlefish-user="${DEPLOY_VERSION}" cuttlefish-orchestration="${DEPLOY_VERSION}" -t android-cuttlefish-"${DEPLOY_CHANNEL}"
+if [ -n "${DEPLOY_VERSION}" ]; then
+    apt-get install -y cuttlefish-base="${DEPLOY_VERSION}" cuttlefish-user="${DEPLOY_VERSION}" cuttlefish-orchestration="${DEPLOY_VERSION}" -t "${INSTALL_REPO}"
     apt-mark hold cuttlefish-base cuttlefish-user cuttlefish-orchestration
 else
-    apt-get install -y cuttlefish-base cuttlefish-user cuttlefish-orchestration -t android-cuttlefish
+    apt-get install -y cuttlefish-base cuttlefish-user cuttlefish-orchestration -t "${INSTALL_REPO}"
 fi
 
 adduser vsoc-01 cvdnetwork
 
 # Install gigabyte package
-if [ x"${DEPLOY_CHANNEL}" != x"" ]; then
-    apt -o Apt::Get::Assume-Yes=true -o APT::Color=0 -o DPkgPM::Progress-Fancy=0 -o Acquire::Retries=5 install cuttlefish-integration-gigabyte-arm64="${DEPLOY_VERSION}"
+if [ -n "${DEPLOY_VERSION}" ]; then
+    apt -o Apt::Get::Assume-Yes=true -o APT::Color=0 -o DPkgPM::Progress-Fancy=0 -o Acquire::Retries=5 install cuttlefish-integration-gigabyte-arm64="${DEPLOY_VERSION}" -t "${INSTALL_REPO}"
     apt-mark hold cuttlefish-integration-gigabyte-arm64
 else
     apt -o Apt::Get::Assume-Yes=true -o APT::Color=0 -o DPkgPM::Progress-Fancy=0 -o Acquire::Retries=5 install cuttlefish-integration-gigabyte-arm64
+fi
+
+if [ -n "${TEMP_UNSTABLE_LIST}" ]; then
+    rm -f "${TEMP_UNSTABLE_LIST}"
+    retry apt-get update
 fi
 
 # Extra tools

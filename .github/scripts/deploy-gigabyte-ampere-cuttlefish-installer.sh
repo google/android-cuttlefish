@@ -14,9 +14,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Environment: INPUTS_DEPLOY_CHANNEL, INPUTS_IMAGE_VERSION, INPUTS_PATH.
+# Environment: INPUTS_DEPLOY_CHANNEL, INPUTS_IMAGE_VERSION, INPUTS_PATH,
+#              INPUTS_UPDATE_CHANNEL_TAG.
 
 set -euo pipefail
+COMMON_ARGS=(
+  --location=us
+  --project="android-cuttlefish-artifacts"
+  --repository="gigabyte-ampere-server-installer"
+  --package="debian-installer"
+)
+
+get_version_hashes() {
+  gcloud artifacts files list "${COMMON_ARGS[@]}" \
+    --version="$1" --format="value(hashes)"
+}
+
 if [[ -z "${INPUTS_IMAGE_VERSION}" ]]; then
   echo "image-version must be non-empty" >&2
   exit 1
@@ -25,28 +38,31 @@ if [[ -z "${INPUTS_DEPLOY_CHANNEL}" ]]; then
   echo "deploy-channel must be non-empty" >&2
   exit 1
 fi
-COMMON_ARGS=(
-  --location=us
-  --project="android-cuttlefish-artifacts"
-  --repository="gigabyte-ampere-server-installer"
-  --package="debian-installer"
-)
 
-EXISTING=$(gcloud artifacts files list "${COMMON_ARGS[@]}" \
-  --version="${INPUTS_IMAGE_VERSION}" --format="value(name)")
-
-if [[ -n "${EXISTING}" ]]; then
+VERSION_HASHES=$(get_version_hashes "${INPUTS_IMAGE_VERSION}")
+if [[ -n "${VERSION_HASHES}" ]]; then
+  if [[ "${INPUTS_UPDATE_CHANNEL_TAG:-true}" != "true" ]]; then
+    exit 0
+  fi
+  CHANNEL_HASHES=$(get_version_hashes "${INPUTS_DEPLOY_CHANNEL}")
+  if [[ "${CHANNEL_HASHES}" == "${VERSION_HASHES}" ]]; then
+    exit 0
+  fi
   WORKDIR=$(mktemp -d)
   trap 'rm -rf "${WORKDIR}"' EXIT
   gcloud artifacts generic download "${COMMON_ARGS[@]}" \
     --version="${INPUTS_IMAGE_VERSION}" --destination="${WORKDIR}"
   ISO=$(find "${WORKDIR}" -type f -name '*.iso.xz')
+  test -f "${ISO}"
 else
   ISO=$(find "${INPUTS_PATH}" -type f -name '*.iso.xz')
+  test -f "${ISO}"
   gcloud artifacts generic upload "${COMMON_ARGS[@]}" \
     --version="${INPUTS_IMAGE_VERSION}" --source="${ISO}"
+  if [[ "${INPUTS_UPDATE_CHANNEL_TAG:-true}" != "true" ]]; then
+    exit 0
+  fi
 fi
-test -f "${ISO}"
 
 gcloud artifacts versions delete "${INPUTS_DEPLOY_CHANNEL}" \
   "${COMMON_ARGS[@]}" --quiet || true
