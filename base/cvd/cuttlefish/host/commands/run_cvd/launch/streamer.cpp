@@ -202,7 +202,7 @@ class WebRtcServer : public virtual CommandSource,
                       KernelLogPipeProvider& log_pipe_provider,
                       const CustomActionConfigProvider& custom_action_config,
                       WebRtcController& webrtc_controller,
-                      AutoSensorsSocketPair::Type& sensors_socket_pair))
+                      const SensorsSocketPair& sensors_socket_pair))
       : config_(config),
         instance_(instance),
         sockets_(sockets),
@@ -271,7 +271,7 @@ class WebRtcServer : public virtual CommandSource,
     }
 
     webrtc.AddParameter("-sensors_fd=",
-                        sensors_socket_pair_->sensors_simulator_socket);
+                        sensors_socket_pair_.sensors_simulator_socket);
 
     commands.emplace_back(std::move(webrtc));
     return commands;
@@ -289,8 +289,7 @@ class WebRtcServer : public virtual CommandSource,
   std::unordered_set<SetupFeature*> Dependencies() const override {
     return {static_cast<SetupFeature*>(&sockets_),
             static_cast<SetupFeature*>(&log_pipe_provider_),
-            static_cast<SetupFeature*>(&webrtc_controller_),
-            static_cast<SetupFeature*>(&sensors_socket_pair_)};
+            static_cast<SetupFeature*>(&webrtc_controller_)};
   }
 
   Result<void> ResultSetup() override {
@@ -308,7 +307,7 @@ class WebRtcServer : public virtual CommandSource,
   WebRtcController& webrtc_controller_;
   SharedFD kernel_log_events_pipe_;
   SharedFD switches_server_;
-  AutoSensorsSocketPair::Type& sensors_socket_pair_;
+  const SensorsSocketPair& sensors_socket_pair_;
 };
 
 }  // namespace
@@ -316,7 +315,7 @@ class WebRtcServer : public virtual CommandSource,
 fruit::Component<fruit::Required<
     const CuttlefishConfig, KernelLogPipeProvider, InputPathsProvider,
     const CuttlefishConfig::InstanceSpecific, const CustomActionConfigProvider,
-    WebRtcController>>
+    WebRtcController, const SensorsSocketPair>>
 launchStreamerComponent() {
   return fruit::createComponent()
       .addMultibinding<CommandSource, WebRtcServer>()

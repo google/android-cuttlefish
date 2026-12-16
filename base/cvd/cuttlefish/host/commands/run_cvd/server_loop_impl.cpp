@@ -107,7 +107,7 @@ Result<void> CreateQcowOverlay(const std::string& crosvm_path,
 ServerLoopImpl::ServerLoopImpl(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSnapshotControlFiles::Type& snapshot_control_files,
+    const SnapshotControlFiles& snapshot_control_files,
     WebRtcController& webrtc_controller)
     : config_(config),
       instance_(instance),
@@ -138,7 +138,7 @@ Result<void> ServerLoopImpl::Run() {
     }
   }
   const auto& channel_to_secure_env =
-      snapshot_control_files_->run_cvd_to_secure_env_fd;
+      snapshot_control_files_.run_cvd_to_secure_env_fd;
   ProcessMonitor process_monitor(std::move(process_monitor_properties),
                                  channel_to_secure_env);
   {

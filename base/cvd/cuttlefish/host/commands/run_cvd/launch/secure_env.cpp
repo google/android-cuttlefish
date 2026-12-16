@@ -34,16 +34,16 @@ namespace cuttlefish {
 Result<MonitorCommand> SecureEnv(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSnapshotControlFiles::Type& snapshot_control_files,
+    const SnapshotControlFiles& snapshot_control_files,
     KernelLogPipeProvider& kernel_log_pipe_provider) {
   Command command(SecureEnvBinary());
   // Nothing serves confirmation UI anymore, but secure_env from Android builds
   // is not substituted from the host package and still CHECK-fails without
   // this socket.
   command.AddParameter("-confui_server_fd=",
-                       snapshot_control_files->confui_server_fd);
+                       snapshot_control_files.confui_server_fd);
   command.AddParameter("-snapshot_control_fd=",
-                       snapshot_control_files->secure_env_snapshot_control_fd);
+                       snapshot_control_files.secure_env_snapshot_control_fd);
   // Weaver and Strongbox/JCardSimulator flags are not understood by older
   // Android images.
   command.AddParameter(

@@ -182,7 +182,6 @@ cf_cc_library(
     hdrs = ["grpc_socket_creator.h"],
     deps = [
         "//cuttlefish/host/libs/config:cuttlefish_config",
-        "@fruit",
     ],
 )
 
@@ -239,7 +238,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -452,7 +450,6 @@ cf_cc_library(
     hdrs = ["sensors_socket_pair.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
     ],
 )
@@ -464,9 +461,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 

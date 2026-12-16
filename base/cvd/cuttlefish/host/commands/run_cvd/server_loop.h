@@ -30,10 +30,9 @@ class ServerLoop {
   virtual Result<void> Run() = 0;
 };
 
-fruit::Component<
-    fruit::Required<const CuttlefishConfig,
-                    const CuttlefishConfig::InstanceSpecific,
-                    AutoSnapshotControlFiles::Type, WebRtcController>,
-    ServerLoop>
+fruit::Component<fruit::Required<const CuttlefishConfig,
+                                 const CuttlefishConfig::InstanceSpecific,
+                                 const SnapshotControlFiles, WebRtcController>,
+                 ServerLoop>
 serverLoopComponent();
 }  // namespace cuttlefish
