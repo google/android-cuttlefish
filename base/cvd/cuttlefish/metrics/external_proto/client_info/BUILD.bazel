@@ -1,0 +1,20 @@
+load("@protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_build_test(name = "external_proto_client_info_build_test")
+
+proto_library(
+    name = "client_info_proto",
+    srcs = ["client_info.proto"],
+    deps = [],
+)
+
+cc_proto_library(
+    name = "client_info_cc_proto",
+    deps = ["//cuttlefish/metrics/external_proto/client_info:client_info_proto"],
+)

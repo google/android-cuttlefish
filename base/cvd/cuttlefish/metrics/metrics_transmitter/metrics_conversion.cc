@@ -19,6 +19,7 @@
 #include <chrono>
 #include <string>
 
+#include "cuttlefish/metrics/external_proto/client_info/client_info.pb.h"
 #include "cuttlefish/metrics/external_proto/clientanalytics.pb.h"
 #include "cuttlefish/metrics/external_proto/log_source_enum.pb.h"
 
