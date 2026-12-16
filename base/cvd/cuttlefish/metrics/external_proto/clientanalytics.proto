@@ -17,6 +17,7 @@ syntax = "proto2";
 
 package wireless_android_play_playlog;
 
+import "cuttlefish/metrics/external_proto/client_info/client_info.proto";
 import "cuttlefish/metrics/external_proto/log_source_enum.proto";
 
 message LogRequest {
@@ -25,14 +26,6 @@ message LogRequest {
   optional int64 request_time_ms = 4;
   repeated LogEvent log_event = 3;
   optional string log_source_name = 5;
-}
-
-message ClientInfo {
-  enum ClientType {
-    UNKNOWN = 0;
-    CPLUSPLUS = 19;
-  }
-  optional ClientType client_type = 1;
 }
 
 // TODO(moelsherif) : This message is not used yet. It will be used to send back

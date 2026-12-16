@@ -199,7 +199,10 @@ cc_proto_library(
 proto_library(
     name = "clientanalytics_proto",
     srcs = ["clientanalytics.proto"],
-    deps = ["//cuttlefish/metrics/external_proto:log_source_enum_proto"],
+    deps = [
+        "//cuttlefish/metrics/external_proto:log_source_enum_proto",
+        "//cuttlefish/metrics/external_proto/client_info:client_info_proto",
+    ],
 )
 
 cc_proto_library(
