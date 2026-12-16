@@ -18,8 +18,8 @@
 #include "fruit/component.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
@@ -29,7 +29,7 @@ Result<SharedFD> ProcessLeader(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance);
 
-fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogPipeProvider,
+fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogMonitor,
                                  const CuttlefishConfig::InstanceSpecific,
                                  const vm_manager::VmManager, const SharedFD>>
 bootStateMachineComponent();

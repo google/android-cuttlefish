@@ -27,7 +27,6 @@
 #include "cuttlefish/common/libs/utils/type_name.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -36,8 +35,7 @@ template <class...>
 constexpr std::false_type CommandAlwaysFalse{};
 
 template <auto Fn, typename R, typename... Args>
-class GenericCommandSource : public CommandSource,
-                             public KernelLogPipeConsumer {
+class GenericCommandSource : public CommandSource {
  public:
   INJECT(GenericCommandSource(Args... args))
       : args_(std::forward_as_tuple(args...)) {}
@@ -97,18 +95,9 @@ struct GenericCommandImpl<Fn, R (*)(Args...)> {
   static fruit::Component<
       fruit::Required<typename std::remove_reference_t<Args>...>, Type>
   Component() {
-    auto cmd = fruit::createComponent()
-                   .template addMultibinding<CommandSource, Type>()
-                   .template addMultibinding<SetupFeature, Type>();
-    constexpr bool uses_kernel_log_pipe =
-        (std::is_base_of_v<KernelLogPipeProvider,
-                           std::remove_reference_t<Args>> ||
-         ...);
-    if constexpr (uses_kernel_log_pipe) {
-      return cmd.template addMultibinding<KernelLogPipeConsumer, Type>();
-    } else {
-      return cmd;
-    }
+    return fruit::createComponent()
+        .template addMultibinding<CommandSource, Type>()
+        .template addMultibinding<SetupFeature, Type>();
   }
 };
 

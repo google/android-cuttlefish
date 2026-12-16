@@ -50,21 +50,30 @@ cf_cc_library(
     srcs = [
         "config.cpp",
         "data.cpp",
-        "launch.cpp",
     ],
     hdrs = ["adb.h"],
     deps = [
         ":adb_config",
         ":adb_config_fragment",
-        "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:config_fragment",
+        "@fruit",
+    ],
+)
+
+cf_cc_library(
+    name = "launch",
+    srcs = ["launch.cpp"],
+    hdrs = ["launch.h"],
+    deps = [
+        ":adb_config",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/metrics/host:invoker",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 

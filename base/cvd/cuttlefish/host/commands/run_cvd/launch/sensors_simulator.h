@@ -15,16 +15,17 @@
 
 #pragma once
 
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
 Result<MonitorCommand> SensorsSimulator(
     const CuttlefishConfig::InstanceSpecific& instance,
     const SensorsSocketPair& sensors_socket_pair,
-    KernelLogPipeProvider& kernel_log_pipe_provider);
+    KernelLogMonitor& kernel_log_monitor);
 
 }  // namespace cuttlefish

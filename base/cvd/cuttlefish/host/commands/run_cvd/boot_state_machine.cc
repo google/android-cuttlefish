@@ -57,6 +57,7 @@
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.grpc.pb.h"
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.pb.h"
 #include "cuttlefish/host/commands/run_cvd/daemonize_launcher.h"
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/wattson_rebalance_threads.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/command_util/util.h"
@@ -64,7 +65,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config_paths.h"
 #include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/io/write_exact.h"
 #include "cuttlefish/posix/strerror.h"
@@ -98,16 +98,16 @@ Result<void> MoveSelfToCgroup(absl::string_view id) {
 // Maintains the state of the boot process, once a final state is reached
 // (success or failure) it sends the appropriate exit code to the foreground
 // launcher process
-class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
+class CvdBootStateMachine : public SetupFeature {
  public:
   INJECT(CvdBootStateMachine(
       const CuttlefishConfig& config, const SharedFD& fg_launcher_pipe,
-      KernelLogPipeProvider& kernel_log_pipe_provider,
+      KernelLogMonitor& kernel_log_monitor,
       const vm_manager::VmManager& vm_manager,
       const CuttlefishConfig::InstanceSpecific& instance))
       : config_(config),
         fg_launcher_pipe_(fg_launcher_pipe),
-        kernel_log_pipe_provider_(kernel_log_pipe_provider),
+        kernel_log_monitor_(kernel_log_monitor),
         vm_manager_(vm_manager),
         instance_(instance),
         state_(kBootStarted) {}
@@ -148,11 +148,7 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
   std::string Name() const override { return "CvdBootStateMachine"; }
 
  private:
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {
-        static_cast<SetupFeature*>(&kernel_log_pipe_provider_),
-    };
-  }
+  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
   Result<void> ResultSetup() override {
     CF_EXPECT(SharedFD::Pipe(&interrupt_fd_read_, &interrupt_fd_write_));
     CF_EXPECT(interrupt_fd_read_->IsOpen(), interrupt_fd_read_->StrError());
@@ -164,7 +160,8 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
                  reboot_notification_->StrError());
       close(FLAGS_reboot_notification_fd);
     }
-    SharedFD boot_events_pipe = kernel_log_pipe_provider_.KernelLogPipe();
+    SharedFD boot_events_pipe =
+        CF_EXPECT(kernel_log_monitor_.CreateSubscriberPipe());
     CF_EXPECTF(boot_events_pipe->IsOpen(), "Could not get boot events pipe: {}",
                boot_events_pipe->StrError());
 
@@ -549,7 +546,7 @@ class CvdBootStateMachine : public SetupFeature, public KernelLogPipeConsumer {
 
   const CuttlefishConfig& config_;
   SharedFD fg_launcher_pipe_;
-  KernelLogPipeProvider& kernel_log_pipe_provider_;
+  KernelLogMonitor& kernel_log_monitor_;
   const vm_manager::VmManager& vm_manager_;
   const CuttlefishConfig::InstanceSpecific instance_;
 
@@ -599,12 +596,11 @@ Result<SharedFD> ProcessLeader(
   return {};
 }
 
-fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogPipeProvider,
+fruit::Component<fruit::Required<const CuttlefishConfig, KernelLogMonitor,
                                  const CuttlefishConfig::InstanceSpecific,
                                  const vm_manager::VmManager, const SharedFD>>
 bootStateMachineComponent() {
   return fruit::createComponent()
-      .addMultibinding<KernelLogPipeConsumer, CvdBootStateMachine>()
       .addMultibinding<SetupFeature, CvdBootStateMachine>();
 }
 
