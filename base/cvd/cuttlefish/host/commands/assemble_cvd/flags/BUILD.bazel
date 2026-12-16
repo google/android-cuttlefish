@@ -12,7 +12,7 @@
 #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -46,6 +46,17 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
         "//cuttlefish/result",
+        "@gflags",
+    ],
+)
+
+cf_cc_test(
+    name = "blank_data_image_mb_test",
+    srcs = ["blank_data_image_mb_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
+        "//cuttlefish/result:assert",
         "@gflags",
     ],
 )
