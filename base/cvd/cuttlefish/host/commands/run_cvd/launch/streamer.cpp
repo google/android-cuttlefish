@@ -17,17 +17,14 @@
 
 #include <sys/socket.h>
 
+#include <optional>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "absl/strings/str_join.h"
 #include "fmt/format.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/enable_multitouch.h"
@@ -42,7 +39,6 @@
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/metrics/host/invoker.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"
@@ -50,7 +46,6 @@
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
-
 namespace {
 
 SharedFD CreateUnixInputServer(const std::string& path) {
@@ -81,7 +76,7 @@ std::vector<Command> LaunchCustomActionServers(
 
     // Launch the action server, providing its socket pair fd as the only
     // argument.
-    auto binary = HostBinaryPath(custom_action.server);
+    const std::string binary = HostBinaryPath(custom_action.server);
     Command command(binary);
     command.AddParameter(action_server_socket);
     commands.emplace_back(std::move(command));
@@ -114,188 +109,77 @@ bool WebRtcEnabled(const CuttlefishConfig& config,
          instance.enable_webrtc();
 }
 
-// Creates the frame and input sockets and add the relevant arguments to
-// webrtc commands
-class StreamerSockets : public virtual SetupFeature {
- public:
-  INJECT(StreamerSockets(const CuttlefishConfig& config,
-                         InputPathsProvider& input_paths_provider,
-                         const CuttlefishConfig::InstanceSpecific& instance))
-      : config_(config),
-        instance_(instance),
-        input_paths_provider_(input_paths_provider) {}
-
-  void AppendCommandArguments(Command& cmd) {
-    const int touch_count = instance_.display_configs().size() +
-                            instance_.touchpad_configs().size();
-    if (touch_count > 0) {
-      cmd.AddParameter("--multitouch=", ShouldEnableMultitouch(instance_));
-      std::vector<std::string> touch_paths =
-          input_paths_provider_.TouchscreenPaths();
-      for (const std::string& touchpad_path :
-           input_paths_provider_.TouchpadPaths()) {
-        touch_paths.push_back(touchpad_path);
-      }
-      cmd.AddParameter("-touch_server_paths=", absl::StrJoin(touch_paths, ","));
-    }
-    if (instance_.enable_mouse()) {
-      cmd.AddParameter("-mouse_server_path=",
-                       input_paths_provider_.MousePath());
-    }
-    if (instance_.enable_gamepad()) {
-      cmd.AddParameter("-gamepad_server_path=",
-                       input_paths_provider_.GamepadPath());
-    }
-    cmd.AddParameter("-rotary_server_path=",
-                     input_paths_provider_.RotaryDevicePath());
-    cmd.AddParameter("-keyboard_server_path=",
-                     input_paths_provider_.KeyboardPath());
-    if (!instance_.enable_display_server()) {
-      cmd.AddParameter("-frame_server_fd=", frames_server_);
-    }
-    if (instance_.enable_audio()) {
-      cmd.AddParameter("--audio_server_fd=", audio_server_);
-      if (HasVirtualTunerStream(instance_)) {
-        cmd.AddParameter("--tuner_pcm_socket_path=",
-                         VirtualTunerPcmSocketPath(instance_));
-      }
-    }
-    cmd.AddParameter("-switches_server_path=",
-                     input_paths_provider_.SwitchesPath());
-  }
-
-  SharedFD frames_server() const { return frames_server_; }
-  SharedFD display_server() const { return display_server_; }
-
-  // SetupFeature
-  std::string Name() const override { return "StreamerSockets"; }
-  bool Enabled() const override {
-    return StreamerSocketsEnabled(config_, instance_);
-  }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {&input_paths_provider_};
-  }
-
-  Result<void> ResultSetup() override {
-    frames_server_ = CreateUnixInputServer(instance_.frames_socket_path());
-    CF_EXPECT(frames_server_->IsOpen(), frames_server_->StrError());
-    if (instance_.enable_display_server()) {
-      display_server_ = SharedFD::SocketLocalServer(
-          instance_.DisplayServerSocketPath(), false, SOCK_SEQPACKET, 0666);
-      CF_EXPECT(display_server_->IsOpen(), display_server_->StrError());
-    }
-    // TODO(schuffelen): Make this a separate optional feature?
-    if (instance_.enable_audio()) {
-      auto path = config_.ForDefaultInstance().audio_server_path();
-      audio_server_ =
-          SharedFD::SocketLocalServer(path, false, SOCK_SEQPACKET, 0666);
-      CF_EXPECT(audio_server_->IsOpen(), audio_server_->StrError());
-    }
-    return {};
-  }
-
-  const CuttlefishConfig& config_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  InputPathsProvider& input_paths_provider_;
-  SharedFD frames_server_;
-  SharedFD display_server_;
-  SharedFD audio_server_;
-};
-
-class WebRtcServer : public virtual CommandSource {
- public:
-  INJECT(WebRtcServer(const CuttlefishConfig& config,
-                      const CuttlefishConfig::InstanceSpecific& instance,
-                      StreamerSockets& sockets,
-                      KernelLogMonitor& kernel_log_monitor,
-                      const CustomActionConfig& custom_action_config,
-                      WebRtcController& webrtc_controller,
-                      const SensorsSocketPair& sensors_socket_pair))
-      : config_(config),
-        instance_(instance),
-        sockets_(sockets),
-        kernel_log_monitor_(kernel_log_monitor),
-        custom_action_config_(custom_action_config),
-        webrtc_controller_(webrtc_controller),
-        sensors_socket_pair_(sensors_socket_pair) {}
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    std::vector<MonitorCommand> commands;
-
-    // Start a TCP proxy to make the host signaling server available on the
-    // legacy port.
-    Command sig_proxy(WebRtcSigServerProxyBinary());
-    sig_proxy.AddParameter("-server_port=", config_.sig_server_proxy_port());
-    commands.emplace_back(std::move(sig_proxy), /* is_critical= */ false);
-
-    auto stopper = [webrtc_controller = webrtc_controller_]() mutable {
-      (void)webrtc_controller.SendStopRecordingCommand();
-      return StopperResult::kFailure;
-    };
-
-    Command webrtc(WebRtcBinary(), KillSubprocessFallback(stopper));
-
-    webrtc.UnsetFromEnvironment("http_proxy");
-    sockets_.AppendCommandArguments(webrtc);
-    webrtc.AddParameter("--command_fd=", webrtc_controller_.GetClientSocket());
-    webrtc.AddParameter("-kernel_log_events_fd=", kernel_log_events_pipe_);
-    webrtc.AddParameter("-client_dir=",
-                        DefaultHostArtifactsPath("usr/share/webrtc/assets"));
-
-    if (instance_.enable_display_server()) {
-      commands.emplace_back(
-          Command(HostBinaryPath("cvd_display_server"))
-              .AddParameter("--frame_server_fd=", sockets_.frames_server())
-              .AddParameter("--display_server_fd=", sockets_.display_server()));
-    }
-
-    // TODO get from launcher params
-    const auto& actions =
-        custom_action_config_.CustomActionServers(instance_.id());
-    for (auto& action : LaunchCustomActionServers(webrtc, actions)) {
-      commands.emplace_back(std::move(action));
-    }
-
-    webrtc.AddParameter("-sensors_fd=",
-                        sensors_socket_pair_.sensors_simulator_socket);
-
-    commands.emplace_back(std::move(webrtc));
-    return commands;
-  }
-
-  // SetupFeature
-  bool Enabled() const override { return WebRtcEnabled(config_, instance_); }
-
- private:
-  std::string Name() const override { return "WebRtcServer"; }
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {static_cast<SetupFeature*>(&sockets_),
-            static_cast<SetupFeature*>(&webrtc_controller_)};
-  }
-
-  Result<void> ResultSetup() override {
-    kernel_log_events_pipe_ =
-        CF_EXPECT(kernel_log_monitor_.CreateSubscriberPipe());
-    CF_EXPECT(kernel_log_events_pipe_->IsOpen(),
-              kernel_log_events_pipe_->StrError());
-    return {};
-  }
-
-  const CuttlefishConfig& config_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  StreamerSockets& sockets_;
-  KernelLogMonitor& kernel_log_monitor_;
-  const CustomActionConfig& custom_action_config_;
-  WebRtcController& webrtc_controller_;
-  SharedFD kernel_log_events_pipe_;
-  SharedFD switches_server_;
-  const SensorsSocketPair& sensors_socket_pair_;
-};
-
 }  // namespace
+
+StreamerSockets::StreamerSockets(InputPaths input_paths, SharedFD frames_server,
+                                 SharedFD display_server, SharedFD audio_server)
+    : input_paths_(std::move(input_paths)),
+      frames_server_(std::move(frames_server)),
+      display_server_(std::move(display_server)),
+      audio_server_(std::move(audio_server)) {}
+
+Result<std::optional<StreamerSockets>> StreamerSockets::Create(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    InputPaths input_paths) {
+  if (!StreamerSocketsEnabled(config, instance)) {
+    return std::nullopt;
+  }
+
+  SharedFD frames_server = CreateUnixInputServer(instance.frames_socket_path());
+  CF_EXPECT(frames_server->IsOpen(), frames_server->StrError());
+
+  SharedFD display_server;
+  if (instance.enable_display_server()) {
+    display_server = SharedFD::SocketLocalServer(
+        instance.DisplayServerSocketPath(), false, SOCK_SEQPACKET, 0666);
+    CF_EXPECT(display_server->IsOpen(), display_server->StrError());
+  }
+
+  SharedFD audio_server;
+  if (instance.enable_audio()) {
+    const std::string path = config.ForDefaultInstance().audio_server_path();
+    audio_server =
+        SharedFD::SocketLocalServer(path, false, SOCK_SEQPACKET, 0666);
+    CF_EXPECT(audio_server->IsOpen(), audio_server->StrError());
+  }
+
+  return StreamerSockets(std::move(input_paths), std::move(frames_server),
+                         std::move(display_server), std::move(audio_server));
+}
+
+void StreamerSockets::AppendCommandArguments(
+    const CuttlefishConfig::InstanceSpecific& instance, Command& cmd) const {
+  const int touch_count =
+      instance.display_configs().size() + instance.touchpad_configs().size();
+  if (touch_count > 0) {
+    cmd.AddParameter("--multitouch=", ShouldEnableMultitouch(instance));
+    std::vector<std::string> touch_paths = input_paths_.touchscreen_paths;
+    for (const std::string& touchpad_path : input_paths_.touchpad_paths) {
+      touch_paths.push_back(touchpad_path);
+    }
+    cmd.AddParameter("-touch_server_paths=", absl::StrJoin(touch_paths, ","));
+  }
+  if (instance.enable_mouse()) {
+    cmd.AddParameter("-mouse_server_path=", input_paths_.mouse_path);
+  }
+  if (instance.enable_gamepad()) {
+    cmd.AddParameter("-gamepad_server_path=", input_paths_.gamepad_path);
+  }
+  cmd.AddParameter("-rotary_server_path=", input_paths_.rotary_device_path);
+  cmd.AddParameter("-keyboard_server_path=", input_paths_.keyboard_path);
+  if (!instance.enable_display_server()) {
+    cmd.AddParameter("-frame_server_fd=", frames_server_);
+  }
+  if (instance.enable_audio()) {
+    cmd.AddParameter("--audio_server_fd=", audio_server_);
+    if (HasVirtualTunerStream(instance)) {
+      cmd.AddParameter("--tuner_pcm_socket_path=",
+                       VirtualTunerPcmSocketPath(instance));
+    }
+  }
+  cmd.AddParameter("-switches_server_path=", input_paths_.switches_path);
+}
 
 std::vector<std::string> WebRtcDiagnostics(
     const CuttlefishConfig& config,
@@ -319,15 +203,61 @@ std::vector<std::string> WebRtcDiagnostics(
                       url)};
 }
 
-fruit::Component<fruit::Required<
-    const CuttlefishConfig, KernelLogMonitor, InputPathsProvider,
-    const CuttlefishConfig::InstanceSpecific, const CustomActionConfig,
-    WebRtcController, const SensorsSocketPair>>
-launchStreamerComponent() {
-  return fruit::createComponent()
-      .addMultibinding<CommandSource, WebRtcServer>()
-      .addMultibinding<SetupFeature, StreamerSockets>()
-      .addMultibinding<SetupFeature, WebRtcServer>();
+Result<std::vector<MonitorCommand>> WebRtcServerCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const StreamerSockets& sockets, KernelLogMonitor& kernel_log_monitor,
+    const CustomActionConfig& custom_action_config,
+    WebRtcController& webrtc_controller,
+    const SensorsSocketPair& sensors_socket_pair) {
+  std::vector<MonitorCommand> commands;
+  if (!WebRtcEnabled(config, instance)) {
+    return commands;
+  }
+
+  const SharedFD kernel_log_events_pipe =
+      CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe());
+  CF_EXPECT(kernel_log_events_pipe->IsOpen(),
+            kernel_log_events_pipe->StrError());
+
+  // Start a TCP proxy to make the host signaling server available on the
+  // legacy port.
+  Command sig_proxy(WebRtcSigServerProxyBinary());
+  sig_proxy.AddParameter("-server_port=", config.sig_server_proxy_port());
+  commands.emplace_back(std::move(sig_proxy), /* is_critical= */ false);
+
+  auto stopper = [webrtc_controller = webrtc_controller]() mutable {
+    (void)webrtc_controller.SendStopRecordingCommand();
+    return StopperResult::kFailure;
+  };
+
+  Command webrtc(WebRtcBinary(), KillSubprocessFallback(stopper));
+
+  webrtc.UnsetFromEnvironment("http_proxy");
+  sockets.AppendCommandArguments(instance, webrtc);
+  webrtc.AddParameter("--command_fd=", webrtc_controller.GetClientSocket());
+  webrtc.AddParameter("-kernel_log_events_fd=", kernel_log_events_pipe);
+  webrtc.AddParameter("-client_dir=",
+                      DefaultHostArtifactsPath("usr/share/webrtc/assets"));
+
+  if (instance.enable_display_server()) {
+    commands.emplace_back(
+        Command(HostBinaryPath("cvd_display_server"))
+            .AddParameter("--frame_server_fd=", sockets.frames_server())
+            .AddParameter("--display_server_fd=", sockets.display_server()));
+  }
+
+  // TODO get from launcher params
+  const auto& actions = custom_action_config.CustomActionServers(instance.id());
+  for (Command& action : LaunchCustomActionServers(webrtc, actions)) {
+    commands.emplace_back(std::move(action));
+  }
+
+  webrtc.AddParameter("-sensors_fd=",
+                      sensors_socket_pair.sensors_simulator_socket);
+
+  commands.emplace_back(std::move(webrtc));
+  return commands;
 }
 
 }  // namespace cuttlefish

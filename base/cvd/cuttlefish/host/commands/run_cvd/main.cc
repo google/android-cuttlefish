@@ -136,9 +136,8 @@ fruit::Component<> runCvdComponent(
     const CuttlefishConfig::InstanceSpecific* instance, LogTeeCreator* log_tee,
     GrpcSocketCreator* grpc_socket,
     const SnapshotControlFiles* snapshot_control_files,
-    const SensorsSocketPair* sensors_socket_pair, const AdbConfig* adb_config,
-    const CustomActionConfig* custom_action_config,
-    const SharedFD* fg_launcher_pipe, KernelLogMonitor* kernel_log_monitor) {
+    const AdbConfig* adb_config, const SharedFD* fg_launcher_pipe,
+    KernelLogMonitor* kernel_log_monitor, WebRtcController* webrtc_controller) {
   // WARNING: The install order indirectly controls the order that processes
   // are started and stopped. The start order shouldn't matter, but if the stop
   // order is inccorect, then some processes may crash on shutdown. For
@@ -153,24 +152,20 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*log_tee)
       .bindInstance(*grpc_socket)
       .bindInstance(*snapshot_control_files)
-      .bindInstance(*sensors_socket_pair)
       .bindInstance(*adb_config)
-      .bindInstance(*custom_action_config)
       .bindInstance(*fg_launcher_pipe)
       .bindInstance(*kernel_log_monitor)
+      .bindInstance(*webrtc_controller)
 #ifdef __linux__
       .install(McuComponent)
       .install(VhostDeviceRtcComponent)
       .install(VhostDeviceVsockComponent)
-      .install(VhostInputDevicesComponent)
       .install(WmediumdServerComponent)
-      .install(launchStreamerComponent)
       .install(Ti50EmulatorComponent, instance)
 #endif
       .install(CvdallocComponent)
       .install(bootStateMachineComponent)
       .install(serverLoopComponent)
-      .install(WebRtcControllerComponent)
 #ifdef __linux__
       // OpenWrtComponent spawns a VMM and so has similar install order
       // requirements to VmManagerComponent.
@@ -283,6 +278,7 @@ Result<void> RunCvdMain(int argc, char** argv) {
       CF_EXPECT(SensorsSocketPair::Create());
   KernelLogMonitor kernel_log_monitor =
       CF_EXPECT(KernelLogMonitor::Create(instance));
+  WebRtcController webrtc_controller = CF_EXPECT(WebRtcController::Create());
 
   std::vector<MonitorCommand> commands;
   const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
@@ -292,6 +288,18 @@ Result<void> RunCvdMain(int argc, char** argv) {
   AppendCommands(commands, AutomotiveProxyService(*config));
   AppendCommands(commands, CF_EXPECT(ModemSimulator(instance)));
   AppendCommands(commands, CF_EXPECT(TombstoneReceiver(instance)));
+  VhostInputDevicesResult vhost_input_devices =
+      CF_EXPECT(VhostInputDevicesCommands(instance, log_tee));
+  AppendCommands(commands, std::move(vhost_input_devices.commands));
+  const std::optional<StreamerSockets> streamer_sockets =
+      CF_EXPECT(StreamerSockets::Create(*config, instance,
+                                        std::move(vhost_input_devices.paths)));
+  if (streamer_sockets.has_value()) {
+    AppendCommands(commands, CF_EXPECT(WebRtcServerCommands(
+                                 *config, instance, *streamer_sockets,
+                                 kernel_log_monitor, custom_action_config,
+                                 webrtc_controller, sensors_socket_pair)));
+  }
   AppendCommands(commands, VhalProxyServer(instance));
   AppendCommands(commands,
                  CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
@@ -333,10 +341,10 @@ Result<void> RunCvdMain(int argc, char** argv) {
                  CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
                                             kernel_log_monitor)));
 
-  fruit::Injector<> injector(
-      runCvdComponent, config, &environment, &instance, &log_tee, &grpc_socket,
-      &snapshot_control_files, &sensors_socket_pair, &adb_config,
-      &custom_action_config, &fg_launcher_pipe, &kernel_log_monitor);
+  fruit::Injector<> injector(runCvdComponent, config, &environment, &instance,
+                             &log_tee, &grpc_socket, &snapshot_control_files,
+                             &adb_config, &fg_launcher_pipe,
+                             &kernel_log_monitor, &webrtc_controller);
 
   for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
     CF_EXPECT(late_injected->LateInject(injector));
