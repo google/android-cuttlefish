@@ -1,0 +1,35 @@
+name: 'Check if release artifact already exists in Artifact Registry'
+inputs:
+  artifact-type:
+    description: 'installer or docker'
+    required: true
+  image-version:
+    required: true
+  arch:
+    required: false
+    default: ''
+outputs:
+  exists:
+    value: ${{ steps.check.outputs.exists }}
+runs:
+  using: "composite"
+  steps:
+  - name: Ensure CA certificates for Cloud SDK
+    shell: bash
+    run: |
+      if [[ ! -f /etc/ssl/certs/ca-certificates.crt ]] && command -v apt-get >/dev/null 2>&1; then
+        apt-get update
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates
+      fi
+  - name: Set up Cloud SDK
+    uses: 'google-github-actions/setup-gcloud@26f734c2779b00b7dda794207734c511110a4368'  # v3.0.0
+    with:
+      version: '>= 363.0.0'
+  - name: Check Artifact Registry
+    id: check
+    run: .github/scripts/check-artifact-exists.sh
+    shell: bash
+    env:
+      INPUTS_ARTIFACT_TYPE: ${{ inputs.artifact-type }}
+      INPUTS_IMAGE_VERSION: ${{ inputs.image-version }}
+      INPUTS_ARCH: ${{ inputs.arch }}
