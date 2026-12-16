@@ -516,7 +516,7 @@ Result<bool> SelectGpuVhostUserMode(const GpuMode gpu_mode,
             gpu_vhost_user_mode_arg == kGpuVhostUserModeOn ||
             gpu_vhost_user_mode_arg == kGpuVhostUserModeOff);
   if (gpu_vhost_user_mode_arg == kGpuVhostUserModeAuto) {
-    if (IsGuestRenderingMode(gpu_mode) || gpu_mode == GpuMode::Venus) {
+    if (IsGuestRenderingMode(gpu_mode)) {
       VLOG(0) << "GPU vhost user auto mode: not needed for --gpu_mode="
               << GpuModeString(gpu_mode) << ". Not enabling vhost user gpu.";
       return false;
@@ -582,7 +582,7 @@ GetNeededVhostUserGpuHostRendererFeatures(
   if (mode == GpuMode::GfxstreamGuestAngleHostSwiftshader ||
       mode == GpuMode::GfxstreamGuestAngleHostLavapipe) {
     features.system_blob = true;
-  } else {
+  } else if (mode != GpuMode::Venus) {
     const bool has_external_memory_host =
         availability.has_vulkan() &&
         !availability.vulkan().physical_devices().empty() &&
