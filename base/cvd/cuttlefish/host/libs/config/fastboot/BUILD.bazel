@@ -36,21 +36,6 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "fastboot",
-    srcs = [
-        "config.cpp",
-        "data.cpp",
-    ],
-    hdrs = ["fastboot.h"],
-    deps = [
-        ":fastboot_config",
-        ":fastboot_config_fragment",
-        "//cuttlefish/host/libs/config:config_fragment",
-        "@fruit",
-    ],
-)
-
-cf_cc_library(
     name = "launch",
     srcs = ["launch.cpp"],
     hdrs = ["launch.h"],

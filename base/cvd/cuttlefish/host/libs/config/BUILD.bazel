@@ -57,17 +57,6 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "config_flag",
-    srcs = ["config_flag.cpp"],
-    hdrs = ["config_flag.h"],
-    deps = [
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/result",
-        "@fruit",
-    ],
-)
-
-cf_cc_library(
     name = "config_fragment",
     hdrs = ["config_fragment.h"],
     deps = ["@jsoncpp"],
@@ -135,22 +124,6 @@ cf_cc_library(
         "@abseil-cpp//absl/log:check",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
-        "@jsoncpp",
-    ],
-)
-
-cf_cc_library(
-    name = "custom_actions",
-    srcs = ["custom_actions.cpp"],
-    hdrs = ["custom_actions.h"],
-    deps = [
-        "//cuttlefish/host/libs/config:config_flag",
-        "//cuttlefish/host/libs/config:config_fragment",
-        "//cuttlefish/host/libs/config:custom_action_config",
-        "//cuttlefish/host/libs/config:custom_action_flags",
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/result",
-        "@fruit",
         "@jsoncpp",
     ],
 )

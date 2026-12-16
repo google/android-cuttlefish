@@ -46,21 +46,6 @@ cf_cc_library(
 )
 
 cf_cc_library(
-    name = "adb",
-    srcs = [
-        "config.cpp",
-        "data.cpp",
-    ],
-    hdrs = ["adb.h"],
-    deps = [
-        ":adb_config",
-        ":adb_config_fragment",
-        "//cuttlefish/host/libs/config:config_fragment",
-        "@fruit",
-    ],
-)
-
-cf_cc_library(
     name = "launch",
     srcs = ["launch.cpp"],
     hdrs = ["launch.h"],
