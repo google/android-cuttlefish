@@ -15,16 +15,18 @@
 
 #pragma once
 
-#include "fruit/fruit.h"
+#include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 GrpcSocketCreator>>
-NetsimServerComponent();
+Result<std::vector<MonitorCommand>> NetsimServerCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    GrpcSocketCreator& grpc_socket);
 
 }  // namespace cuttlefish

@@ -166,14 +166,9 @@ fruit::Component<> runCvdComponent(
       .install(WmediumdServerComponent)
       .install(launchStreamerComponent)
       .install(Ti50EmulatorComponent, instance)
-      .install(VhostUserMediaDevicesComponent)
 #endif
       .install(CvdallocComponent)
       .install(bootStateMachineComponent)
-      .install(ControlEnvProxyServerComponent)
-      .install(OpenwrtControlServerComponent)
-      .install(RootCanalComponent)
-      .install(NetsimServerComponent)
       .install(serverLoopComponent)
       .install(WebRtcControllerComponent)
 #ifdef __linux__
@@ -302,6 +297,8 @@ Result<void> RunCvdMain(int argc, char** argv) {
                  CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
   AppendCommands(commands,
                  CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(VhostUserMediaDevicesCommands(instance, log_tee)));
 #endif
   AppendCommands(commands, CF_EXPECT(CasimirControlServer(
                                *config, environment, instance, grpc_socket)));
@@ -315,13 +312,20 @@ Result<void> RunCvdMain(int argc, char** argv) {
                  CF_EXPECT(NfcConnector(*config, environment, instance)));
   AppendCommands(commands, CF_EXPECT(UwbConnector(*config, instance)));
   AppendCommands(commands, CF_EXPECT(ConsoleForwarder(instance)));
+  AppendCommands(commands, ControlEnvProxyServerCommand(instance, grpc_socket));
   AppendCommands(commands, EchoServer(grpc_socket));
   AppendCommands(commands,
                  CF_EXPECT(GnssGrpcProxyServer(instance, grpc_socket)));
   AppendCommands(commands, CF_EXPECT(LogcatReceiver(instance)));
+  AppendCommands(
+      commands, OpenwrtControlServerCommand(*config, environment, grpc_socket));
   AppendCommands(commands, CF_EXPECT(Pica(*config, instance, log_tee)));
   AppendCommands(commands,
+                 CF_EXPECT(RootCanalCommands(*config, instance, log_tee)));
+  AppendCommands(commands,
                  CF_EXPECT(Casimir(*config, environment, instance, log_tee)));
+  AppendCommands(commands, CF_EXPECT(NetsimServerCommands(*config, instance,
+                                                          grpc_socket)));
   AppendCommands(commands,
                  CF_EXPECT(SecureEnv(*config, instance, snapshot_control_files,
                                      kernel_log_monitor)));
