@@ -20,6 +20,7 @@
 #include <unistd.h>
 
 #include <fstream>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -34,7 +35,6 @@
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/commands/run_cvd/boot_state_machine.h"
-#include "cuttlefish/host/commands/run_cvd/launch/auto_cmd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/automotive_proxy.h"
 #include "cuttlefish/host/commands/run_cvd/launch/bluetooth_connector.h"
 #include "cuttlefish/host/commands/run_cvd/launch/car_audiocontrol_proxy.h"
@@ -159,40 +159,21 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*fg_launcher_pipe)
       .bindInstance(*kernel_log_monitor)
 #ifdef __linux__
-      .install(AutoCmd<AutomotiveProxyService>::Component)
-      .install(AutoCmd<ModemSimulator>::Component)
-      .install(AutoCmd<TombstoneReceiver>::Component)
       .install(McuComponent)
       .install(VhostDeviceRtcComponent)
       .install(VhostDeviceVsockComponent)
       .install(VhostInputDevicesComponent)
       .install(WmediumdServerComponent)
       .install(launchStreamerComponent)
-      .install(AutoCmd<VhalProxyServer>::Component)
-      .install(AutoCmd<CarAudioControlProxy>::Component)
-      .install(AutoCmd<VirtualTunerServer>::Component)
       .install(Ti50EmulatorComponent, instance)
       .install(VhostUserMediaDevicesComponent)
 #endif
       .install(CvdallocComponent)
       .install(bootStateMachineComponent)
-      .install(AutoCmd<CasimirControlServer>::Component)
-      .install(AutoCmd<ScreenRecordingServer>::Component)
-      .install(AutoCmd<BluetoothConnector>::Component)
-      .install(AutoCmd<NfcConnector>::Component)
-      .install(AutoCmd<UwbConnector>::Component)
-      .install(AutoCmd<ConsoleForwarder>::Component)
       .install(ControlEnvProxyServerComponent)
-      .install(AutoCmd<EchoServer>::Component)
-      .install(AutoCmd<GnssGrpcProxyServer>::Component)
-      .install(AutoCmd<LogcatReceiver>::Component)
       .install(OpenwrtControlServerComponent)
-      .install(AutoCmd<Pica>::Component)
       .install(RootCanalComponent)
-      .install(AutoCmd<Casimir>::Component)
       .install(NetsimServerComponent)
-      .install(AutoCmd<SecureEnv>::Component)
-      .install(AutoCmd<SensorsSimulator>::Component)
       .install(serverLoopComponent)
       .install(WebRtcControllerComponent)
 #ifdef __linux__
@@ -201,6 +182,24 @@ fruit::Component<> runCvdComponent(
       .install(OpenWrtComponent)
 #endif
       .install(vm_manager::VmManagerComponent);
+}
+
+void AppendCommands(std::vector<MonitorCommand>& dest, MonitorCommand command) {
+  dest.push_back(std::move(command));
+}
+
+void AppendCommands(std::vector<MonitorCommand>& dest,
+                    std::optional<MonitorCommand> command) {
+  if (command.has_value()) {
+    dest.push_back(std::move(*command));
+  }
+}
+
+void AppendCommands(std::vector<MonitorCommand>& dest,
+                    std::vector<MonitorCommand> commands) {
+  for (MonitorCommand& command : commands) {
+    dest.push_back(std::move(command));
+  }
 }
 
 Result<void> StdinValid() {
@@ -291,18 +290,44 @@ Result<void> RunCvdMain(int argc, char** argv) {
       CF_EXPECT(KernelLogMonitor::Create(instance));
 
   std::vector<MonitorCommand> commands;
-  const auto append_commands = [&](std::vector<MonitorCommand> new_commands) {
-    for (MonitorCommand& command : new_commands) {
-      commands.push_back(std::move(command));
-    }
-  };
   const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
     return kernel_log_monitor.CreateSubscriberPipe();
   };
-  append_commands(CF_EXPECT(
-      AdbCommands(*config, instance, adb_config, create_kernel_log_pipe)));
-  append_commands(CF_EXPECT(
-      FastbootCommands(instance, fastboot_config, create_kernel_log_pipe)));
+#ifdef __linux__
+  AppendCommands(commands, AutomotiveProxyService(*config));
+  AppendCommands(commands, CF_EXPECT(ModemSimulator(instance)));
+  AppendCommands(commands, CF_EXPECT(TombstoneReceiver(instance)));
+  AppendCommands(commands, VhalProxyServer(instance));
+  AppendCommands(commands,
+                 CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
+#endif
+  AppendCommands(commands, CF_EXPECT(CasimirControlServer(
+                               *config, environment, instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(ScreenRecordingServer(grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(AdbCommands(*config, instance, adb_config,
+                                                 create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(FastbootCommands(instance, fastboot_config,
+                                                      create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(BluetoothConnector(*config, instance)));
+  AppendCommands(commands,
+                 CF_EXPECT(NfcConnector(*config, environment, instance)));
+  AppendCommands(commands, CF_EXPECT(UwbConnector(*config, instance)));
+  AppendCommands(commands, CF_EXPECT(ConsoleForwarder(instance)));
+  AppendCommands(commands, EchoServer(grpc_socket));
+  AppendCommands(commands,
+                 CF_EXPECT(GnssGrpcProxyServer(instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(LogcatReceiver(instance)));
+  AppendCommands(commands, CF_EXPECT(Pica(*config, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(Casimir(*config, environment, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(SecureEnv(*config, instance, snapshot_control_files,
+                                     kernel_log_monitor)));
+  AppendCommands(commands,
+                 CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
+                                            kernel_log_monitor)));
 
   fruit::Injector<> injector(
       runCvdComponent, config, &environment, &instance, &log_tee, &grpc_socket,

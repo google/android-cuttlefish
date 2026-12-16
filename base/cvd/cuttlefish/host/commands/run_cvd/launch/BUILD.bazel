@@ -7,17 +7,6 @@ package(
 cf_build_test(name = "launch_build_test")
 
 cf_cc_library(
-    name = "auto_cmd",
-    hdrs = ["auto_cmd.h"],
-    deps = [
-        "//cuttlefish/common/libs/utils:type_name",
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/result",
-        "@fruit",
-    ],
-)
-
-cf_cc_library(
     name = "automotive_proxy",
     srcs = ["automotive_proxy.cpp"],
     hdrs = ["automotive_proxy.h"],
