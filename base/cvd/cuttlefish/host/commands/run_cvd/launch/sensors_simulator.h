@@ -24,7 +24,7 @@ namespace cuttlefish {
 
 Result<MonitorCommand> SensorsSimulator(
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSensorsSocketPair::Type& sensors_socket_pair,
+    const SensorsSocketPair& sensors_socket_pair,
     KernelLogPipeProvider& kernel_log_pipe_provider);
 
 }  // namespace cuttlefish

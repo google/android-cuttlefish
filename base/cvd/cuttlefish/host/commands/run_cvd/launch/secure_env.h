@@ -25,7 +25,7 @@ namespace cuttlefish {
 Result<MonitorCommand> SecureEnv(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSnapshotControlFiles::Type& snapshot_control_files,
+    const SnapshotControlFiles& snapshot_control_files,
     KernelLogPipeProvider& kernel_log_pipe_provider);
 
 }  // namespace cuttlefish

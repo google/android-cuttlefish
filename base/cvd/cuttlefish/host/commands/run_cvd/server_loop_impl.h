@@ -49,7 +49,7 @@ class ServerLoopImpl : public ServerLoop,
  public:
   INJECT(ServerLoopImpl(const CuttlefishConfig& config,
                         const CuttlefishConfig::InstanceSpecific& instance,
-                        AutoSnapshotControlFiles::Type& snapshot_control_files,
+                        const SnapshotControlFiles& snapshot_control_files,
                         WebRtcController& webrtc_controller));
 
   Result<void> LateInject(fruit::Injector<>& injector) override;
@@ -68,9 +68,7 @@ class ServerLoopImpl : public ServerLoop,
   };
 
  private:
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {&snapshot_control_files_};
-  }
+  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
   Result<void> ResultSetup() override;
   Result<void> HandleExtended(const LauncherActionInfo& action_info,
                               ProcessMonitor& process_monitor);
@@ -105,7 +103,7 @@ class ServerLoopImpl : public ServerLoop,
    * secure_env. The socket pairs are used to send suspend/resume to
    * secure_env, and get the responses.
    */
-  AutoSnapshotControlFiles::Type& snapshot_control_files_;
+  const SnapshotControlFiles& snapshot_control_files_;
   WebRtcController& webrtc_controller_;
   std::vector<CommandSource*> command_sources_;
   SharedFD server_;

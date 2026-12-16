@@ -350,8 +350,9 @@ class VhostInputDevices : public CommandSource, public InputPathsProvider {
 };
 
 }  // namespace
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>,
-                 InputPathsProvider, LogTeeCreator>
+fruit::Component<
+    fruit::Required<const CuttlefishConfig::InstanceSpecific, LogTeeCreator>,
+    InputPathsProvider>
 VhostInputDevicesComponent() {
   return fruit::createComponent()
       .bind<InputPathsProvider, VhostInputDevices>()

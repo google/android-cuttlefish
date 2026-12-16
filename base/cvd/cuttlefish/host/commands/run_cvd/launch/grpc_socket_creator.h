@@ -17,15 +17,14 @@
 
 #include <string>
 
-#include "fruit/fruit.h"
-
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
 namespace cuttlefish {
 
 class GrpcSocketCreator {
  public:
-  INJECT(GrpcSocketCreator(const CuttlefishConfig::InstanceSpecific& instance));
+  explicit GrpcSocketCreator(
+      const CuttlefishConfig::InstanceSpecific& instance);
 
   std::string CreateGrpcSocket(const std::string& process_name);
 

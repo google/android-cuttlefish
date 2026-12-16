@@ -43,8 +43,10 @@
 #include "cuttlefish/host/commands/run_cvd/launch/cvdalloc.h"
 #include "cuttlefish/host/commands/run_cvd/launch/echo_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/gnss_grpc_proxy.h"
+#include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
 #include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
+#include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/logcat_receiver.h"
 #include "cuttlefish/host/commands/run_cvd/launch/mcu.h"
 #include "cuttlefish/host/commands/run_cvd/launch/modem.h"
@@ -153,7 +155,10 @@ class InstanceLifecycle : public LateInjected {
 fruit::Component<> runCvdComponent(
     const CuttlefishConfig* config,
     const CuttlefishConfig::EnvironmentSpecific* environment,
-    const CuttlefishConfig::InstanceSpecific* instance) {
+    const CuttlefishConfig::InstanceSpecific* instance, LogTeeCreator* log_tee,
+    GrpcSocketCreator* grpc_socket,
+    const SnapshotControlFiles* snapshot_control_files,
+    const SensorsSocketPair* sensors_socket_pair) {
   // WARNING: The install order indirectly controls the order that processes
   // are started and stopped. The start order shouldn't matter, but if the stop
   // order is inccorect, then some processes may crash on shutdown. For
@@ -166,6 +171,10 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*config)
       .bindInstance(*instance)
       .bindInstance(*environment)
+      .bindInstance(*log_tee)
+      .bindInstance(*grpc_socket)
+      .bindInstance(*snapshot_control_files)
+      .bindInstance(*sensors_socket_pair)
 #ifdef __linux__
       .install(AutoCmd<AutomotiveProxyService>::Component)
       .install(AutoCmd<ModemSimulator>::Component)
@@ -209,9 +218,7 @@ fruit::Component<> runCvdComponent(
       .install(RootCanalComponent)
       .install(AutoCmd<Casimir>::Component)
       .install(NetsimServerComponent)
-      .install(AutoSnapshotControlFiles::Component)
       .install(AutoCmd<SecureEnv>::Component)
-      .install(AutoSensorsSocketPair::Component)
       .install(AutoCmd<SensorsSimulator>::Component)
       .install(serverLoopComponent)
       .install(WebRtcControllerComponent)
@@ -268,7 +275,16 @@ Result<void> RunCvdMain(int argc, char** argv) {
   auto instance = config->ForDefaultInstance();
   ConfigureLogs(*config, instance);
 
-  fruit::Injector<> injector(runCvdComponent, config, &environment, &instance);
+  LogTeeCreator log_tee(instance);
+  GrpcSocketCreator grpc_socket(instance);
+  const SnapshotControlFiles snapshot_control_files =
+      CF_EXPECT(SnapshotControlFiles::Create(instance));
+  const SensorsSocketPair sensors_socket_pair =
+      CF_EXPECT(SensorsSocketPair::Create());
+
+  fruit::Injector<> injector(runCvdComponent, config, &environment, &instance,
+                             &log_tee, &grpc_socket, &snapshot_control_files,
+                             &sensors_socket_pair);
 
   for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
     CF_EXPECT(late_injected->LateInject(injector));
