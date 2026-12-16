@@ -35,10 +35,8 @@
 #include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/commands/run_cvd/launch/virtual_tuner_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
-#include "cuttlefish/host/commands/run_cvd/reporting.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/custom_action_config.h"
-#include "cuttlefish/host/libs/config/custom_actions.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
@@ -101,6 +99,21 @@ std::vector<Command> LaunchCustomActionServers(
   return commands;
 }
 
+bool StreamerSocketsEnabled(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  const bool is_accelerated = !IsGuestRenderingMode(instance.gpu_mode());
+  return !(VmManagerIsQemu(config) && is_accelerated);
+}
+
+bool WebRtcEnabled(const CuttlefishConfig& config,
+                   const CuttlefishConfig::InstanceSpecific& instance) {
+  return StreamerSocketsEnabled(config, instance) &&
+         instance.gpu_mode() != GpuMode::None &&
+         (VmManagerIsCrosvm(config) || VmManagerIsQemu(config)) &&
+         instance.enable_webrtc();
+}
+
 // Creates the frame and input sockets and add the relevant arguments to
 // webrtc commands
 class StreamerSockets : public virtual SetupFeature {
@@ -157,8 +170,7 @@ class StreamerSockets : public virtual SetupFeature {
   // SetupFeature
   std::string Name() const override { return "StreamerSockets"; }
   bool Enabled() const override {
-    bool is_accelerated = !IsGuestRenderingMode(instance_.gpu_mode());
-    return !(VmManagerIsQemu(config_) && is_accelerated);
+    return StreamerSocketsEnabled(config_, instance_);
   }
 
  private:
@@ -193,14 +205,13 @@ class StreamerSockets : public virtual SetupFeature {
 };
 
 class WebRtcServer : public virtual CommandSource,
-                     public DiagnosticInformation,
                      public KernelLogPipeConsumer {
  public:
   INJECT(WebRtcServer(const CuttlefishConfig& config,
                       const CuttlefishConfig::InstanceSpecific& instance,
                       StreamerSockets& sockets,
                       KernelLogPipeProvider& log_pipe_provider,
-                      const CustomActionConfigProvider& custom_action_config,
+                      const CustomActionConfig& custom_action_config,
                       WebRtcController& webrtc_controller,
                       const SensorsSocketPair& sensors_socket_pair))
       : config_(config),
@@ -210,27 +221,6 @@ class WebRtcServer : public virtual CommandSource,
         custom_action_config_(custom_action_config),
         webrtc_controller_(webrtc_controller),
         sensors_socket_pair_(sensors_socket_pair) {}
-  // DiagnosticInformation
-  std::vector<std::string> Diagnostics() const override {
-    if (!Enabled()) {
-      return {};
-    }
-    std::string url;
-    if (GetInvoker() == Invoker::Podcvd) {
-      // Container image used by podcvd always contains `cuttlefish-user` debian
-      // package. URL starting with `https://localhost:1443` is required as port
-      // 1443 in the container is exposed via port forwarding. When printing
-      // this message by run_cvd in the container, podcvd captures the message
-      // and modify URL with proper IP address and port.
-      url = fmt::format("https://localhost:1443/devices/{}/files/client.html",
-                        instance_.webrtc_device_id());
-    } else {
-      url =
-          fmt::format("https://localhost:{}", config_.sig_server_proxy_port());
-    }
-    return {fmt::format("Point your browser to {} to interact with the device.",
-                        url)};
-  }
 
   // CommandSource
   Result<std::vector<MonitorCommand>> Commands() override {
@@ -278,11 +268,7 @@ class WebRtcServer : public virtual CommandSource,
   }
 
   // SetupFeature
-  bool Enabled() const override {
-    return sockets_.Enabled() && instance_.gpu_mode() != GpuMode::None &&
-           (VmManagerIsCrosvm(config_) || VmManagerIsQemu(config_)) &&
-           instance_.enable_webrtc();
-  }
+  bool Enabled() const override { return WebRtcEnabled(config_, instance_); }
 
  private:
   std::string Name() const override { return "WebRtcServer"; }
@@ -303,7 +289,7 @@ class WebRtcServer : public virtual CommandSource,
   const CuttlefishConfig::InstanceSpecific instance_;
   StreamerSockets& sockets_;
   KernelLogPipeProvider& log_pipe_provider_;
-  const CustomActionConfigProvider& custom_action_config_;
+  const CustomActionConfig& custom_action_config_;
   WebRtcController& webrtc_controller_;
   SharedFD kernel_log_events_pipe_;
   SharedFD switches_server_;
@@ -312,14 +298,35 @@ class WebRtcServer : public virtual CommandSource,
 
 }  // namespace
 
+std::vector<std::string> WebRtcDiagnostics(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  if (!WebRtcEnabled(config, instance)) {
+    return {};
+  }
+  std::string url;
+  if (GetInvoker() == Invoker::Podcvd) {
+    // Container image used by podcvd always contains `cuttlefish-user` debian
+    // package. URL starting with `https://localhost:1443` is required as port
+    // 1443 in the container is exposed via port forwarding. When printing
+    // this message by run_cvd in the container, podcvd captures the message
+    // and modify URL with proper IP address and port.
+    url = fmt::format("https://localhost:1443/devices/{}/files/client.html",
+                      instance.webrtc_device_id());
+  } else {
+    url = fmt::format("https://localhost:{}", config.sig_server_proxy_port());
+  }
+  return {fmt::format("Point your browser to {} to interact with the device.",
+                      url)};
+}
+
 fruit::Component<fruit::Required<
     const CuttlefishConfig, KernelLogPipeProvider, InputPathsProvider,
-    const CuttlefishConfig::InstanceSpecific, const CustomActionConfigProvider,
+    const CuttlefishConfig::InstanceSpecific, const CustomActionConfig,
     WebRtcController, const SensorsSocketPair>>
 launchStreamerComponent() {
   return fruit::createComponent()
       .addMultibinding<CommandSource, WebRtcServer>()
-      .addMultibinding<DiagnosticInformation, WebRtcServer>()
       .addMultibinding<KernelLogPipeConsumer, WebRtcServer>()
       .addMultibinding<SetupFeature, StreamerSockets>()
       .addMultibinding<SetupFeature, WebRtcServer>();

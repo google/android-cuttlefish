@@ -16,6 +16,7 @@
 
 #include "cuttlefish/host/commands/run_cvd/reporting.h"
 
+#include <string>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -25,10 +26,7 @@
 
 namespace cuttlefish {
 
-DiagnosticInformation::~DiagnosticInformation() = default;
-
-void DiagnosticInformation::PrintAll(
-    const std::vector<DiagnosticInformation*>& infos) {
+void PrintDiagnostics(const std::vector<std::string>& lines) {
   static constexpr char kCvdLogsMsg[] =
       "  Run `cvd logs` to report paths to device logs.";
   if (ShouldColorStderr()) {
@@ -36,13 +34,11 @@ void DiagnosticInformation::PrintAll(
   } else {
     LOG(INFO) << kCvdLogsMsg;
   }
-  for (const auto& info : infos) {
-    for (const auto& line : info->Diagnostics()) {
-      if (ShouldColorStderr()) {
-        LOG(INFO) << kAnsiGreen << "  " << line << kAnsiReset;
-      } else {
-        LOG(INFO) << "  " << line;
-      }
+  for (const std::string& line : lines) {
+    if (ShouldColorStderr()) {
+      LOG(INFO) << kAnsiGreen << "  " << line << kAnsiReset;
+    } else {
+      LOG(INFO) << "  " << line;
     }
   }
 }
