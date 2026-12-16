@@ -16,6 +16,13 @@
 
 #include "cuttlefish/host/commands/secure_env/storage/storage.h"
 
+#include <stddef.h>
+
+#include <cstdlib>
+#include <cstring>
+
+#include "cuttlefish/result/result.h"
+
 namespace cuttlefish {
 namespace secure_env {
 

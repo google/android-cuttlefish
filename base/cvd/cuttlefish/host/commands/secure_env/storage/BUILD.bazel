@@ -28,7 +28,6 @@ cf_cc_library(
     name = "storage",
     srcs = ["storage.cpp"],
     hdrs = ["storage.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/result",
     ],
