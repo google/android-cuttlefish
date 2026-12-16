@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 #include <stddef.h>
-#include <sys/socket.h>
+#include <unistd.h>
 
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
