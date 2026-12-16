@@ -69,13 +69,11 @@ std::vector<std::string> GenerateDiskFlags(
       const cvd::config::Disk& disk = instance.disk();
       if (disk.has_blank_data_image_mb()) {
         data_image_mbs.emplace_back(std::to_string(disk.blank_data_image_mb()));
-        data_policies.emplace_back(
-            DataImagePolicyString(DataImagePolicy::AlwaysCreate));
       } else {
         data_image_mbs.emplace_back(DEFAULT_BLANK_DATA_IMAGE_SIZE);
-        data_policies.emplace_back(
-            DataImagePolicyString(DataImagePolicy::UseExisting));
       }
+      data_policies.emplace_back(
+          DataImagePolicyString(DataImagePolicy::AlwaysCreate));
     }
     flags.emplace_back(GenerateVecFlag("blank_data_image_mb", data_image_mbs));
     flags.emplace_back(GenerateVecFlag("data_policy", data_policies));
