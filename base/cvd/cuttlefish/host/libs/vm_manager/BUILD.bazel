@@ -22,19 +22,12 @@ cf_cc_library(
     hdrs = ["create_vm_manager.h"],
     deps = [
         "//cuttlefish/common/libs/utils:host_info",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:vmm_mode",
-        "//cuttlefish/host/libs/config/adb:adb_config",
-        "//cuttlefish/host/libs/feature",
-        "//cuttlefish/host/libs/feature:inject",
         "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/host/libs/vm_manager:crosvm_manager",
         "//cuttlefish/host/libs/vm_manager:gem5_manager",
         "//cuttlefish/host/libs/vm_manager:qemu_manager",
-        "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@abseil-cpp//absl/log:check",
-        "@fruit",
     ],
 )
 

@@ -19,16 +19,12 @@
 
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "fmt/core.h"
 #include "fmt/format.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
@@ -38,38 +34,11 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/remove_file_if_exists.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
-namespace {
-
-class VhostDeviceVsock : public vm_manager::VmmDependencyCommand {
- public:
-  INJECT(VhostDeviceVsock(LogTeeCreator& log_tee,
-                          const CuttlefishConfig::InstanceSpecific& instance,
-                          const CuttlefishConfig& cfconfig));
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override;
-
-  // SetupFeature
-  std::string Name() const override;
-  bool Enabled() const override;
-
-  Result<void> WaitForAvailability() override;
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override { return {}; }
-
-  LogTeeCreator& log_tee_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  const CuttlefishConfig& cfconfig_;
-};
 
 VhostDeviceVsock::VhostDeviceVsock(
     LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance,
@@ -77,7 +46,11 @@ VhostDeviceVsock::VhostDeviceVsock(
     : log_tee_(log_tee), instance_(instance), cfconfig_(cfconfig) {}
 
 Result<std::vector<MonitorCommand>> VhostDeviceVsock::Commands() {
-  auto instances = cfconfig_.Instances();
+  if (!Enabled()) {
+    return {};
+  }
+  const std::vector<CuttlefishConfig::InstanceSpecific> instances =
+      cfconfig_.Instances();
   if (instance_.serial_number() != instances[0].serial_number()) {
     return {};
   }
@@ -91,20 +64,20 @@ Result<std::vector<MonitorCommand>> VhostDeviceVsock::Commands() {
   command.AddEnvironmentVariable("RUST_BACKTRACE", "1");
   command.AddEnvironmentVariable("RUST_LOG", "debug");
 
-  for (auto i : instances) {
-    std::string isolation_groups = "";
+  for (const CuttlefishConfig::InstanceSpecific& i : instances) {
+    std::string isolation_groups;
     if (!i.vsock_guest_group().empty()) {
       isolation_groups = ",groups=" + i.vsock_guest_group();
     }
 
-    std::string vsock_dir =
+    const std::string vsock_dir =
         fmt::format("{}/vsock_{}_{}", TempDir(), i.vsock_guest_cid(), getuid());
     CF_EXPECT(EnsureDirectoryExists(vsock_dir));
     for (std::string_view sock_name : {"vhost.socket", "vm.vsock"}) {
       CF_EXPECT(RemoveFileIfExists(fmt::format("{}/{}", vsock_dir, sock_name)));
     }
 
-    auto param = fmt::format(
+    const std::string param = fmt::format(
         "guest-cid={1},socket={0}/vsock_{1}_{2}/vhost.socket,uds-path={0}/"
         "vsock_{1}_{2}/vm.vsock{3}",
         TempDir(), i.vsock_guest_cid(), getuid(), isolation_groups);
@@ -144,17 +117,6 @@ Result<void> VhostDeviceVsock::WaitForAvailability() {
 #endif
   }
   return {};
-}
-
-}  // namespace
-
-fruit::Component<fruit::Required<const CuttlefishConfig, LogTeeCreator,
-                                 const CuttlefishConfig::InstanceSpecific>>
-VhostDeviceVsockComponent() {
-  return fruit::createComponent()
-      .addMultibinding<vm_manager::VmmDependencyCommand, VhostDeviceVsock>()
-      .addMultibinding<CommandSource, VhostDeviceVsock>()
-      .addMultibinding<SetupFeature, VhostDeviceVsock>();
 }
 
 }  // namespace cuttlefish

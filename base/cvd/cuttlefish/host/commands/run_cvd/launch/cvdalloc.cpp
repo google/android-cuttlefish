@@ -18,6 +18,7 @@
 #include <sys/socket.h>
 
 #include <chrono>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_set>
@@ -26,16 +27,14 @@
 
 #include "absl/log/log.h"
 #include "absl/strings/string_view.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/cvdalloc/privilege.h"
 #include "cuttlefish/host/commands/cvdalloc/sem.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/posix/stat.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/subprocess.h"
@@ -48,11 +47,32 @@ constexpr std::chrono::seconds kCvdTeardownTimeout = std::chrono::seconds(30);
 
 enum class CvdallocStatus { kUnknown = 0, kAvailable, kFailed };
 
-Cvdalloc::Cvdalloc(const CuttlefishConfig::InstanceSpecific& instance)
-    : instance_(instance), status_(CvdallocStatus::kUnknown) {}
+Cvdalloc::Cvdalloc(const CuttlefishConfig::InstanceSpecific& instance,
+                   SharedFD socket, SharedFD their_socket)
+    : instance_(instance),
+      socket_(std::move(socket)),
+      their_socket_(std::move(their_socket)),
+      status_(CvdallocStatus::kUnknown) {}
+
+Result<std::unique_ptr<Cvdalloc>> Cvdalloc::Create(
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  SharedFD socket;
+  SharedFD their_socket;
+  if (instance.use_cvdalloc()) {
+    std::pair<SharedFD, SharedFD> p =
+        CF_EXPECT(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0));
+    socket = std::move(p.first);
+    their_socket = std::move(p.second);
+  }
+  return std::unique_ptr<Cvdalloc>(
+      new Cvdalloc(instance, std::move(socket), std::move(their_socket)));
+}
 
 Result<std::vector<MonitorCommand>> Cvdalloc::Commands() {
-  std::string path = CvdallocBinary();
+  if (!Enabled()) {
+    return {};
+  }
+  const std::string path = CvdallocBinary();
   CF_EXPECT(BinaryIsValid(path));
   auto nice_stop = [this]() { return Stop(); };
 
@@ -85,14 +105,7 @@ Result<void> Cvdalloc::WaitForAvailability() {
   return {};
 }
 
-Result<void> Cvdalloc::ResultSetup() {
-  std::pair<SharedFD, SharedFD> p =
-      CF_EXPECT(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0));
-  socket_ = std::move(p.first);
-  their_socket_ = std::move(p.second);
-
-  return {};
-}
+Result<void> Cvdalloc::ResultSetup() { return {}; }
 
 Result<void> Cvdalloc::BinaryIsValid(absl::string_view path) {
   CF_EXPECT(Stat(path));
@@ -114,14 +127,6 @@ StopperResult Cvdalloc::Stop() {
 
   LOG(INFO) << "cvdalloc (run_cvd): teardown completed";
   return StopperResult::kSuccess;
-}
-
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>>
-CvdallocComponent() {
-  return fruit::createComponent()
-      .addMultibinding<vm_manager::VmmDependencyCommand, Cvdalloc>()
-      .addMultibinding<CommandSource, Cvdalloc>()
-      .addMultibinding<SetupFeature, Cvdalloc>();
 }
 
 }  // namespace cuttlefish
