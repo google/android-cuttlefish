@@ -9,7 +9,6 @@ cf_build_test(name = "tcp_connector_build_test")
 cf_cc_binary(
     name = "tcp_connector",
     srcs = ["main.cpp"],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
@@ -24,10 +23,10 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/libs/config:logging",
+        "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@gflags",
     ],
