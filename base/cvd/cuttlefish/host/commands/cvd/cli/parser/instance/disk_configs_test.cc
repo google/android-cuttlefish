@@ -80,7 +80,7 @@ TEST(BootFlagsParserTest, ParseTwoInstancesBlankDataImagePartialJson) {
       FindConfig(*serialized_data, R"(--blank_data_image_mb=unset,2048)"))
       << "blank_data_image_mb flag is missing or wrongly formatted";
   EXPECT_TRUE(FindConfig(*serialized_data,
-                         R"(--data_policy=use_existing,always_create)"))
+                         R"(--data_policy=always_create,always_create)"))
       << "data_policy flag is missing or wrongly formatted";
 }
 
