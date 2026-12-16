@@ -16,12 +16,18 @@
 
 #include "cuttlefish/host/libs/gpu/cuda_context.h"
 
+#include <cuda.h>
+
+#include <map>
+#include <memory>
+#include <mutex>
 #include <utility>
 
 #include "absl/base/attributes.h"
 #include "absl/log/log.h"
 
 #include "cuttlefish/host/libs/gpu/cuda_loader.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
