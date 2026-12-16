@@ -16,8 +16,7 @@
 
 #pragma once
 
-#include <fruit/fruit.h>
-
+#include <memory>
 #include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
@@ -30,13 +29,14 @@ namespace cuttlefish {
 
 class ServerLoop {
  public:
+  static Result<std::unique_ptr<ServerLoop>> Create(
+      const CuttlefishConfig& config,
+      const CuttlefishConfig::InstanceSpecific& instance,
+      const SnapshotControlFiles& snapshot_control_files,
+      WebRtcController& webrtc_controller);
+
   virtual ~ServerLoop();
-  virtual Result<void> Run(std::vector<MonitorCommand> commands = {}) = 0;
+  virtual Result<void> Run(std::vector<MonitorCommand> commands) = 0;
 };
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 const SnapshotControlFiles, WebRtcController>,
-                 ServerLoop>
-serverLoopComponent();
 }  // namespace cuttlefish
