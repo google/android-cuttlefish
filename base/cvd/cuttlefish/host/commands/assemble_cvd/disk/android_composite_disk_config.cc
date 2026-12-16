@@ -118,10 +118,20 @@ Result<std::vector<ImagePartition>> AndroidCompositeDiskConfig(
       {std::string(kPartitions.vbmeta_vendor_dlkm),
        instance.new_vbmeta_vendor_dlkm_image()},
       {std::string(kPartitions.vendor_boot), instance.new_vendor_boot_image()},
-      {std::string(kPartitions.vvmtruststore), instance.vvmtruststore_path()},
   };
 
+  std::string vvmtruststore_path = instance.vvmtruststore_path();
+  if (!vvmtruststore_path.empty()) {
+    primary_paths.emplace(std::string(kPartitions.vvmtruststore),
+                          std::move(vvmtruststore_path));
+  }
+
   for (std::string partition : CF_EXPECT(android_build.PhysicalPartitions())) {
+    if (const auto it = primary_paths.find(partition);
+        it != primary_paths.end() && !it->second.empty() &&
+        FileExists(it->second)) {
+      continue;
+    }
     std::string path = CF_EXPECT(android_build.ImageFile(partition));
     primary_paths.try_emplace(std::move(partition), std::move(path));
   }
