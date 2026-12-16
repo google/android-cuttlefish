@@ -30,6 +30,7 @@
 #include "fruit/macro.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/commands/run_cvd/boot_state_machine.h"
@@ -132,7 +133,8 @@ fruit::Component<> runCvdComponent(
     const SnapshotControlFiles* snapshot_control_files,
     const SensorsSocketPair* sensors_socket_pair, const AdbConfig* adb_config,
     const FastbootConfig* fastboot_config,
-    const CustomActionConfig* custom_action_config) {
+    const CustomActionConfig* custom_action_config,
+    const SharedFD* fg_launcher_pipe) {
   // WARNING: The install order indirectly controls the order that processes
   // are started and stopped. The start order shouldn't matter, but if the stop
   // order is inccorect, then some processes may crash on shutdown. For
@@ -151,6 +153,7 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*adb_config)
       .bindInstance(*fastboot_config)
       .bindInstance(*custom_action_config)
+      .bindInstance(*fg_launcher_pipe)
 #ifdef __linux__
       .install(AutoCmd<AutomotiveProxyService>::Component)
       .install(AutoCmd<ModemSimulator>::Component)
@@ -191,9 +194,6 @@ fruit::Component<> runCvdComponent(
       .install(AutoCmd<SensorsSimulator>::Component)
       .install(serverLoopComponent)
       .install(WebRtcControllerComponent)
-      .install(AutoSetup<ValidateTapDevices>::Component)
-      .install(AutoSetup<ValidateHostConfiguration>::Component)
-      .install(AutoSetup<ValidateHostKernel>::Component)
 #ifdef __linux__
       // OpenWrtComponent spawns a VMM and so has similar install order
       // requirements to VmManagerComponent.
@@ -272,6 +272,14 @@ Result<void> RunCvdMain(int argc, char** argv) {
 #endif
   PrintDiagnostics(diagnostics);
 
+  // Run host validations before ProcessLeader daemonizes (and redirects
+  // output) and before VMMs open the TAP devices.
+  CF_EXPECT(ValidateTapDevices(instance));
+  CF_EXPECT(ValidateHostConfiguration());
+  CF_EXPECT(ValidateHostKernel());
+
+  const SharedFD fg_launcher_pipe = CF_EXPECT(ProcessLeader(*config, instance));
+
   LogTeeCreator log_tee(instance);
   GrpcSocketCreator grpc_socket(instance);
   const SnapshotControlFiles snapshot_control_files =
@@ -279,10 +287,10 @@ Result<void> RunCvdMain(int argc, char** argv) {
   const SensorsSocketPair sensors_socket_pair =
       CF_EXPECT(SensorsSocketPair::Create());
 
-  fruit::Injector<> injector(runCvdComponent, config, &environment, &instance,
-                             &log_tee, &grpc_socket, &snapshot_control_files,
-                             &sensors_socket_pair, &adb_config,
-                             &fastboot_config, &custom_action_config);
+  fruit::Injector<> injector(
+      runCvdComponent, config, &environment, &instance, &log_tee, &grpc_socket,
+      &snapshot_control_files, &sensors_socket_pair, &adb_config,
+      &fastboot_config, &custom_action_config, &fg_launcher_pipe);
 
   for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
     CF_EXPECT(late_injected->LateInject(injector));
