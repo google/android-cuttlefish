@@ -501,9 +501,9 @@ DEFINE_string(
 DEFINE_string(default_vvmtruststore_file_name,
               CF_DEFAULTS_DEFAULT_VVMTRUSTSTORE_FILE_NAME,
               "If the vvmtruststore_path parameter is empty then the default "
-              "file name of the vvmtruststore image in the directory specified"
-              " by -system_image_dir. If empty then there's no vvmtruststore "
-              "image assumed by default.");
+              "file name of the vvmtruststore image in the directory specified "
+              "by -system_image_dir. If empty then vvmtruststore.img from the "
+              "build is used if present.");
 DEFINE_string(vvmtruststore_path, CF_DEFAULTS_VVMTRUSTSTORE_PATH,
               "Location of the vvmtruststore image");
 

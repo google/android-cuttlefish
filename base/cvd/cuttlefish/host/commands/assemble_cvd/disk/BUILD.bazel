@@ -1,4 +1,4 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -37,6 +37,25 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_test(
+    name = "android_composite_disk_config_test",
+    size = "small",
+    srcs = ["android_composite_disk_config_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd/android_build:fake_android_build",
+        "//cuttlefish/host/commands/assemble_cvd/disk:android_composite_disk_config",
+        "//cuttlefish/host/commands/assemble_cvd/disk:image_file",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/image_aggregator",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_matchers",
+        "//cuttlefish/result:result_type",
+        "@android_system_libbase//:file_logging",
+        "@gflags",
     ],
 )
 
