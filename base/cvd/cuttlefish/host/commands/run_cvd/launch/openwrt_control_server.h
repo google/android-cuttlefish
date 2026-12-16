@@ -15,16 +15,17 @@
 
 #pragma once
 
-#include "fruit/fruit.h"
+#include <optional>
 
 #include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::EnvironmentSpecific,
-                                 GrpcSocketCreator>>
-OpenwrtControlServerComponent();
+std::optional<MonitorCommand> OpenwrtControlServerCommand(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    GrpcSocketCreator& grpc_socket);
 
 }  // namespace cuttlefish
