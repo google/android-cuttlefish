@@ -13,12 +13,14 @@
  * limitations under the License.
  */
 
-#include <fcntl.h>
-#include <poll.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <unistd.h>
 
 #include <mutex>
+#include <string>
 #include <thread>
+#include <vector>
 
 #include "absl/log/log.h"
 #include "gflags/gflags.h"
@@ -26,6 +28,7 @@
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/logging.h"
+#include "cuttlefish/result/result.h"
 
 DEFINE_int32(fifo_in, -1, "A pipe for incoming communication");
 DEFINE_int32(fifo_out, -1, "A pipe for outgoing communication");
