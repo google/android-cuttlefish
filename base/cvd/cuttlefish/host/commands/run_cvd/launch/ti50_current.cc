@@ -18,7 +18,6 @@
 #include <signal.h>
 
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -30,7 +29,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
 #include "cuttlefish/process/subprocess.h"
@@ -68,8 +66,6 @@ Result<std::vector<MonitorCommand>> Ti50Emulator::Commands() {
   return commands;
 }
 
-std::string Ti50Emulator::Name() const { return "Ti50Emulator"; }
-
 bool Ti50Emulator::Enabled() const {
   return !instance_.ti50_emulator().empty();
 }
@@ -96,11 +92,5 @@ Result<void> Ti50Emulator::WaitForAvailability() {
   LOG(INFO) << "ti50 emulator is ready: " << stdout_str;
   return {};
 }
-
-std::unordered_set<SetupFeature*> Ti50Emulator::Dependencies() const {
-  return {};
-}
-
-Result<void> Ti50Emulator::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish

@@ -20,15 +20,12 @@
 // build and only exists to support older branches.
 
 #include <memory>
-#include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
@@ -40,22 +37,14 @@ class LegacyTi50Emulator : public vm_manager::VmmDependencyCommand {
       const CuttlefishConfig::InstanceSpecific& instance,
       LogTeeCreator& log_tee);
 
-  // CommandSource
+  // VmmDependencyCommand
   Result<std::vector<MonitorCommand>> Commands() override;
-
-  // SetupFeature
-  std::string Name() const override;
   bool Enabled() const override;
-
-  // StatusCheckCommandSource
   Result<void> WaitForAvailability() override;
 
  private:
   LegacyTi50Emulator(const CuttlefishConfig::InstanceSpecific& instance,
                      LogTeeCreator& log_tee, Fd ctrl_sock);
-
-  std::unordered_set<SetupFeature*> Dependencies() const override;
-  Result<void> ResultSetup() override;
 
   const CuttlefishConfig::InstanceSpecific instance_;
   LogTeeCreator& log_tee_;

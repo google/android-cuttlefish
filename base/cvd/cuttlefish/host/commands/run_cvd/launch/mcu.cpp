@@ -17,7 +17,6 @@
 
 #include <memory>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -30,7 +29,6 @@
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -80,8 +78,6 @@ Result<std::vector<MonitorCommand>> Mcu::Commands() {
   return commands;
 }
 
-std::string Mcu::Name() const { return "MCU"; }
-
 bool Mcu::Enabled() const { return instance_.mcu().type() != Json::nullValue; }
 
 Result<void> Mcu::WaitForAvailability() {
@@ -105,9 +101,5 @@ Result<void> Mcu::WaitForAvailability() {
   return CF_ERR("Cannot start the MCU emulator outside of Linux.");
 #endif
 }
-
-std::unordered_set<SetupFeature*> Mcu::Dependencies() const { return {}; }
-
-Result<void> Mcu::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish

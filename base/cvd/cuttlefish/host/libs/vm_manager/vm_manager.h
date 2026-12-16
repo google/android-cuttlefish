@@ -28,9 +28,14 @@
 namespace cuttlefish {
 namespace vm_manager {
 
-// Class for tagging that the CommandSource is a dependency command for the
-// VmManager.
-class VmmDependencyCommand : public virtual StatusCheckCommandSource {};
+// Interface for commands that must be available before the VmManager starts.
+class VmmDependencyCommand {
+ public:
+  virtual ~VmmDependencyCommand() = default;
+  virtual bool Enabled() const = 0;
+  virtual Result<std::vector<MonitorCommand>> Commands() = 0;
+  virtual Result<void> WaitForAvailability() = 0;
+};
 
 // Superclass of every guest VM manager.
 class VmManager {

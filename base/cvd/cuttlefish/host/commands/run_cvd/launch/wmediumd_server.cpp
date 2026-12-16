@@ -17,7 +17,6 @@
 
 #include <memory>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -27,7 +26,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -98,15 +96,14 @@ Result<std::vector<MonitorCommand>> WmediumdServer::Commands() {
   cmd.AddParameter("-a", environment_.wmediumd_api_server_socket());
   cmd.AddParameter("-c", config_path_);
 
-  cmd.AddParameter("--grpc_uds_path=", grpc_socket_.CreateGrpcSocket(Name()));
+  cmd.AddParameter("--grpc_uds_path=",
+                   grpc_socket_.CreateGrpcSocket("WmediumdServer"));
 
   std::vector<MonitorCommand> commands;
   commands.emplace_back(CF_EXPECT(log_tee_.CreateFullLogTee(cmd, "wmediumd")));
   commands.emplace_back(std::move(cmd));
   return commands;
 }
-
-std::string WmediumdServer::Name() const { return "WmediumdServer"; }
 
 bool WmediumdServer::Enabled() const {
   return instance_.start_wmediumd_instance();
@@ -127,11 +124,5 @@ Result<void> WmediumdServer::WaitForAvailability() {
 
   return {};
 }
-
-std::unordered_set<SetupFeature*> WmediumdServer::Dependencies() const {
-  return {};
-}
-
-Result<void> WmediumdServer::ResultSetup() { return {}; }
 
 }  // namespace cuttlefish
