@@ -142,10 +142,10 @@ Result<void> CreateDynamicDiskFiles(
     CF_EXPECT(InitializePflash(instance));
 
     // Check if filling in the sparse image would run out of disk space.
-    std::string data_image = instance.data_image();
-    auto existing_sizes = SparseFileSizes(data_image);
+    std::string data_image = instance.new_data_image();
+    FileSizes existing_sizes = SparseFileSizes(data_image);
     if (existing_sizes.sparse_size == 0 && existing_sizes.disk_size == 0) {
-      data_image = instance.new_data_image();
+      data_image = instance.data_image();
       existing_sizes = SparseFileSizes(data_image);
       CF_EXPECT(existing_sizes.sparse_size > 0 || existing_sizes.disk_size > 0,
                 "Unable to determine size of \""

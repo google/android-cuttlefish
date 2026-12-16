@@ -17,6 +17,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/android-cuttlefish/e2etests/cvd/common"
@@ -33,6 +34,7 @@ func TestCvdSnapshot(t *testing.T) {
 		},
 	}
 	const tmpFile = "/data/local/tmp/foo"
+	const tmpContent = "snapshot-test"
 	for _, tc := range testcases {
 		t.Run(fmt.Sprintf("BUILD=%s/%s", tc.branch, tc.target), func(t *testing.T) {
 			c := e2etests.TestContext{}
@@ -46,14 +48,13 @@ func TestCvdSnapshot(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			createOut, err := c.CVDCreate(e2etests.CreateArgs{
-				Args: []string{
-					"--gpu_mode=guest_swiftshader",
-					"--enable_virtiofs=false",
-					"--enable_usb=false",
-					"--snapshot_compatible=true",
-				},
-			})
+			createArgs := []string{
+				"--gpu_mode=guest_swiftshader",
+				"--enable_virtiofs=false",
+				"--enable_usb=false",
+				"--snapshot_compatible=true",
+			}
+			createOut, err := c.CVDCreate(e2etests.CreateArgs{Args: createArgs})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -68,7 +69,7 @@ func TestCvdSnapshot(t *testing.T) {
 				t.Fatalf("failed to wait for Cuttlefish device %s to connect to adb: %v", serial, err)
 			}
 
-			if _, err := c.RunCmd("adb", "-s", serial, "shell", "touch", tmpFile); err != nil {
+			if _, err := c.RunCmd("adb", "-s", serial, "shell", fmt.Sprintf("printf '%%s' '%s' > %s && sync", tmpContent, tmpFile)); err != nil {
 				t.Fatalf("failed to create %s: %v", tmpFile, err)
 			}
 
@@ -111,6 +112,41 @@ func TestCvdSnapshot(t *testing.T) {
 
 			if _, err := c.RunCmd("adb", "-s", serial, "shell", "stat", tmpFile); err != nil {
 				t.Fatalf("failed to stat %s after snapshot restore: %v", tmpFile, err)
+			}
+
+			// Drop guest caches so reads hit the restored overlay rather than RAM page cache,
+			// and wait for post-resume Bluetooth re-enable to flush to settings_global.xml
+			// before hard-stopping the VM for the cold-boot check.
+			const flushAndDropCmd = `su root sh -c 'set -e; ` +
+				`if service check bluetooth_manager | grep -q ": found"; then ` +
+				`cmd bluetooth_manager wait-for-state:STATE_ON; ` +
+				`ok=0; for i in $(seq 1 30); do ` +
+				`if abx2xml /data/system/users/0/settings_global.xml - 2>/dev/null | grep -q "name=.bluetooth_on. value=.1."; then ok=1; break; fi; ` +
+				`sleep 0.5; done; [ "$ok" = 1 ]; fi; ` +
+				`sync; echo 3 > /proc/sys/vm/drop_caches'`
+			if _, err := c.RunCmd("adb", "-s", serial, "shell", flushAndDropCmd); err != nil {
+				t.Fatalf("failed to flush state and drop guest caches after snapshot restore: %v", err)
+			}
+			if out, err := c.RunCmd("adb", "-s", serial, "shell", "cat", tmpFile); err != nil || strings.TrimSpace(out.Stdout) != tmpContent {
+				t.Fatalf("failed to read %s after dropping guest caches: got %q, err=%v", tmpFile, out.Stdout, err)
+			}
+
+			// Stop and start without --snapshot_path to verify the restored userdata
+			// overlay survives a full cold boot.
+			if err := c.CVDStop(); err != nil {
+				t.Fatalf("failed to stop instance after snapshot restore: %v", err)
+			}
+			if err := c.WaitForDeviceOffline(serial, 30); err != nil {
+				t.Fatalf("device %s did not go offline after post-restore stop: %v", serial, err)
+			}
+			if err := c.CVDStart(createArgs...); err != nil {
+				t.Fatalf("failed to start instance after snapshot restore: %v", err)
+			}
+			if err := c.RunAdbWaitForDeviceSerial(serial); err != nil {
+				t.Fatalf("failed to wait for %s after post-restore start: %v", serial, err)
+			}
+			if out, err := c.RunCmd("adb", "-s", serial, "shell", "cat", tmpFile); err != nil || strings.TrimSpace(out.Stdout) != tmpContent {
+				t.Fatalf("failed to read %s after post-restore start: got %q, err=%v", tmpFile, out.Stdout, err)
 			}
 		})
 	}
