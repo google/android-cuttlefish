@@ -207,7 +207,7 @@ std::map<std::string, std::vector<std::string>> UpdateGKIModulePaths(
 }
 
 // Write dependency map to modules.dep file
-bool WriteDepsToFile(
+Result<void> WriteDepsToFile(
     const std::map<std::string, std::vector<std::string>>& deps,
     const std::string& output_path) {
   std::stringstream ss;
@@ -218,11 +218,12 @@ bool WriteDepsToFile(
     }
     ss << "\n";
   }
-  if (!android::base::WriteStringToFile(ss.str(), output_path)) {
-    PLOG(ERROR) << "Failed to write modules.dep to " << output_path;
-    return false;
-  }
-  return true;
+  Fd fd = CF_EXPECT(
+      Fd::Open(output_path,
+               O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644));
+  CF_EXPECTF(WriteExact(fd, ss.view()), "Failed to write modules.dep to '{}'",
+             output_path);
+  return {};
 }
 
 // Parse modules.dep into an in-memory data structure, key is path to a kernel
