@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 
+#include <chrono>
+#include <ostream>
+#include <set>
+#include <string>
 #include <thread>
 
 #include "absl/log/check.h"
@@ -25,6 +29,7 @@
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/location/GnssClient.h"
+#include "cuttlefish/host/libs/location/GpsFix.h"
 #include "cuttlefish/host/libs/location/GpxParser.h"
 #include "cuttlefish/host/libs/location/KmlParser.h"
 
