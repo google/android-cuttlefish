@@ -19,11 +19,11 @@
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/files/create_or_reuse_and_drain_fifo.h"
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -41,7 +41,7 @@ Result<Fd> Fifo(const CuttlefishConfig::InstanceSpecific& instance,
 Result<MonitorCommand> SensorsSimulator(
     const CuttlefishConfig::InstanceSpecific& instance,
     const SensorsSocketPair& sensors_socket_pair,
-    KernelLogPipeProvider& kernel_log_pipe_provider) {
+    KernelLogMonitor& kernel_log_monitor) {
   return Command(SensorsSimulatorBinary())
       .AddParameter("--control_from_guest_fd=",
                     CF_EXPECT(Fifo(instance, "sensors_control_fifo_vm.out")))
@@ -53,7 +53,7 @@ Result<MonitorCommand> SensorsSimulator(
                     CF_EXPECT(Fifo(instance, "sensors_data_fifo_vm.in")))
       .AddParameter("--webrtc_fd=", sensors_socket_pair.webrtc_socket)
       .AddParameter("-kernel_events_fd=",
-                    kernel_log_pipe_provider.KernelLogPipe())
+                    CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe()))
       .AddParameter("--device_type=", static_cast<int>(instance.device_type()));
 }
 

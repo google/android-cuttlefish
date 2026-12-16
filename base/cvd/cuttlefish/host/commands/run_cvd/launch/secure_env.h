@@ -15,9 +15,10 @@
 
 #pragma once
 
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -26,6 +27,6 @@ Result<MonitorCommand> SecureEnv(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
     const SnapshotControlFiles& snapshot_control_files,
-    KernelLogPipeProvider& kernel_log_pipe_provider);
+    KernelLogMonitor& kernel_log_monitor);
 
 }  // namespace cuttlefish

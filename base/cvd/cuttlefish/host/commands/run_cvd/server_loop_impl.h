@@ -55,7 +55,7 @@ class ServerLoopImpl : public ServerLoop,
   Result<void> LateInject(fruit::Injector<>& injector) override;
 
   // ServerLoop
-  Result<void> Run() override;
+  Result<void> Run(std::vector<MonitorCommand> commands = {}) override;
 
   // SetupFeature
   std::string Name() const override { return "ServerLoop"; }

@@ -32,6 +32,7 @@
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/enable_multitouch.h"
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/launch/sensors_socket_pair.h"
 #include "cuttlefish/host/commands/run_cvd/launch/virtual_tuner_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
@@ -42,7 +43,6 @@
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/metrics/host/invoker.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"
@@ -204,20 +204,19 @@ class StreamerSockets : public virtual SetupFeature {
   SharedFD audio_server_;
 };
 
-class WebRtcServer : public virtual CommandSource,
-                     public KernelLogPipeConsumer {
+class WebRtcServer : public virtual CommandSource {
  public:
   INJECT(WebRtcServer(const CuttlefishConfig& config,
                       const CuttlefishConfig::InstanceSpecific& instance,
                       StreamerSockets& sockets,
-                      KernelLogPipeProvider& log_pipe_provider,
+                      KernelLogMonitor& kernel_log_monitor,
                       const CustomActionConfig& custom_action_config,
                       WebRtcController& webrtc_controller,
                       const SensorsSocketPair& sensors_socket_pair))
       : config_(config),
         instance_(instance),
         sockets_(sockets),
-        log_pipe_provider_(log_pipe_provider),
+        kernel_log_monitor_(kernel_log_monitor),
         custom_action_config_(custom_action_config),
         webrtc_controller_(webrtc_controller),
         sensors_socket_pair_(sensors_socket_pair) {}
@@ -274,12 +273,12 @@ class WebRtcServer : public virtual CommandSource,
   std::string Name() const override { return "WebRtcServer"; }
   std::unordered_set<SetupFeature*> Dependencies() const override {
     return {static_cast<SetupFeature*>(&sockets_),
-            static_cast<SetupFeature*>(&log_pipe_provider_),
             static_cast<SetupFeature*>(&webrtc_controller_)};
   }
 
   Result<void> ResultSetup() override {
-    kernel_log_events_pipe_ = log_pipe_provider_.KernelLogPipe();
+    kernel_log_events_pipe_ =
+        CF_EXPECT(kernel_log_monitor_.CreateSubscriberPipe());
     CF_EXPECT(kernel_log_events_pipe_->IsOpen(),
               kernel_log_events_pipe_->StrError());
     return {};
@@ -288,7 +287,7 @@ class WebRtcServer : public virtual CommandSource,
   const CuttlefishConfig& config_;
   const CuttlefishConfig::InstanceSpecific instance_;
   StreamerSockets& sockets_;
-  KernelLogPipeProvider& log_pipe_provider_;
+  KernelLogMonitor& kernel_log_monitor_;
   const CustomActionConfig& custom_action_config_;
   WebRtcController& webrtc_controller_;
   SharedFD kernel_log_events_pipe_;
@@ -321,13 +320,12 @@ std::vector<std::string> WebRtcDiagnostics(
 }
 
 fruit::Component<fruit::Required<
-    const CuttlefishConfig, KernelLogPipeProvider, InputPathsProvider,
+    const CuttlefishConfig, KernelLogMonitor, InputPathsProvider,
     const CuttlefishConfig::InstanceSpecific, const CustomActionConfig,
     WebRtcController, const SensorsSocketPair>>
 launchStreamerComponent() {
   return fruit::createComponent()
       .addMultibinding<CommandSource, WebRtcServer>()
-      .addMultibinding<KernelLogPipeConsumer, WebRtcServer>()
       .addMultibinding<SetupFeature, StreamerSockets>()
       .addMultibinding<SetupFeature, WebRtcServer>();
 }

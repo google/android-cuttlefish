@@ -19,17 +19,11 @@
 
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
-#include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 
 namespace cuttlefish {
 
 fruit::Component<AdbConfig> AdbConfigComponent();
 fruit::Component<fruit::Required<AdbConfig>, AdbConfigFragment>
 AdbConfigFragmentComponent();
-fruit::Component<fruit::Required<KernelLogPipeProvider, const AdbConfig,
-                                 const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific>>
-LaunchAdbComponent();
 
 }  // namespace cuttlefish
