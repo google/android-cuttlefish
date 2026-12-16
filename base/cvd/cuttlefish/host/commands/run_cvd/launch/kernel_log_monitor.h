@@ -15,15 +15,33 @@
 
 #pragma once
 
-#include <fruit/fruit.h>
+#include <vector>
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>,
-                 KernelLogPipeProvider>
-KernelLogMonitorComponent();
+class KernelLogMonitor {
+ public:
+  static Result<KernelLogMonitor> Create(
+      const CuttlefishConfig::InstanceSpecific& instance);
+
+  KernelLogMonitor(KernelLogMonitor&&) = default;
+  KernelLogMonitor& operator=(KernelLogMonitor&&) = default;
+  KernelLogMonitor(const KernelLogMonitor&) = delete;
+  KernelLogMonitor& operator=(const KernelLogMonitor&) = delete;
+
+  Result<SharedFD> CreateSubscriberPipe();
+  MonitorCommand BuildCommand() &&;
+
+ private:
+  explicit KernelLogMonitor(SharedFD fifo);
+
+  SharedFD fifo_;
+  std::vector<SharedFD> event_pipe_write_ends_;
+};
 
 }  // namespace cuttlefish

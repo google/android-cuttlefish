@@ -77,14 +77,15 @@
 #include "cuttlefish/host/commands/run_cvd/reporting.h"
 #include "cuttlefish/host/commands/run_cvd/server_loop.h"
 #include "cuttlefish/host/commands/run_cvd/validate.h"
-#include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
+#include "cuttlefish/host/libs/config/adb/launch.h"
 #include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/config/fastboot/fastboot.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
 #include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
+#include "cuttlefish/host/libs/config/fastboot/launch.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
@@ -98,23 +99,26 @@ namespace {
 
 class InstanceLifecycle : public LateInjected {
  public:
-  INJECT(InstanceLifecycle(ServerLoop& server_loop))
-      : server_loop_(server_loop) {}
+  INJECT(InstanceLifecycle(ServerLoop& server_loop,
+                           KernelLogMonitor& kernel_log_monitor))
+      : server_loop_(server_loop), kernel_log_monitor_(kernel_log_monitor) {}
 
   Result<void> LateInject(fruit::Injector<>& injector) override {
     setup_features_ = injector.getMultibindings<SetupFeature>();
     return {};
   }
 
-  Result<void> Run() {
+  Result<void> Run(std::vector<MonitorCommand> commands) {
     {
       CF_TRACE("RunFeatureSetup");
       CF_EXPECT(SetupFeature::RunSetup(setup_features_));
     }
 
+    commands.emplace_back(std::move(kernel_log_monitor_).BuildCommand());
+
     {
       CF_TRACE("RunServerLoop");
-      CF_EXPECT(server_loop_.Run());
+      CF_EXPECT(server_loop_.Run(std::move(commands)));
     }
 
     return {};
@@ -122,6 +126,7 @@ class InstanceLifecycle : public LateInjected {
 
  private:
   ServerLoop& server_loop_;
+  KernelLogMonitor& kernel_log_monitor_;
   std::vector<SetupFeature*> setup_features_;
 };
 
@@ -132,9 +137,8 @@ fruit::Component<> runCvdComponent(
     GrpcSocketCreator* grpc_socket,
     const SnapshotControlFiles* snapshot_control_files,
     const SensorsSocketPair* sensors_socket_pair, const AdbConfig* adb_config,
-    const FastbootConfig* fastboot_config,
     const CustomActionConfig* custom_action_config,
-    const SharedFD* fg_launcher_pipe) {
+    const SharedFD* fg_launcher_pipe, KernelLogMonitor* kernel_log_monitor) {
   // WARNING: The install order indirectly controls the order that processes
   // are started and stopped. The start order shouldn't matter, but if the stop
   // order is inccorect, then some processes may crash on shutdown. For
@@ -151,9 +155,9 @@ fruit::Component<> runCvdComponent(
       .bindInstance(*snapshot_control_files)
       .bindInstance(*sensors_socket_pair)
       .bindInstance(*adb_config)
-      .bindInstance(*fastboot_config)
       .bindInstance(*custom_action_config)
       .bindInstance(*fg_launcher_pipe)
+      .bindInstance(*kernel_log_monitor)
 #ifdef __linux__
       .install(AutoCmd<AutomotiveProxyService>::Component)
       .install(AutoCmd<ModemSimulator>::Component)
@@ -174,8 +178,6 @@ fruit::Component<> runCvdComponent(
       .install(bootStateMachineComponent)
       .install(AutoCmd<CasimirControlServer>::Component)
       .install(AutoCmd<ScreenRecordingServer>::Component)
-      .install(LaunchAdbComponent)
-      .install(LaunchFastbootComponent)
       .install(AutoCmd<BluetoothConnector>::Component)
       .install(AutoCmd<NfcConnector>::Component)
       .install(AutoCmd<UwbConnector>::Component)
@@ -184,7 +186,6 @@ fruit::Component<> runCvdComponent(
       .install(AutoCmd<EchoServer>::Component)
       .install(AutoCmd<GnssGrpcProxyServer>::Component)
       .install(AutoCmd<LogcatReceiver>::Component)
-      .install(KernelLogMonitorComponent)
       .install(OpenwrtControlServerComponent)
       .install(AutoCmd<Pica>::Component)
       .install(RootCanalComponent)
@@ -286,11 +287,27 @@ Result<void> RunCvdMain(int argc, char** argv) {
       CF_EXPECT(SnapshotControlFiles::Create(instance));
   const SensorsSocketPair sensors_socket_pair =
       CF_EXPECT(SensorsSocketPair::Create());
+  KernelLogMonitor kernel_log_monitor =
+      CF_EXPECT(KernelLogMonitor::Create(instance));
+
+  std::vector<MonitorCommand> commands;
+  const auto append_commands = [&](std::vector<MonitorCommand> new_commands) {
+    for (MonitorCommand& command : new_commands) {
+      commands.push_back(std::move(command));
+    }
+  };
+  const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
+    return kernel_log_monitor.CreateSubscriberPipe();
+  };
+  append_commands(CF_EXPECT(
+      AdbCommands(*config, instance, adb_config, create_kernel_log_pipe)));
+  append_commands(CF_EXPECT(
+      FastbootCommands(instance, fastboot_config, create_kernel_log_pipe)));
 
   fruit::Injector<> injector(
       runCvdComponent, config, &environment, &instance, &log_tee, &grpc_socket,
       &snapshot_control_files, &sensors_socket_pair, &adb_config,
-      &fastboot_config, &custom_action_config, &fg_launcher_pipe);
+      &custom_action_config, &fg_launcher_pipe, &kernel_log_monitor);
 
   for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
     CF_EXPECT(late_injected->LateInject(injector));
@@ -298,7 +315,8 @@ Result<void> RunCvdMain(int argc, char** argv) {
 
   auto instance_bindings = injector.getMultibindings<InstanceLifecycle>();
   CF_EXPECT(instance_bindings.size() == 1);
-  CF_EXPECT(instance_bindings[0]->Run());  // Should not return
+  CF_EXPECT(
+      instance_bindings[0]->Run(std::move(commands)));  // Should not return
 
   return CF_ERR("The server loop returned, it should never happen!!");
 }
