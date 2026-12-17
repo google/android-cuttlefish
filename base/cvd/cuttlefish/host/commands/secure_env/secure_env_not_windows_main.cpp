@@ -199,9 +199,8 @@ Result<EsysContextPtr> CreateEsysContext(Tpm& tpm) {
             "Unable to connect to TPM implementation.");
   ESYS_CONTEXT* esys_ptr = nullptr;
   const TSS2_RC rc = Esys_Initialize(&esys_ptr, tcti_context, nullptr);
-  CF_EXPECT(
-      rc == TPM2_RC_SUCCESS,
-      "Could not initialize esys: " << Tss2_RC_Decode(rc) << " (" << rc << ")");
+  CF_EXPECTF(rc == TPM2_RC_SUCCESS, "Could not initialize esys: {} ({})",
+             Tss2_RC_Decode(rc), rc);
   return EsysContextPtr(esys_ptr,
                         [](ESYS_CONTEXT* esys) { Esys_Finalize(&esys); });
 }
