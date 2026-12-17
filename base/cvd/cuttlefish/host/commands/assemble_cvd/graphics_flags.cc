@@ -459,15 +459,17 @@ Result<std::unordered_map<std::string, bool>> ParseGfxstreamRendererFlag(
 
     const std::vector<absl::string_view> feature_parts =
         absl::StrSplit(feature, ':');
-    CF_EXPECT(feature_parts.size() == 2,
-              "Failed to parse renderer features from --gpu_renderer_features="
-                  << gpu_renderer_features_arg);
+    CF_EXPECTF(
+        feature_parts.size() == 2,
+        "Failed to parse renderer features from --gpu_renderer_features={}",
+        gpu_renderer_features_arg);
 
     const absl::string_view feature_name = feature_parts[0];
     const absl::string_view feature_enabled = feature_parts[1];
-    CF_EXPECT(feature_enabled == "enabled" || feature_enabled == "disabled",
-              "Failed to parse renderer features from --gpu_renderer_features="
-                  << gpu_renderer_features_arg);
+    CF_EXPECTF(
+        feature_enabled == "enabled" || feature_enabled == "disabled",
+        "Failed to parse renderer features from --gpu_renderer_features={}",
+        gpu_renderer_features_arg);
 
     features.emplace(feature_name, feature_enabled == "enabled");
   }
@@ -696,9 +698,9 @@ Result<GuestHwuiRenderer> SelectGuestHwuiRenderer(
     const GpuMode gpu_mode, const GuestConfig& guest_config,
     const std::string& guest_hwui_renderer_arg) {
   if (!guest_hwui_renderer_arg.empty()) {
-    GuestHwuiRenderer hwui_renderer = CF_EXPECT(
+    GuestHwuiRenderer hwui_renderer = CF_EXPECTF(
         ParseGuestHwuiRenderer(guest_hwui_renderer_arg),
-        "Failed to parse HWUI renderer flag: " << guest_hwui_renderer_arg);
+        "Failed to parse HWUI renderer flag: {}", guest_hwui_renderer_arg);
     VLOG(0) << "Using explicitly provided HWUI renderer: "
             << ToString(hwui_renderer);
     return hwui_renderer;
