@@ -72,10 +72,9 @@ static Result<std::vector<int32_t>> ParseInstanceNums(
   std::set<int32_t> duplication_check_set;
   for (const auto& instance_num_str : split_str) {
     int32_t instance_num;
-    CF_EXPECT(absl::SimpleAtoi(instance_num_str, &instance_num),
-              "Unable to parse \"" << instance_num_str << "\" in "
-                                   << "`--instance_nums=\"" << instance_nums_str
-                                   << "\"`");
+    CF_EXPECTF(absl::SimpleAtoi(instance_num_str, &instance_num),
+               "Unable to parse \"{}\" in `--instance_nums=\"{}\"`",
+               instance_num_str, instance_nums_str);
     const auto [_, inserted] = duplication_check_set.insert(instance_num);
     CF_EXPECTF(!!inserted, "{} is duplicated in -instance_nums flag.",
                instance_num);
@@ -227,7 +226,7 @@ Result<std::vector<int32_t>> InstanceNumsCalculator::CalculateFromFlags() {
             "InstanceNums and BaseInstanceNum are mutually exclusive");
   CF_EXPECT(instance_nums_opt || base_instance_num_,
             "At least one of --instance_nums or --base_instance_num"
-                << "should be given to call CalculateFromFlags()");
+            "should be given to call CalculateFromFlags()");
 
   if (instance_nums_opt) {
     if (num_instances_) {
