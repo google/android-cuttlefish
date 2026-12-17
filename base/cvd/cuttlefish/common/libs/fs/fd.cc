@@ -22,20 +22,35 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/file.h>
+#include <sys/ioctl.h>
 #include <sys/mman.h>
-#ifdef __linux__
-#include <sys/sendfile.h>
-#endif
+#include <sys/select.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/syscall.h>
+#include <sys/time.h>  // IWYU pragma: keep: struct timeval
 #include <sys/types.h>
+#include <sys/un.h>
+#include <termios.h>
+#include <time.h>
 #include <unistd.h>
 
+#ifdef __linux__
+#include <sys/eventfd.h>
+#include <sys/inotify.h>
+#include <sys/sendfile.h>
+#endif
+
 #include <algorithm>
+#include <chrono>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
@@ -46,6 +61,7 @@
 #include "fmt/format.h"
 
 #include "cuttlefish/common/libs/fs/scoped_mmap.h"
+#include "cuttlefish/common/libs/fs/vm_sockets.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
 #include "cuttlefish/io/io.h"
 #include "cuttlefish/posix/strerror.h"
@@ -275,6 +291,7 @@ Result<Fd, int> Fd::SocketLocalClient(absl::string_view name, bool abstract,
   MakeAddress(name_str.c_str(), abstract, &addr, &addrlen);
   Fd rval = CF_EXPECT(Fd::Socket(PF_UNIX, in_type, 0));
 
+  // NOLINTNEXTLINE(misc-include-cleaner): <sys/time.h>
   struct timeval timeout = {timeout_seconds, 0};
   auto casted_addr = reinterpret_cast<sockaddr*>(&addr);
   CF_EXPECTVF(rval.ConnectWithTimeout(casted_addr, addrlen, &timeout) != -1,
@@ -334,6 +351,7 @@ Result<Fd, int> Fd::Socket6Client(absl::string_view host,
              std::string(interface).c_str());
 
     CF_EXPECTVF(
+        // NOLINTNEXTLINE(misc-include-cleaner): <sys/socket.h>
         rval.SetSockOpt(SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr)) >= 0,
         errno, "SetSockOpt(SOL_SOCKET, SO_BINDTODEVICE, ...) failed: {}",
         rval.StrError());
@@ -369,6 +387,7 @@ Result<Fd, int> Fd::SocketLocalServer(int port, int type) {
   Fd rval = CF_EXPECT(Fd::Socket(AF_INET, type, 0));
 
   int n = 1;
+  // NOLINTNEXTLINE(misc-include-cleaner): <sys/socket.h>
   CF_EXPECTVF(rval.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &n, sizeof(n)) >= 0,
               rval.GetErrno(), "SetSockOpt failed: {}", rval.StrError());
 
@@ -482,8 +501,10 @@ bool Fd::CopyFrom(Fd& in, size_t length, Fd* stop) {
     constexpr ssize_t IN = 0;
     constexpr ssize_t OUT = 1;
     constexpr ssize_t STOP = 2;
+    // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
     struct pollfd pollfds[3];
     pollfds[IN].fd = in.fd_;
+    // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
     pollfds[IN].events = POLLIN;
     pollfds[IN].revents = 0;
     pollfds[OUT].fd = fd_;
@@ -494,6 +515,7 @@ bool Fd::CopyFrom(Fd& in, size_t length, Fd* stop) {
       pollfds[STOP].events = POLLIN;
       pollfds[STOP].revents = 0;
     }
+    // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
     if (poll(pollfds, nfds, -1 /* indefinitely */) < 0) {
       return false;
     }
@@ -664,6 +686,7 @@ int Fd::ConnectWithTimeout(const struct sockaddr* addr, socklen_t addrlen,
 
   int so_error;
   socklen_t len = sizeof(so_error);
+  // NOLINTNEXTLINE(misc-include-cleaner): <sys/socket.h>
   if (GetSockOpt(SOL_SOCKET, SO_ERROR, &so_error, &len) == -1) {
     LOG(ERROR) << "Failed to get socket options: " << StrError();
     return -1;

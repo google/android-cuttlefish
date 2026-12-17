@@ -28,7 +28,6 @@ cf_cc_library(
         "fd.h",
         "vm_sockets.h",
     ],
-    include_cleaner_enabled = False,
     linkopts = select({
         "@platforms//os:linux": ["-lrt"],  # for shm_open
         "//conditions:default": [],
