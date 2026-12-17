@@ -17,10 +17,13 @@
 #include "cuttlefish/host/frontend/adb_connector/adb_connection_maintainer.h"
 
 #include <stddef.h>
+#include <stdint.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cctype>
 #include <iomanip>
+#include <ios>
 #include <sstream>
 #include <string>
 #include <utility>
