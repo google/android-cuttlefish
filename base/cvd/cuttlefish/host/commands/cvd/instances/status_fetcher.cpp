@@ -41,14 +41,6 @@
 namespace cuttlefish {
 namespace {
 
-struct IdAndPerInstanceName {
-  IdAndPerInstanceName(std::string name, const unsigned id)
-      : per_instance_name(name), id(id) {}
-  IdAndPerInstanceName() = default;
-  std::string per_instance_name;
-  unsigned id;
-};
-
 // Adds more information to the json object returned by cvd_internal_status,
 // including some that cvd_internal_status normally returns but doesn't when the
 // instance is not running.
