@@ -38,7 +38,7 @@ namespace {
 Result<std::vector<std::string>> ExtractHelper(
     std::vector<std::string>& files, const std::string& archive_filepath,
     const std::string& target_directory, const bool keep_archive) {
-  CF_EXPECT(!files.empty(), "No files extracted from " << archive_filepath);
+  CF_EXPECTF(!files.empty(), "No files extracted from {}", archive_filepath);
 
   auto it = files.begin();
   while (it != files.end()) {
@@ -105,9 +105,9 @@ Result<std::vector<std::string>> ExtractAll(
 Result<std::vector<std::string>> ExtractImages(
     const std::string& archive_filepath, const std::string& target_directory,
     const std::vector<std::string>& images, const bool keep_archive) {
-  CF_EXPECT(ExtractFiles(archive_filepath, images, target_directory),
-            "Could not extract images from \"" << archive_filepath << "\" to \""
-                                               << target_directory << "\"");
+  CF_EXPECTF(ExtractFiles(archive_filepath, images, target_directory),
+             "Could not extract images from \"{}\" to \"{}\"", archive_filepath,
+             target_directory);
 
   std::vector<std::string> files = images;
   return ExtractHelper(files, archive_filepath, target_directory, keep_archive);
@@ -125,10 +125,9 @@ Result<std::string> ExtractImage(const std::string& archive_filepath,
 Result<std::vector<std::string>> ExtractArchiveContents(
     const std::string& archive_filepath, const std::string& target_directory,
     const bool keep_archive) {
-  std::vector<std::string> files =
-      CF_EXPECT(ExtractAll(archive_filepath, target_directory),
-                "Could not extract \"" << archive_filepath << "\" to \""
-                                       << target_directory << "\"");
+  std::vector<std::string> files = CF_EXPECTF(
+      ExtractAll(archive_filepath, target_directory),
+      "Could not extract \"{}\" to \"{}\"", archive_filepath, target_directory);
 
   return ExtractHelper(files, archive_filepath, target_directory, keep_archive);
 }
