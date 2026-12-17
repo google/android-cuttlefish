@@ -18,9 +18,11 @@
 
 #include <fcntl.h>
 #include <signal.h>
-#include <unistd.h>
+#include <stdio.h>
 
+#include <mutex>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include "absl/log/check.h"
@@ -28,8 +30,10 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/signals.h"
+#include "cuttlefish/host/commands/cvd/instances/cvd_persistent_data.pb.h"
 #include "cuttlefish/io/string.h"
 #include "cuttlefish/io/write_exact.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
@@ -56,7 +60,7 @@ Result<void> DataViewer::StoreData(SharedFD fd,
   CF_EXPECT(data.SerializeToString(&str), "Failed to serialize data");
   // Block signals while writing to the instance database file. This reduces
   // the chances of corrupting the file.
-  sigset_t all_signals;
+  sigset_t all_signals;  // NOLINT(misc-include-cleaner): <signal.h>
   sigfillset(&all_signals);
   SignalMasker blocker(all_signals);
   // Overwrite the file contents, don't append.
