@@ -15,11 +15,16 @@
 
 #include "cuttlefish/host/commands/modem_simulator/nvram_config.h"
 
+#include <stddef.h>
+
 #include <fstream>
+#include <memory>
 #include <mutex>
+#include <string>
 
 #include "absl/log/log.h"
-#include "json/json.h"
+#include "json/reader.h"
+#include "json/value.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/file_exists.h"
