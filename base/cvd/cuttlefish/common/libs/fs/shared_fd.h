@@ -150,7 +150,6 @@ class SharedFD {
   static SharedFD SocketLocalClient(int port, int type);
   static SharedFD SocketLocalServer(const std::string& name, bool is_abstract,
                                     int in_type, mode_t mode);
-  static SharedFD SocketLocalServer(int port, int type);
 
 #ifdef __linux__
   // For binding in vsock, svm_cid from `cid` param would be either

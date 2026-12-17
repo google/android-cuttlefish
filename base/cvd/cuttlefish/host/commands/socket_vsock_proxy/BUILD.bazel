@@ -29,6 +29,7 @@ cf_cc_library(
     hdrs = ["server.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
