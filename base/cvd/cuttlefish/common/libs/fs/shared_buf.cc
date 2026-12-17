@@ -16,15 +16,22 @@
 
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <sys/types.h>  // IWYU pragma: keep
+
 #include <string>
 #include <vector>
 
 #include "absl/strings/string_view.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
+// NOLINTNEXTLINE(misc-include-cleaner): <sys/types.h>
 ssize_t WriteAll(SharedFD fd, const char* buf, size_t size) {
   size_t total_written = 0;
   Result<uint64_t> write_res;

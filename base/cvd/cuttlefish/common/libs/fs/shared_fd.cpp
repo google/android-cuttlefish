@@ -15,33 +15,29 @@
  */
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 
-#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <net/if.h>
-#include <netinet/in.h>
 #include <poll.h>
 #include <stddef.h>
 #include <stdlib.h>
-#include <sys/file.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <sys/syscall.h>
-#include <sys/types.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <sys/time.h>  // IWYU pragma: keep: struct timeval
 #include <unistd.h>
 
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
-#include "absl/strings/string_view.h"
 #include "fmt/format.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
+#include "cuttlefish/common/libs/fs/vm_sockets.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/result/result.h"
@@ -75,6 +71,7 @@ void CheckMarked(fd_set* in_out_mask, SharedFDSet* in_out_set) {
 }  // namespace
 
 int Select(SharedFDSet* read_set, SharedFDSet* write_set,
+           // NOLINTNEXTLINE(misc-include-cleaner): <sys/time.h>
            SharedFDSet* error_set, struct timeval* timeout) {
   int max_index = 0;
   fd_set readfds;
@@ -129,6 +126,7 @@ int SharedFD::Poll(std::vector<PollSharedFd>& fds, int timeout) {
 }
 
 int SharedFD::Poll(PollSharedFd* fds, size_t num_fds, int timeout) {
+  // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
   std::vector<pollfd> native_pollfds(num_fds);
   for (size_t i = 0; i < num_fds; i++) {
     native_pollfds[i].fd = fds[i].fd->fd_;
@@ -136,6 +134,7 @@ int SharedFD::Poll(PollSharedFd* fds, size_t num_fds, int timeout) {
     native_pollfds[i].revents = 0;
   }
   int ret = TEMP_FAILURE_RETRY(
+      // NOLINTNEXTLINE(misc-include-cleaner): <poll.h>
       poll(native_pollfds.data(), native_pollfds.size(), timeout));
   for (size_t i = 0; i < num_fds; i++) {
     fds[i].revents = native_pollfds[i].revents;
