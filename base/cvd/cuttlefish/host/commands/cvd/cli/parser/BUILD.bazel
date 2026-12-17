@@ -247,7 +247,6 @@ cf_cc_library(
     testonly = True,
     srcs = ["test_common.cc"],
     hdrs = ["test_common.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:cf_flags_validator",
         "//cuttlefish/host/commands/cvd/cli/parser:launch_cvd_parser",
