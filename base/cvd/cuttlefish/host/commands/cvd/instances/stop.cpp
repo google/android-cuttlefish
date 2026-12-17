@@ -17,15 +17,17 @@
 #include "cuttlefish/host/commands/cvd/instances/stop.h"
 
 #include <signal.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "android-base/file.h"
-#include "fmt/core.h"
+#include "fmt/format.h"
 #include "fmt/ranges.h"
 
 #include "cuttlefish/common/libs/utils/contains.h"
