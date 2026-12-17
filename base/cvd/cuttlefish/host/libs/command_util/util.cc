@@ -80,9 +80,9 @@ Result<SharedFD> GetLauncherMonitorFromInstance(
   std::string monitor_path = LauncherMonitorSocketPath(instance_config);
   CF_EXPECT(!monitor_path.empty(), "No path to launcher monitor found");
 
-  return CF_EXPECT(
+  return CF_EXPECTF(
       Fd::SocketLocalClient(monitor_path, false, SOCK_STREAM, timeout_seconds),
-      "Unable to connect to launcher monitor at " << monitor_path);
+      "Unable to connect to launcher monitor at {}", monitor_path);
 }
 
 Result<SharedFD> GetLauncherMonitor(const CuttlefishConfig& config,
@@ -142,8 +142,8 @@ Result<void> WaitForRead(SharedFD monitor_socket, const int timeout_seconds) {
                              timeout_seconds <= 0 ? nullptr : &timeout);
   CF_EXPECT(select_result != 0,
             "Timeout expired waiting for launcher monitor to respond");
-  CF_EXPECT(select_result > 0,
-            "Failed communication with the launcher monitor: " << StrError());
+  CF_EXPECTF(select_result > 0,
+             "Failed communication with the launcher monitor: {}", StrError());
   return {};
 }
 
