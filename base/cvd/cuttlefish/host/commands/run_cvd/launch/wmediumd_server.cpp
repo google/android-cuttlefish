@@ -33,7 +33,7 @@
 
 namespace cuttlefish {
 
-Result<void> ValidateWmediumdService(
+Result<void> WaitForExternalWmediumd(
     const CuttlefishConfig& config,
     const CuttlefishConfig::EnvironmentSpecific& environment,
     const CuttlefishConfig::InstanceSpecific& instance) {
