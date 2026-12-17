@@ -15,11 +15,17 @@
 
 #include "cuttlefish/host/commands/secure_env/worker_thread_loop_body.h"
 
+#include <stdint.h>
+
+#include <functional>
+
 #include "absl/log/log.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
 #include "cuttlefish/host/commands/secure_env/suspend_resume_handler.h"
 #include "cuttlefish/posix/strerror.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace secure_env_impl {
