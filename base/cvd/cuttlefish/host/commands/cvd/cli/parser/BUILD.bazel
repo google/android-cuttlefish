@@ -143,12 +143,11 @@ cf_cc_test(
 cf_cc_test(
     name = "flags_parser_test",
     srcs = ["flags_parser_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
-        "//cuttlefish/flag_parser",
-        "//cuttlefish/host/commands/cvd/cli/parser:load_configs_parser",
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
+        "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
+        "@jsoncpp",
     ],
 )
 
