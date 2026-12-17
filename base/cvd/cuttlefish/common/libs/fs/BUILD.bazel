@@ -90,7 +90,6 @@ cf_cc_library(
         "shared_fd.h",
         "shared_select.h",
     ],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/posix:strerror",
