@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/libs/input_connector/input_connection.h"
 
+#include <stddef.h>
+
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/result/result.h"
