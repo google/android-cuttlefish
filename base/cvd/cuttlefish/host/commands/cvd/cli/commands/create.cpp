@@ -32,11 +32,9 @@
 #include <vector>
 
 #include "absl/log/log.h"
-#include "absl/strings/match.h"
 #include "absl/strings/str_join.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
-#include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/users.h"
 #include "cuttlefish/files/copy.h"
@@ -108,26 +106,6 @@ Result<void> StartGroup(
                                                std::move(in_progress_lock));
   CF_EXPECT(start_handler->Handle(start_cmd));
   return {};
-}
-
-Result<std::unordered_map<std::string, std::string>> GetEnvs(
-    const CommandRequest& request) {
-  std::unordered_map<std::string, std::string> envs = request.Env();
-  if (auto it = envs.find("HOME"); it != envs.end() && it->second.empty()) {
-    envs.erase(it);
-  }
-  if (Contains(envs, "HOME")) {
-    // As the end-user may override HOME, this could be a relative path
-    // to client's pwd, or may include "~" which is the client's actual
-    // home directory.
-    const auto given_home_dir = envs["HOME"];
-    // Substituting ~ is not supported by cvd
-    CF_EXPECT(!absl::StartsWith(given_home_dir, "~") &&
-                  !absl::StartsWith(given_home_dir, "~/"),
-              "The HOME directory should not start with ~");
-    envs["HOME"] = AbsolutePath(given_home_dir);
-  }
-  return envs;
 }
 
 Result<bool> IsDefaultGroup(

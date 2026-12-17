@@ -112,4 +112,7 @@ class CommandRequestBuilder {
 // e.g. cvd start --help, cvd stop -help, cvd fleet -h
 Result<bool> HasHelpFlag(const std::vector<std::string>& args);
 
+Result<std::unordered_map<std::string, std::string>> GetEnvs(
+    const CommandRequest& request);
+
 }  // namespace cuttlefish
