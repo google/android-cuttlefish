@@ -181,12 +181,6 @@ std::string DefaultGuestImagePath(const std::string& file_name) {
          file_name;
 }
 
-std::string DefaultEnvironmentPath(const std::string& environment_key,
-                                   const std::string& default_value,
-                                   const std::string& subpath) {
-  return StringFromEnv(environment_key, default_value) + "/" + subpath;
-}
-
 bool IsValidAndroidHostOutPath(const std::string& path) {
   std::string internal_start_bin_path = path + "/bin/cvd_internal_start";
   std::string launch_cvd_bin_path = path + "/bin/launch_cvd";
