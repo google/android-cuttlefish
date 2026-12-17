@@ -206,7 +206,7 @@ Result<std::unordered_map<int, std::string>> CreateNumToWebrtcDeviceIdMap(
     auto device_id = tokens.front();
     CF_EXPECT(device_id.find("{num}") != std::string::npos,
               "If one webrtc_device_ids is given for multiple instances, "
-              " {num} should be included in webrtc_device_id.");
+              "{num} should be included in webrtc_device_id.");
     device_ids =
         std::vector<absl::string_view>(instance_nums.size(), tokens.front());
   }
