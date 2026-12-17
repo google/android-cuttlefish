@@ -20,9 +20,12 @@
 #include <string.h>
 
 #include <map>
+#include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
