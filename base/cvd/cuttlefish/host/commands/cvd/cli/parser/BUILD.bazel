@@ -46,12 +46,11 @@ cf_cc_library(
     name = "cf_flags_validator",
     srcs = ["cf_flags_validator.cpp"],
     hdrs = ["cf_flags_validator.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:load_config_cc_proto",
         "//cuttlefish/result",
         "@jsoncpp",
-        "@protobuf//:json_util",
+        "@protobuf//:json",
     ],
 )
 
