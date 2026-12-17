@@ -24,8 +24,8 @@ namespace cuttlefish {
 
 Result<void> BootloaderPresentCheck(
     const CuttlefishConfig::InstanceSpecific& instance) {
-  CF_EXPECT(FileHasContent(instance.bootloader()),
-            "File not found: " << instance.bootloader());
+  CF_EXPECTF(FileHasContent(instance.bootloader()), "File not found: {}",
+             instance.bootloader());
   return {};
 }
 
