@@ -240,7 +240,6 @@ cf_cc_library(
     srcs = ["pdu_parser.cpp"],
     hdrs = ["pdu_parser.h"],
     clang_format_enabled = False,
-    include_cleaner_enabled = False,
     deps = ["@abseil-cpp//absl/strings:string_view"],
 )
 
