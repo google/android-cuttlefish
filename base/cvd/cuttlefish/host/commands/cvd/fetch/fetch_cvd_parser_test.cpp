@@ -35,32 +35,33 @@ inline constexpr char kTargetDirectory[] = "--target_directory=/tmp/fetch_test";
 inline constexpr char kDefaultBuild[] =
     "--default_build=aosp-android-latest-release/"
     "aosp_cf_x86_64_only_phone-userdebug";
+inline constexpr char kCasConfigFilepath[] =
+    "--cas_config_filepath=/tmp/cas_config.json";
 inline constexpr char kCasDownloaderPath[] =
     "--cas_downloader_path=/tmp/casdownloader";
-inline constexpr char kCasCacheDir[] = "--cas_cache_dir=/tmp/cas_cache";
-inline constexpr char kCasCacheMaxSize[] = "--cas_cache_max_size=10000000000";
+inline constexpr char kCasPreferUncompressed[] =
+    "--cas_prefer_uncompressed=true";
 
 TEST(FetchCvdParserTests, CreatesCasDownloaderFlags) {
-  std::string target_directory = std::string(kTargetDirectory);
-  std::string default_build = std::string(kDefaultBuild);
-  std::string cas_downloader_path = std::string(kCasDownloaderPath);
-  std::string cas_cache_dir = std::string(kCasCacheDir);
-  std::string cas_cache_max_size = std::string(kCasCacheMaxSize);
-  std::vector<std::string> args = {target_directory, default_build,
-                                   cas_downloader_path, cas_cache_dir,
-                                   cas_cache_max_size};
+  std::vector<std::string> args = {
+      std::string(kTargetDirectory),       std::string(kDefaultBuild),
+      std::string(kCasConfigFilepath),     std::string(kCasDownloaderPath),
+      std::string(kCasPreferUncompressed),
+  };
 
   Result<FetchFlags> flagsRes = FetchFlags::Parse(args);
 
   EXPECT_THAT(flagsRes, IsOk());
   FetchFlags flags = flagsRes.value();
   EXPECT_THAT(
+      flags.build_api_flags.cas_downloader_flags.cas_config_filepath.value(),
+      Eq("/tmp/cas_config.json"));
+  EXPECT_THAT(
       flags.build_api_flags.cas_downloader_flags.downloader_path.value(),
       Eq("/tmp/casdownloader"));
-  EXPECT_THAT(flags.build_api_flags.cas_downloader_flags.cache_dir.value(),
-              Eq("/tmp/cas_cache"));
-  EXPECT_THAT(flags.build_api_flags.cas_downloader_flags.cache_max_size.value(),
-              Eq(10000000000));
+  EXPECT_THAT(
+      flags.build_api_flags.cas_downloader_flags.prefer_uncompressed.value(),
+      Eq(true));
 }
 
 TEST(FetchCvdParserTests, ParsesVendorBootImageBuildFlag) {
