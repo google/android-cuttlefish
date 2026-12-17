@@ -234,8 +234,8 @@ Result<void> FetchArtifact::ExtractOneTo(const std::string& member_name,
                          /* overwrite_existing = */ true));
   } else {
     ReadableZip* zip = CF_EXPECT(AsZip());
-    CF_EXPECT(ExtractFile(*zip, member_name, extract_path),
-              "Failed to extract " << member_name << " to " << extract_path);
+    CF_EXPECTF(ExtractFile(*zip, member_name, extract_path),
+               "Failed to extract {} to {}", member_name, extract_path);
   }
 
   CF_EXPECT(fetch_build_context_.AddFileToConfig(extract_path, artifact_name_,
