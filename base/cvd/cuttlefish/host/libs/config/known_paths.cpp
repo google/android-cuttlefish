@@ -155,8 +155,6 @@ std::string SocketVsockProxyBinary() {
   return HostBinaryPath("socket_vsock_proxy");
 }
 
-std::string StopCvdBinary() { return HostBinaryPath("stop_cvd"); }
-
 std::string TcpConnectorBinary() { return HostBinaryPath("tcp_connector"); }
 
 std::string TestKeyRsa2048() {
@@ -191,10 +189,6 @@ std::string TombstoneReceiverBinary() {
   return HostBinaryPath("tombstone_receiver");
 }
 
-std::string UnpackBootimgBinary() {
-  return HostBinaryPath("unpack_bootimg.py");
-}
-
 std::string VhalProxyServerBinary() {
   return HostBinaryPath("vhal_proxy_server");
 }
@@ -204,10 +198,6 @@ std::string VhalProxyServerConfig() {
 }
 
 std::string WebRtcBinary() { return HostBinaryPath("webRTC"); }
-
-std::string WebRtcSigServerBinary() {
-  return HostBinaryPath("webrtc_operator");
-}
 
 std::string WebRtcSigServerProxyBinary() {
   return HostBinaryPath("operator_proxy");
