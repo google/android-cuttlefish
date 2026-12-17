@@ -112,9 +112,8 @@ Result<void> MoveDirectoryContents(const std::string& source,
     if (should_rename) {
       CF_EXPECT(Rename(src_filepath, dst_filepath));
     } else {
-      CF_EXPECT(
-          Copy(src_filepath, dst_filepath),
-          "copy " << src_filepath << " to " << dst_filepath << " failed.");
+      CF_EXPECTF(Copy(src_filepath, dst_filepath), "copy {} to {} failed.",
+                 src_filepath, dst_filepath);
     }
   }
 
@@ -139,8 +138,8 @@ Result<void> EnsureDirectoryExists(const std::string& directory_path,
   if (FileExists(directory_path, false) && !FileExists(directory_path, true)) {
     // directory_path is a link to a path that doesn't exist. This could happen
     // after executing certain cvd subcommands.
-    CF_EXPECT(RemoveFile(directory_path),
-              "Can't remove broken link: " << directory_path);
+    CF_EXPECTF(RemoveFile(directory_path), "Can't remove broken link: {}",
+               directory_path);
   }
   const auto parent_dir = android::base::Dirname(directory_path);
   if (parent_dir.size() > 1) {
