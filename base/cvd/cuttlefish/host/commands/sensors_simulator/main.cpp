@@ -88,13 +88,13 @@ Result<void> ProcessWebrtcRequest(transport::Channel& channel,
       auto sensors_data = sensors_simulator.GetSensorsData(mask);
       auto size = sensors_data.size();
       cmd = kGetSensorsData;
-      auto response =
-          CF_EXPECT(transport::CreateMessage(cmd, true, size),
-                    "Failed to allocate message for cmd: "
-                        << cmd << " with size: " << size << " bytes.");
+      auto response = CF_EXPECTF(
+          transport::CreateMessage(cmd, true, size),
+          "Failed to allocate message for cmd: {} with size: {} bytes.", cmd,
+          size);
       memcpy(response->payload, sensors_data.data(), size);
-      CF_EXPECT(channel.SendResponse(*response),
-                "Can't send request for cmd: " << cmd);
+      CF_EXPECTF(channel.SendResponse(*response),
+                 "Can't send request for cmd: {}", cmd);
       break;
     }
     default:
