@@ -93,14 +93,6 @@ function createSliderListener(slider_class, listener) {
   }
 }
 
-function createInputListener(input_id, func, listener) {
-  input = document.getElementById(input_id);
-  if (func != null) {
-    input.oninput = func;
-  }
-  input.addEventListener('input', listener);
-}
-
 function createSelectListener(select_id, listener) {
   select = document.getElementById(select_id);
   select.addEventListener('change', listener);
