@@ -15,7 +15,8 @@ cf_cc_library(
         "netlink_request.h",
     ],
     deps = [
-        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/result:result_type",
         "@abseil-cpp//absl/log",
     ],
 )
@@ -28,7 +29,7 @@ cf_cc_library(
         "@platforms//os:linux",
     ],
     deps = [
-        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/result",
     ],
 )
