@@ -271,16 +271,6 @@ bool InstancesMatch(
   return true;
 }
 
-bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
-                              const std::vector<std::string>& requested_names) {
-  for (const std::string& requested_name : requested_names) {
-    if (group.FindByInstanceName(requested_name).empty()) {
-      return false;
-    }
-  }
-  return true;
-}
-
 bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
                                const std::vector<uint32_t>& requested_ids) {
   for (const LocalInstance& instance : group.Instances()) {

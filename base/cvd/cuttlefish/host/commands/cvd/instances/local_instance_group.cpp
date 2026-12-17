@@ -291,4 +291,14 @@ std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group) {
   return group.HomeDir();
 }
 
+bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
+                              const std::vector<std::string>& requested_names) {
+  for (const std::string& requested_name : requested_names) {
+    if (group.FindByInstanceName(requested_name).empty()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 }  // namespace cuttlefish
