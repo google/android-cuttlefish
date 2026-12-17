@@ -329,7 +329,7 @@ Result<std::string> HandleCmds(const std::string& grpc_socket_path,
           {"ls", HandleLsCmd},
           {"type", HandleTypeCmd},
       }};
-  CF_EXPECT(Contains(command_map, cmd), cmd << " isn't supported");
+  CF_EXPECTF(Contains(command_map, cmd), "{} isn't supported", cmd);
 
   auto command_output = CF_EXPECT(command_map[cmd](server_address_list, args));
   return command_output;
