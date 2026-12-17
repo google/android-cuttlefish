@@ -16,7 +16,10 @@
 
 #include "cuttlefish/common/libs/fs/epoll.h"
 
+#include <errno.h>
+#include <stdint.h>
 #include <sys/epoll.h>
+#include <unistd.h>
 
 #include <memory>
 #include <mutex>
@@ -24,6 +27,7 @@
 #include <set>
 #include <shared_mutex>
 #include <string>
+#include <utility>
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
