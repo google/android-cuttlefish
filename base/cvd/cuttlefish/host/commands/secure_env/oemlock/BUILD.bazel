@@ -21,7 +21,6 @@ cf_cc_library(
     name = "oemlock_responder",
     srcs = ["oemlock_responder.cpp"],
     hdrs = ["oemlock_responder.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/security:oemlock",
         "//cuttlefish/common/libs/transport:channel",
