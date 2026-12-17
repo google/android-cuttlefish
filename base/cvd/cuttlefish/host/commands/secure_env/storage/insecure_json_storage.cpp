@@ -16,15 +16,24 @@
 #include "cuttlefish/host/commands/secure_env/storage/insecure_json_storage.h"
 
 #include <fcntl.h>
+#include <stdint.h>
 #include <sys/stat.h>
 
-#include "json/json.h"
+#include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "json/value.h"
+#include "json/writer.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/base64.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/host/commands/secure_env/storage/storage.h"
 #include "cuttlefish/io/write_exact.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace secure_env {

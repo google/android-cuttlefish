@@ -15,7 +15,10 @@
 
 #pragma once
 
+#include <string>
+
 #include "cuttlefish/host/commands/secure_env/storage/storage.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace secure_env {
