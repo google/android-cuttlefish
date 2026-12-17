@@ -15,6 +15,11 @@
 
 #include "cuttlefish/host/commands/modem_simulator/command_parser.h"
 
+#include <errno.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <ios>
 #include <sstream>
 #include <string>
 
