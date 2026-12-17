@@ -59,4 +59,7 @@ Result<std::string> AndroidHostPath(
 std::string DefaultHostPath(
     const std::unordered_map<std::string, std::string>& envs);
 
+std::string DefaultProductPath(
+    const std::unordered_map<std::string, std::string>& envs);
+
 }  // namespace cuttlefish
