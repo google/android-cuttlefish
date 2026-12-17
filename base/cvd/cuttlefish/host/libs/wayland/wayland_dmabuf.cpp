@@ -16,10 +16,13 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_dmabuf.h"
 
-#include <errno.h>
 #include <linux/dma-buf.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/types.h>  // IWYU pragma: keep
 #include <unistd.h>
 
 #include <algorithm>
@@ -27,6 +30,7 @@
 #include <utility>
 
 #include "absl/log/log.h"
+#include "android-base/unique_fd.h"
 #include "drm/drm_fourcc.h"
 #include "linux-dmabuf-unstable-v1-server-protocol.h"
 #include "wayland-server-core.h"
@@ -114,7 +118,8 @@ std::unique_ptr<DmabufBuffer> CreateDmabufBuffer(DmabufParams* dmabuf_params,
       static_cast<size_t>(dmabuf_params->offset) +
       static_cast<size_t>(dmabuf_params->stride) * static_cast<size_t>(h);
 
-  const off_t fd_size = lseek(dmabuf_params->fd.get(), 0, SEEK_END);
+  const off_t fd_size =  // NOLINT(misc-include-cleaner): <sys/types.h>
+      lseek(dmabuf_params->fd.get(), 0, SEEK_END);
   if (fd_size < 0) {
     PLOG(ERROR) << "Failed to lseek dmabuf fd=" << dmabuf_params->fd.get();
     return nullptr;

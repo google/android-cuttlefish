@@ -23,7 +23,6 @@ cf_cc_library(
     name = "wayland_dmabuf",
     srcs = ["wayland_dmabuf.cpp"],
     hdrs = ["wayland_dmabuf.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/libs/wayland:wayland_utils",
         "@abseil-cpp//absl/log",
