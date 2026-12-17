@@ -184,7 +184,7 @@ Result<std::optional<TPM2_HANDLE>> TpmStorage::GetHandle(
 
 Result<void> TpmStorage::Allocate(const std::string& key, uint16_t size) {
   auto has_key = CF_EXPECT(HasKey(key));
-  CF_EXPECT(!has_key, "Key: " << key << " is already defined");
+  CF_EXPECTF(!has_key, "Key: {} is already defined", key);
 
   TPM2_HANDLE handle;
   for (int i = 0; i < MAX_HANDLE_ATTEMPTS; i++) {
@@ -226,8 +226,8 @@ Result<void> TpmStorage::Allocate(const std::string& key, uint16_t size) {
   entry[kHandle] = handle;
   index_[kEntries].append(entry);
 
-  CF_EXPECT(WriteProtectedJsonToFile(resource_manager_, index_file_, index_),
-            "Failed to save changes to " << index_file_);
+  CF_EXPECTF(WriteProtectedJsonToFile(resource_manager_, index_file_, index_),
+             "Failed to save changes to {}", index_file_);
 
   return {};
 }
