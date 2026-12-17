@@ -109,7 +109,7 @@ cf_cc_library(
     srcs = ["http_file.cc"],
     hdrs = ["http_file.h"],
     deps = [
-        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/fs:shared_fd_stream",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/host/libs/web/http_client",

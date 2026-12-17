@@ -158,7 +158,7 @@ class InitialLog {
 
   static Result<InitialLog> InDirectory(const std::string& dir) {
     auto [fd, path] = CF_EXPECT(
-        SharedFD::Mkostemp(dir + "/assemble_cvd.log.", O_CLOEXEC | O_APPEND));
+        Fd::Mkostemp(dir + "/assemble_cvd.log.", O_CLOEXEC | O_APPEND));
     return InitialLog(std::move(fd), "",
                       TemporaryPath(new std::string(std::move(path))));
   }
