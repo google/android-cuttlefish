@@ -91,10 +91,10 @@ cf_cc_library(
     name = "modem_service",
     srcs = ["modem_service.cpp"],
     hdrs = ["modem_service.h"],
-    depend_on_what_you_use_enabled = False,
-    include_cleaner_enabled = False,
     deps = [
+        "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/commands/modem_simulator:channel_monitor",
+        "//cuttlefish/host/commands/modem_simulator:client",
         "//cuttlefish/host/commands/modem_simulator:command_parser",
         "//cuttlefish/host/commands/modem_simulator:device_config",
         "//cuttlefish/host/commands/modem_simulator:thread_looper",
