@@ -62,11 +62,9 @@ Result<std::unique_ptr<TracingServer>> TracingServer::StartBlocking(
              "{} was not set.", kTracingSocketPathEnv);
   const std::string socket_path = *socket_path_opt;
 
-  SharedFD socket =
-      SharedFD::SocketLocalServer(socket_path, false, SOCK_DGRAM, 0600);
-  CF_EXPECTF(socket->IsOpen(),
-             "Failed to create tracing server socket at {}: {}", socket_path,
-             socket->StrError());
+  Fd socket =
+      CF_EXPECTF(Fd::SocketLocalServer(socket_path, false, SOCK_DGRAM, 0600),
+                 "Failed to create tracing server socket at {}", socket_path);
 
   SharedFD stop_read;
   SharedFD stop_write;

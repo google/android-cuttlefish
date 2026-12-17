@@ -33,12 +33,14 @@
 #include <thread>
 #include <vector>
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/virtual_tuner_daemon/VirtualTuner.pb.h"
 #include "cuttlefish/host/commands/virtual_tuner_daemon/audio_generator.h"
 #include "cuttlefish/host/commands/virtual_tuner_daemon/pcm_stream_server.h"
 #include "cuttlefish/host/commands/virtual_tuner_daemon/tuner_state.h"
+#include "cuttlefish/result/assert.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -409,11 +411,9 @@ class PcmStreamServerTest : public ::testing::Test {
     ::rmdir(temp_dir_.c_str());
   }
 
-  SharedFD CreateServerSocket() {
-    SharedFD sock = SharedFD::SocketLocalServer(
-        socket_path_, /* is_abstract= */ false, SOCK_STREAM, 0600);
-    EXPECT_TRUE(sock->IsOpen());
-    return sock;
+  Result<Fd> CreateServerSocket() {
+    return CF_EXPECT(Fd::SocketLocalServer(
+        socket_path_, /* is_abstract= */ false, SOCK_STREAM, 0600));
   }
 
   std::string temp_dir_;
@@ -424,7 +424,7 @@ TEST_F(PcmStreamServerTest, StreamsAudioToConnectedClient) {
   TunerState state;
   state.SetTune(RadioBand::FM, 88500000, 0);
 
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   ASSERT_TRUE(server.Start().has_value());
   EXPECT_TRUE(server.IsRunning());
 
@@ -447,7 +447,7 @@ TEST_F(PcmStreamServerTest, ServesMultipleClientsConcurrently) {
   TunerState state;
   state.SetTune(RadioBand::FM, 88500000, 0);
 
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   ASSERT_TRUE(server.Start().has_value());
 
   SharedFD first =
@@ -470,7 +470,7 @@ TEST_F(PcmStreamServerTest, ServesMultipleClientsConcurrently) {
 TEST_F(PcmStreamServerTest, UntunedClientReceivesSilence) {
   TunerState state;
 
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   ASSERT_TRUE(server.Start().has_value());
 
   SharedFD client =
@@ -490,7 +490,7 @@ TEST_F(PcmStreamServerTest, DestructorDisconnectsActiveClient) {
 
   SharedFD client;
   {
-    PcmStreamServer server(state, CreateServerSocket());
+    PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
     ASSERT_TRUE(server.Start().has_value());
 
     client = SharedFD::SocketLocalClient(socket_path_, false, SOCK_STREAM);
@@ -511,7 +511,7 @@ TEST_F(PcmStreamServerTest, DestructorDisconnectsActiveClient) {
 
 TEST_F(PcmStreamServerTest, StopIsIdempotent) {
   TunerState state;
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   ASSERT_TRUE(server.Start().has_value());
 
   server.Stop();
@@ -523,7 +523,7 @@ TEST_F(PcmStreamServerTest, StopUnblocksStalledClientWithFullSendBuffer) {
   TunerState state;
   state.SetTune(RadioBand::FM, 88500000, 0);
 
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   ASSERT_TRUE(server.Start().has_value());
 
   SharedFD client =
@@ -545,7 +545,7 @@ TEST_F(PcmStreamServerTest, StopUnblocksStalledClientWithFullSendBuffer) {
 
 TEST_F(PcmStreamServerTest, RepeatedStartStopWithoutClients) {
   TunerState state;
-  PcmStreamServer server(state, CreateServerSocket());
+  PcmStreamServer server(state, CF_ASSERT(CreateServerSocket()));
   for (int i = 0; i < 10; ++i) {
     ASSERT_TRUE(server.Start().has_value()) << "iteration " << i;
     EXPECT_TRUE(server.IsRunning());

@@ -32,6 +32,8 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/result/assert.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
@@ -72,11 +74,9 @@ class TunerAudioSourceTest : public ::testing::Test {
     ::rmdir(temp_dir_.c_str());
   }
 
-  SharedFD StartServer() {
-    SharedFD server =
-        SharedFD::SocketLocalServer(socket_path_, false, SOCK_STREAM, 0600);
-    EXPECT_TRUE(server->IsOpen()) << server->StrError();
-    return server;
+  Result<Fd> StartServer() {
+    return CF_EXPECT(
+        Fd::SocketLocalServer(socket_path_, false, SOCK_STREAM, 0600));
   }
 
   std::string temp_dir_;
@@ -98,7 +98,7 @@ TEST_F(TunerAudioSourceTest, EmitsSilenceWhenSocketAbsent) {
 }
 
 TEST_F(TunerAudioSourceTest, PrimesAndStreamsPcmData) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, kChannels);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
@@ -153,7 +153,7 @@ TEST_F(TunerAudioSourceTest, PrimesAndStreamsPcmData) {
 }
 
 TEST_F(TunerAudioSourceTest, EmitsSilenceAfterPeerClose) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, kChannels);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
@@ -183,7 +183,7 @@ TEST_F(TunerAudioSourceTest, EmitsSilenceAfterPeerClose) {
 }
 
 TEST_F(TunerAudioSourceTest, OverflowTrimKeepsFrameAlignment) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, kChannels);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
@@ -214,7 +214,7 @@ TEST_F(TunerAudioSourceTest, OverflowTrimKeepsFrameAlignment) {
 }
 
 TEST_F(TunerAudioSourceTest, EmitsSilenceForUnsupportedFormat) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, kChannels);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
@@ -234,7 +234,7 @@ TEST_F(TunerAudioSourceTest, EmitsSilenceForUnsupportedFormat) {
 }
 
 TEST_F(TunerAudioSourceTest, ServesConfiguredChannelCount) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, 1);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
@@ -255,7 +255,7 @@ TEST_F(TunerAudioSourceTest, ServesConfiguredChannelCount) {
 }
 
 TEST_F(TunerAudioSourceTest, ResetDropsStaleAudio) {
-  SharedFD server = StartServer();
+  SharedFD server = CF_ASSERT(StartServer());
   TunerAudioSource source(socket_path_, kChannels);
   SharedFD client = AcceptClient(server);
   ASSERT_TRUE(client->IsOpen()) << client->StrError();
