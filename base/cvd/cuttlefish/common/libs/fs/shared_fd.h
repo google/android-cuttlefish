@@ -145,7 +145,6 @@ class SharedFD {
                          SharedFD* fd1);
   static Result<std::pair<SharedFD, SharedFD>> SocketPair(int domain, int type,
                                                           int protocol);
-  static SharedFD Socket(int domain, int socket_type, int protocol);
   static SharedFD SocketLocalClient(const std::string& name, bool is_abstract,
                                     int in_type);
   static SharedFD SocketLocalClient(int port, int type);

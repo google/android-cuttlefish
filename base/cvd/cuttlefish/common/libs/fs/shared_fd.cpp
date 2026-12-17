@@ -182,10 +182,6 @@ Result<std::pair<SharedFD, SharedFD>> SharedFD::SocketPair(int domain, int type,
   return std::make_pair(std::move(a), std::move(b));
 }
 
-SharedFD SharedFD::Socket(int domain, int socket_type, int protocol) {
-  return Fd::Socket(domain, socket_type, protocol).value_or(Fd());
-}
-
 SharedFD SharedFD::ErrorFD(int error) { return Fd::ErrorFD(error); }
 
 SharedFD SharedFD::SocketLocalClient(const std::string& name, bool abstract,
@@ -231,9 +227,9 @@ SharedFD SharedFD::VsockClient(unsigned int cid, unsigned int port, int type,
     }
     return client;
   }
-  auto vsock = SharedFD::Socket(AF_VSOCK, type, 0);
-  if (!vsock->IsOpen()) {
-    return vsock;
+  Result<Fd, int> vsock = Fd::Socket(AF_VSOCK, type, 0);
+  if (!vsock.has_value()) {
+    return SharedFD::ErrorFD(*vsock.error());
   }
   sockaddr_vm addr{};
   addr.svm_family = AF_VSOCK;
@@ -244,7 +240,7 @@ SharedFD SharedFD::VsockClient(unsigned int cid, unsigned int port, int type,
   if (!connect_res.has_value()) {
     return SharedFD::ErrorFD(*connect_res.error());
   }
-  return vsock;
+  return std::move(*vsock);
 }
 #endif
 

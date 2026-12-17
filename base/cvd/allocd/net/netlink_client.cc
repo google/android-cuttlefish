@@ -23,11 +23,13 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <utility>
 
 #include "absl/log/log.h"
 
 #include "allocd/net/netlink_request.h"
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/fs/fd.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
 namespace {
@@ -50,7 +52,7 @@ class NetlinkClientImpl : public NetlinkClient {
  private:
   bool CheckResponse(uint32_t seq_no);
 
-  SharedFD netlink_fd_;
+  Fd netlink_fd_;
   sockaddr_nl address_;
 };
 
@@ -67,7 +69,7 @@ bool NetlinkClientImpl::CheckResponse(uint32_t seq_no) {
   msg.msg_iov = &iov;
   msg.msg_iovlen = 1;
 
-  int result = netlink_fd_->RecvMsg(&msg, 0);
+  int result = netlink_fd_.RecvMsg(&msg, 0);
   if (result < 0) {
     LOG(ERROR) << "Netlink error: " << strerror(errno);
     return false;
@@ -127,7 +129,7 @@ bool NetlinkClientImpl::Send(const NetlinkRequest& message) {
   // NOLINTNEXTLINE(misc-include-cleaner)
   msg.msg_iovlen = sizeof(netlink_iov) / sizeof(iovec);
 
-  if (netlink_fd_->SendMsg(&msg, 0) < 0) {
+  if (netlink_fd_.SendMsg(&msg, 0) < 0) {
     LOG(ERROR) << "Failed to send netlink message: " << strerror(errno);
 
     return false;
@@ -137,17 +139,18 @@ bool NetlinkClientImpl::Send(const NetlinkRequest& message) {
 }
 
 bool NetlinkClientImpl::OpenNetlink(int type) {
-  netlink_fd_ = SharedFD::Socket(AF_NETLINK, SOCK_RAW, type);
-  if (!netlink_fd_->IsOpen()) {
+  Result<Fd, int> socket = Fd::Socket(AF_NETLINK, SOCK_RAW, type);
+  if (!socket.has_value()) {
     return false;
   }
+  netlink_fd_ = std::move(*socket);
 
   address_.nl_family = AF_NETLINK;
   address_.nl_groups = 0;
 
   // TODO(schuffelen): diagnose unused result
-  (void)netlink_fd_->Bind(reinterpret_cast<sockaddr*>(&address_),
-                          sizeof(address_));
+  (void)netlink_fd_.Bind(reinterpret_cast<sockaddr*>(&address_),
+                         sizeof(address_));
 
   return true;
 }
