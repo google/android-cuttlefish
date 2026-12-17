@@ -60,7 +60,6 @@ cf_cc_binary(
         "-DVULKAN_HPP_RAII_NO_EXCEPTIONS=1",
         "-Wno-module-import-in-extern-c",
     ],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
