@@ -68,8 +68,8 @@ cf_cc_library(
     name = "device_config",
     srcs = ["cf_device_config.cpp"],
     hdrs = ["device_config.h"],
-    include_cleaner_enabled = False,
     deps = [
+        "//cuttlefish/host/libs/config:config_utils",
         "//cuttlefish/host/libs/config:cuttlefish_config",
     ],
 )

@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
+#include <fstream>
+#include <ios>
+#include <string>
+
 #include "cuttlefish/host/commands/modem_simulator/device_config.h"
+#include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
 // this file provide cuttlefish hooks
