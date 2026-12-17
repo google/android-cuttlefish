@@ -132,8 +132,7 @@ Result<ManagedCurlSlist> SlistFromStrings(
   ManagedCurlSlist curl_headers(nullptr, curl_slist_free_all);
   for (const auto& str : strings) {
     curl_slist* temp = curl_slist_append(curl_headers.get(), str.c_str());
-    CF_EXPECT(temp != nullptr,
-              "curl_slist_append failed to add \"" << str << "\"");
+    CF_EXPECTF(temp != nullptr, "curl_slist_append failed to add \"{}\"", str);
     (void)curl_headers.release();  // Memory is now owned by `temp`
     curl_headers.reset(temp);
   }
@@ -208,11 +207,12 @@ class CurlClient : public HttpClient {
     }
     CURLcode res = curl_easy_perform(curl_);
     CF_EXPECT(std::move(data.response), "Error in callback");
-    CF_EXPECT(res == CURLE_OK,
-              "curl_easy_perform() failed. "
-                  << "Code was \"" << res << "\". "
-                  << "Strerror was \"" << curl_easy_strerror(res) << "\". "
-                  << "Error buffer was \"" << error_buf << "\".");
+    CF_EXPECTF(res == CURLE_OK,
+               "curl_easy_perform() failed. "
+               "Code was \"{}\". "
+               "Strerror was \"{}\". "
+               "Error buffer was \"{}\".",
+               static_cast<int>(res), curl_easy_strerror(res), error_buf);
     long http_code = 0;
     curl_easy_getinfo(curl_, CURLINFO_RESPONSE_CODE, &http_code);
 
