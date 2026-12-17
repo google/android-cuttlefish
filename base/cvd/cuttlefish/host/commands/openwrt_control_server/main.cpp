@@ -21,21 +21,29 @@
 #include <memory>
 #include <regex>
 #include <string>
+#include <vector>
 
 #include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
 #include "gflags/gflags.h"
 #include "google/protobuf/empty.pb.h"
+#include "google/protobuf/repeated_ptr_field.h"
 #include "grpcpp/ext/proto_server_reflection_plugin.h"
 #include "grpcpp/grpcpp.h"
 #include "grpcpp/health_check_service_interface.h"
+#include "grpcpp/security/server_credentials.h"
+#include "grpcpp/support/status.h"
+#include "json/value.h"
+#include "json/writer.h"
 
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.grpc.pb.h"
+#include "cuttlefish/host/commands/openwrt_control_server/openwrt_control.pb.h"
 #include "cuttlefish/host/libs/web/http_client/curl_http_client.h"
 #include "cuttlefish/host/libs/web/http_client/http_client.h"
 #include "cuttlefish/host/libs/web/http_client/http_json.h"
+#include "cuttlefish/result/error_type.h"
 #include "cuttlefish/result/result.h"
 
 using absl::StartsWith;

@@ -35,7 +35,6 @@ cf_cc_binary(
     srcs = [
         "main.cpp",
     ],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
@@ -54,21 +53,23 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
         ":libopenwrt_control_server",
+        ":openwrt_control_server_cc_proto",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/host/libs/web/http_client",
         "//cuttlefish/host/libs/web/http_client:curl_http_client",
         "//cuttlefish/host/libs/web/http_client:http_json",
         "//cuttlefish/result",
+        "//cuttlefish/result:error_type",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@fmt",
         "@gflags",
-        "@grpc",
         "@grpc//:grpc++",
         "@grpc//:grpc++_reflection",
+        "@jsoncpp",
         "@protobuf//:empty_cc_proto",
+        "@protobuf//:protobuf_lite",
     ],
 )
