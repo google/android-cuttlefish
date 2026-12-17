@@ -18,11 +18,14 @@
 #include <stdint.h>
 
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "google/protobuf/util/json_util.h"
+#include "fmt/format.h"
+#include "fmt/ranges.h"
+#include "google/protobuf/json/json.h"
 
 #include "cuttlefish/common/libs/utils/flags_validator.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
@@ -97,8 +100,8 @@ std::set<std::string> GatherFlagNamesUsedInEnvironmentConfig(
 using cvd::config::EnvironmentSpecification;
 using cvd::config::Instance;
 using cvd::config::Vm;
-using google::protobuf::util::JsonPrintOptions;
-using google::protobuf::util::MessageToJsonString;
+using google::protobuf::json::MessageToJsonString;
+using google::protobuf::json::PrintOptions;
 
 static std::string VmManager(const Instance& instance) {
   const auto& vm = instance.vm();
@@ -200,7 +203,7 @@ static Result<std::optional<std::string>> CustomConfigsFlagValue(
   std::vector<std::string> json_entries;
   for (const auto& action : instance.vm().custom_actions()) {
     std::string json;
-    JsonPrintOptions print_opts;
+    PrintOptions print_opts;
     print_opts.preserve_proto_field_names = true;
     auto to_json_res = MessageToJsonString(action, &json, print_opts);
     CF_EXPECTF(to_json_res.ok(), "{}", to_json_res.ToString());
