@@ -221,7 +221,7 @@ Result<void> RunCvdMain(int argc, char** argv) {
   VhostInputDevicesResult vhost_input_devices =
       CF_EXPECT(VhostInputDevicesCommands(instance, log_tee));
   AppendCommands(commands, std::move(vhost_input_devices.commands));
-  CF_EXPECT(ValidateWmediumdService(*config, environment, instance));
+  CF_EXPECT(WaitForExternalWmediumd(*config, environment, instance));
   std::unique_ptr<WmediumdServer> wmediumd_server = CF_EXPECT(
       WmediumdServer::Create(environment, instance, log_tee, grpc_socket));
   vmm_deps.push_back(wmediumd_server.get());

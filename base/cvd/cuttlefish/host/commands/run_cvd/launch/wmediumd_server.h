@@ -32,7 +32,7 @@ namespace cuttlefish {
 
 // Waits for an externally-started wmediumd server to be ready when this
 // instance does not start wmediumd itself.
-Result<void> ValidateWmediumdService(
+Result<void> WaitForExternalWmediumd(
     const CuttlefishConfig& config,
     const CuttlefishConfig::EnvironmentSpecific& environment,
     const CuttlefishConfig::InstanceSpecific& instance);
