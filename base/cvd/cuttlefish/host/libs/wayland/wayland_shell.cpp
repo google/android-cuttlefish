@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_shell.h"
 
+#include <stdint.h>
+
 #include "absl/log/log.h"
 #include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
