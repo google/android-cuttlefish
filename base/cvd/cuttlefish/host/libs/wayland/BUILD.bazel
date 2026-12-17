@@ -86,7 +86,6 @@ cf_cc_library(
     name = "wayland_subcompositor",
     srcs = ["wayland_subcompositor.cpp"],
     hdrs = ["wayland_subcompositor.h"],
-    include_cleaner_enabled = False,
     deps = [
         "@abseil-cpp//absl/log",
         "@wayland//:wayland_server",

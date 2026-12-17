@@ -16,8 +16,6 @@
 
 #pragma once
 
-#include <stdint.h>
-
 struct wl_display;
 
 namespace wayland {
