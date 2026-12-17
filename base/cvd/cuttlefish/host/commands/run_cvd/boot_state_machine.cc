@@ -356,7 +356,7 @@ void CvdBootStateMachine::ThreadLoop(SharedFD boot_events_pipe,
 
   // On a successful boot, keep draining events. If boot was unsuccessful,
   // then run_cvd will get shut down anyway.
-  if (state_ &= kGuestBootCompleted) {
+  if (state_ & kGuestBootCompleted) {
     DrainBootEventPipe(boot_events_pipe);
   }
 }
