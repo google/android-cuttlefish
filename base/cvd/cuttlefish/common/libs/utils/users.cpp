@@ -120,8 +120,8 @@ Result<std::string> CurrentUserName() {
   size_t bufsize = (val == -1) ? 16384 : val;
   std::vector<char> buffer(bufsize);
   int s = getpwuid_r(uid, &pwd, buffer.data(), buffer.size(), &result);
-  CF_EXPECT(s == 0, "getpwuid_r failed: " << strerror(s));
-  CF_EXPECT(result != nullptr, "User not found for uid " << uid);
+  CF_EXPECTF(s == 0, "getpwuid_r failed: {}", strerror(s));
+  CF_EXPECTF(result != nullptr, "User not found for uid {}", uid);
   return std::string(pwd.pw_name);
 }
 
