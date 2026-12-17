@@ -408,8 +408,8 @@ Result<void> ProcessMonitor::StopMonitoredProcesses() {
   CF_EXPECT(wait_res == last_monitor, "Failed to wait for monitor process");
   CF_EXPECT(!WIFSIGNALED(wstatus), "Monitor process exited due to a signal");
   CF_EXPECT(WIFEXITED(wstatus), "Monitor process exited for unknown reasons");
-  CF_EXPECT(WEXITSTATUS(wstatus) == 0,
-            "Monitor process exited with code " << WEXITSTATUS(wstatus));
+  CF_EXPECTF(WEXITSTATUS(wstatus) == 0, "Monitor process exited with code {}",
+             WEXITSTATUS(wstatus));
   return {};
 }
 
