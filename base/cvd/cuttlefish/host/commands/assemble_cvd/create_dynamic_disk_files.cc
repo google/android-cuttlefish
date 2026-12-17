@@ -149,9 +149,9 @@ Result<void> CreateDynamicDiskFiles(
     if (existing_sizes.sparse_size == 0 && existing_sizes.disk_size == 0) {
       data_image = instance.new_data_image();
       existing_sizes = SparseFileSizes(data_image);
-      CF_EXPECT(existing_sizes.sparse_size > 0 || existing_sizes.disk_size > 0,
-                "Unable to determine size of \""
-                    << data_image << "\". Does this file exist?");
+      CF_EXPECTF(existing_sizes.sparse_size > 0 || existing_sizes.disk_size > 0,
+                 "Unable to determine size of \"{}\". Does this file exist?",
+                 data_image);
     }
     if (existing_sizes.sparse_size > 0 || existing_sizes.disk_size > 0) {
       auto available_space = AvailableSpaceAtPath(data_image);
@@ -233,8 +233,8 @@ Result<void> CreateDynamicDiskFiles(
                    "Failed for '{}'", hwcomposer_pmem);
       }
       if (FileExists(PstorePath(instance))) {
-        CF_EXPECT(CreateBlankEmptyImage(PstorePath(instance), 2 /* mb */),
-                  "Failed for\"" << PstorePath(instance) << "\"");
+        CF_EXPECTF(CreateBlankEmptyImage(PstorePath(instance), 2 /* mb */),
+                   "Failed for\"{}\"", PstorePath(instance));
       }
     }
 
@@ -248,7 +248,7 @@ Result<void> CreateDynamicDiskFiles(
     // Check that the files exist
     for (const auto& file : instance.virtual_disk_paths()) {
       if (!file.empty()) {
-        CF_EXPECT(FileHasContent(file), "File not found: \"" << file << "\"");
+        CF_EXPECTF(FileHasContent(file), "File not found: \"{}\"", file);
       }
     }
 
