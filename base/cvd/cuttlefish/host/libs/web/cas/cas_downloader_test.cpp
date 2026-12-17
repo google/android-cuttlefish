@@ -332,6 +332,7 @@ using testing::HasSubstr;
 using testing::IsEmpty;
 using testing::IsFalse;
 using testing::Not;
+using testing::NotNull;
 using testing::SizeIs;
 
 TEST_F(CasDownloaderTests, FailsToCreateWithInvalidConfigPath) {
@@ -437,6 +438,92 @@ TEST_F(CasDownloaderTests, FailsToCreateWithMissingConfigServiceAccount) {
   EXPECT_THAT(cas, Eq(nullptr));
 }
 
+TEST_F(CasDownloaderTests, FailsToCreateWithNonStringConfigServiceAccount) {
+  downloader_path_ =
+      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
+  std::string config_path = CreateTempFileWithText(
+      std::string(temp_dir_.path) + "/bad_sa_config.json",
+      fmt::format(R"({{
+    "downloader-path": "{DOWNLOADER_PATH}",
+    "flags": {{
+      "service-account-json": ["key.json"]
+    }}
+}})",
+                  fmt::arg("DOWNLOADER_PATH", downloader_path_)));
+  CasDownloaderFlags flags;
+  flags.cas_config_filepath.set_value(config_path);
+
+  Result<std::unique_ptr<CasDownloader>> result =
+      CasDownloader::Create(flags, "", digests_fetcher_);
+
+  EXPECT_THAT(result, IsError());
+}
+
+TEST_F(CasDownloaderTests, FailsToCreateWithMalformedConfigTypes) {
+  downloader_path_ =
+      FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
+  const std::vector<std::string> bad_configs = {
+      R"(["not-an-object"])",
+      fmt::format(R"({{"downloader-path": ["{}"], "flags": {{}}}})",
+                  downloader_path_),
+      fmt::format(
+          R"({{"downloader-path": "{}", "prefer-uncompressed": "true"}})",
+          downloader_path_),
+      fmt::format(R"({{"downloader-path": "{}", "flags": ["not-an-object"]}})",
+                  downloader_path_),
+  };
+  for (size_t i = 0; i < bad_configs.size(); ++i) {
+    std::string config_path = CreateTempFileWithText(
+        fmt::format("{}/malformed_config_{}.json", temp_dir_.path, i),
+        bad_configs[i]);
+    CasDownloaderFlags flags;
+    flags.cas_config_filepath.set_value(config_path);
+
+    Result<std::unique_ptr<CasDownloader>> result =
+        CasDownloader::Create(flags, "", digests_fetcher_);
+
+    EXPECT_THAT(result, IsError()) << "config[" << i << "]: " << bad_configs[i];
+  }
+}
+
+TEST_F(CasDownloaderTests,
+       IgnoresNonScalarFlagsAndDisablesCacheWhenCacheDirNotString) {
+  downloader_path_ = FakeDownloaderForArtifactAndFlags(
+      target_dir_ + "/artifact-img-name", "cache-dir", "rpc-timeout",
+      "cas-concurrency", "memory-limit", "get-tree-timeout");
+  std::string config_path = CreateTempFileWithText(
+      std::string(temp_dir_.path) + "/non_scalar_flags_config.json",
+      fmt::format(R"({{
+    "downloader-path": "{DOWNLOADER_PATH}",
+    "flags": {{
+      "cache-dir": {{"path": "/tmp/cache"}},
+      "rpc-timeout": ["120s"],
+      "cas-concurrency": {{"value": 100}},
+      "memory-limit": null,
+      "get-tree-timeout": "60s"
+    }}
+}})",
+                  fmt::arg("DOWNLOADER_PATH", downloader_path_)));
+  CasDownloaderFlags flags;
+  flags.cas_config_filepath.set_value(config_path);
+  Result<std::unique_ptr<CasDownloader>> cas =
+      CasDownloader::Create(flags, "", digests_fetcher_);
+  ASSERT_THAT(cas, IsOk());
+
+  Result<std::string> download = DownloadWithDigests(
+      **cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
+      {{"_chunked_artifact-img-name", "digest"}});
+
+  EXPECT_THAT(download, IsOk());
+  std::string output = ReadFile(cas_output_filepath_);
+  EXPECT_THAT(output, HasSubstr("-disable-cache"));
+  EXPECT_THAT(output, HasSubstr("-get-tree-timeout=60s"));
+  EXPECT_THAT(output, Not(HasSubstr("-cache-dir")));
+  EXPECT_THAT(output, Not(HasSubstr("-rpc-timeout")));
+  EXPECT_THAT(output, Not(HasSubstr("-cas-concurrency")));
+  EXPECT_THAT(output, Not(HasSubstr("-memory-limit")));
+}
+
 TEST_F(CasDownloaderTests, IgnoresUnsupportedFlags) {
   downloader_path_ =
       FakeDownloaderForArtifactAndFlags(target_dir_ + "/artifact-img-name");
@@ -451,10 +538,11 @@ TEST_F(CasDownloaderTests, IgnoresUnsupportedFlags) {
   EXPECT_THAT(output, Not(HasSubstr("-unsupported-flag")));
 }
 
-TEST_F(CasDownloaderTests, HandlesFalseBoolFlag) {
+TEST_F(CasDownloaderTests, HandlesBoolFlagsGenerically) {
   downloader_path_ = FakeDownloaderForArtifactAndFlags(
-      target_dir_ + "/artifact-img-name", "use-hardlink");
-  std::unique_ptr<CasDownloader> cas = CasUsingConfig("use-hardlink=false");
+      target_dir_ + "/artifact-img-name", "use-hardlink", "enable-streamz");
+  std::unique_ptr<CasDownloader> cas =
+      CasUsingConfig("use-hardlink=false", "enable-streamz");
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
@@ -463,6 +551,7 @@ TEST_F(CasDownloaderTests, HandlesFalseBoolFlag) {
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
   EXPECT_THAT(output, HasSubstr("-use-hardlink=false"));
+  EXPECT_THAT(output, HasSubstr("-enable-streamz=true"));
 }
 
 TEST_F(CasDownloaderTests, HandlesInvocationIdFlag) {
@@ -652,19 +741,85 @@ TEST_F(CasDownloaderTests,
   EXPECT_THAT(output, HasSubstr("digest=digest_compressed"));
 }
 
-TEST_F(CasDownloaderTests, PassesCasOptionsFromCommandLine) {
+TEST_F(CasDownloaderTests, CreatesWithoutConfigFileUsingCliFlags) {
   downloader_path_ = FakeDownloaderForArtifactAndFlags(
-      target_dir_ + "/artifact-img-name", "cache-max-size", "memory-limit",
-      "rpc-timeout");
+      target_dir_ + "/artifact-img-zip", "cas-concurrency", "rpc-timeout",
+      "get-tree-timeout");
   CasDownloaderFlags flags;
+  flags.cas_config_filepath.set_value("");
   flags.downloader_path.set_value(downloader_path_);
-  flags.cache_max_size.set_value(85899345920LL);  // 80 GiB (int64_t)
-  flags.memory_limit.set_value(200);
-  flags.rpc_timeout.set_value(120);
-  flags.batch_read_blobs_timeout.set_value(120);
-  std::string service_account_filepath = "";
+  flags.prefer_uncompressed.set_value(true);
+  std::unique_ptr<CasDownloader> cas = CasFromCommandLine("", flags);
+  ASSERT_THAT(cas, NotNull());
+
+  Result<std::string> download = DownloadWithDigests(
+      *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-zip",
+      {
+          {"_chunked_artifact-img-zip", "digest_compressed"},
+          {"_chunked_dir_artifact-img-zip", "digest_uncompressed"},
+      });
+
+  EXPECT_THAT(download, IsOk());
+  std::string output = ReadFile(cas_output_filepath_);
+  EXPECT_THAT(output, HasSubstr("-digest=digest_uncompressed"));
+  EXPECT_THAT(output, HasSubstr("-disable-cache"));
+  // casdownloader owns its own RPC/concurrency defaults when no config sets
+  // them.
+  EXPECT_THAT(output, Not(HasSubstr("-cas-concurrency=")));
+  EXPECT_THAT(output, Not(HasSubstr("-rpc-timeout=")));
+  EXPECT_THAT(output, Not(HasSubstr("-get-tree-timeout=")));
+}
+
+TEST_F(CasDownloaderTests, CliFlagsOverrideConfigValues) {
+  std::string config_downloader = FakeDownloaderForArtifactAndFlags(
+      target_dir_ + "/wrong-artifact-img", "rpc-timeout");
+  std::string cli_downloader = CreateTempFileWithText(
+      std::string(temp_dir_.path) + "/cli_casdownloader",
+      fmt::format(R"(#!/usr/bin/env bash
+if [[ "$1" == "-help" ]]; then
+  echo "Usage of casdownloader:" >&2
+  echo "  -rpc-timeout=..." >&2
+else
+  touch {ARTIFACT}
+  rm -rf {OUT}
+  echo $@ > {OUT}
+fi
+)",
+                  fmt::arg("ARTIFACT", target_dir_ + "/artifact-img-zip"),
+                  fmt::arg("OUT", cas_output_filepath_)));
+  MakeFileExecutable(cli_downloader);
+  std::string config_path = CreateCasConfig(
+      config_downloader, /*prefer_uncompressed=*/false, "rpc-timeout=90s");
+
+  CasDownloaderFlags flags;
+  flags.cas_config_filepath.set_value(config_path);
+  flags.downloader_path.set_value(cli_downloader);
+  flags.prefer_uncompressed.set_value(true);
+  std::unique_ptr<CasDownloader> cas = CasFromCommandLine("", flags);
+  ASSERT_THAT(cas, NotNull());
+
+  Result<std::string> download = DownloadWithDigests(
+      *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-zip",
+      {
+          {"_chunked_artifact-img-zip", "digest_compressed"},
+          {"_chunked_dir_artifact-img-zip", "digest_uncompressed"},
+      });
+
+  EXPECT_THAT(download, IsOk());
+  std::string output = ReadFile(cas_output_filepath_);
+  EXPECT_THAT(output, HasSubstr("-digest=digest_uncompressed"));
+  EXPECT_THAT(output, HasSubstr("-rpc-timeout=90s"));
+}
+
+TEST_F(CasDownloaderTests, DoesNotInjectDefaultRpcOrCacheMaxSizeFlags) {
+  downloader_path_ = FakeDownloaderForArtifactAndFlags(
+      target_dir_ + "/artifact-img-name", "cache-dir", "cache-max-size",
+      "memory-limit", "cas-concurrency", "rpc-timeout",
+      "get-capabilities-timeout", "get-tree-timeout",
+      "batch-read-blobs-timeout", "batch-update-blobs-timeout");
   std::unique_ptr<CasDownloader> cas =
-      CasFromCommandLine(service_account_filepath, flags);
+      CasUsingConfig("cache-dir=path/to/cache");
+  ASSERT_THAT(cas, NotNull());
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
@@ -672,23 +827,23 @@ TEST_F(CasDownloaderTests, PassesCasOptionsFromCommandLine) {
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
-  // Verify big numbers match.
-  EXPECT_THAT(output, HasSubstr("-cache-max-size=85899345920"));
-  EXPECT_THAT(output, HasSubstr("-memory-limit=200"));
-  EXPECT_THAT(output, HasSubstr("-rpc-timeout=120s"));
-  // Not specified in the command line.
+  EXPECT_THAT(output, HasSubstr("-cache-dir=path/to/cache"));
+  EXPECT_THAT(output, Not(HasSubstr("-cache-max-size=")));
+  EXPECT_THAT(output, Not(HasSubstr("-memory-limit=")));
+  EXPECT_THAT(output, Not(HasSubstr("-cas-concurrency=")));
+  EXPECT_THAT(output, Not(HasSubstr("-rpc-timeout=")));
+  EXPECT_THAT(output, Not(HasSubstr("-get-capabilities-timeout=")));
   EXPECT_THAT(output, Not(HasSubstr("-get-tree-timeout=")));
-  // Not supported by the fake downloader.
+  EXPECT_THAT(output, Not(HasSubstr("-batch-read-blobs-timeout=")));
   EXPECT_THAT(output, Not(HasSubstr("-batch-update-blobs-timeout=")));
 }
 
-TEST_F(CasDownloaderTests, CacheMaxSize_DefaultWhenAbsent) {
-  // Fake downloader advertises support for cache-dir and cache-max-size.
+TEST_F(CasDownloaderTests, PassesConfigCacheMaxSizeUnmodified) {
   downloader_path_ = FakeDownloaderForArtifactAndFlags(
       target_dir_ + "/artifact-img-name", "cache-dir", "cache-max-size");
-  // Provide cache-dir but omit cache-max-size so default should be used.
   std::unique_ptr<CasDownloader> cas =
-      CasUsingConfig("cache-dir=path/to/cache");
+      CasUsingConfig("cache-dir=path/to/cache", "cache-max-size=0");
+  ASSERT_THAT(cas, NotNull());
 
   Result<std::string> download = DownloadWithDigests(
       *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
@@ -696,27 +851,7 @@ TEST_F(CasDownloaderTests, CacheMaxSize_DefaultWhenAbsent) {
 
   EXPECT_THAT(download, IsOk());
   std::string output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(output,
-              HasSubstr(fmt::format("-cache-max-size={}", kMinCacheMaxSize)));
-}
-
-TEST_F(CasDownloaderTests, CacheMaxSize_OverriddenWhenTooSmall) {
-  // Fake downloader advertises support for cache-dir and cache-max-size.
-  downloader_path_ = FakeDownloaderForArtifactAndFlags(
-      target_dir_ + "/artifact-img-name", "cache-dir", "cache-max-size");
-  // Provide a too-small cache-max-size which should be replaced by the default.
-  std::unique_ptr<CasDownloader> cas =
-      CasUsingConfig("cache-dir=path/to/cache", "cache-max-size=1");
-
-  Result<std::string> download = DownloadWithDigests(
-      *cas, MakeDeviceBuild("build_id", "build_target"), "artifact-img-name",
-      {{"_chunked_artifact-img-name", "digest"}});
-
-  EXPECT_THAT(download, IsOk());
-  std::string output = ReadFile(cas_output_filepath_);
-  EXPECT_THAT(output, Not(HasSubstr("-cache-max-size=1")));
-  EXPECT_THAT(output,
-              HasSubstr(fmt::format("-cache-max-size={}", kMinCacheMaxSize)));
+  EXPECT_THAT(output, HasSubstr("-cache-max-size=0"));
 }
 
 TEST_F(CasDownloaderTests, DownloadFileReturnsTheArtifactPath) {

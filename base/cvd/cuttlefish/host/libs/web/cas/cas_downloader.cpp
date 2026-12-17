@@ -15,10 +15,7 @@
 
 #include "cuttlefish/host/libs/web/cas/cas_downloader.h"
 
-#include <stdint.h>
-
 #include <cstddef>
-#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -79,30 +76,14 @@ std::set<std::string> GetSupportedFlags(const std::string& go_binary_path) {
   return flags;
 }
 
-std::vector<std::string> CreateCasFlags(std::string downloader_path,
-                                        Json::Value& config_flags) {
+std::vector<std::string> CreateCasFlags(const std::string& downloader_path,
+                                        const Json::Value& config_flags) {
   std::vector<std::string> cas_flags;
-
-  // If cache-dir is set and cache-max-size is absent or smaller than the
-  // default, ensure cache-max-size is at least kMinCacheMaxSize.
-  if (!config_flags["cache-dir"].asString().empty()) {
-    if (config_flags.isMember("cache-max-size")) {
-      int64_t provided = config_flags["cache-max-size"].asInt64();
-      if (provided < kMinCacheMaxSize) {
-        LOG(WARNING) << "cache-max-size (" << provided
-                     << ") is smaller than default; using default ("
-                     << kMinCacheMaxSize << ")";
-        config_flags["cache-max-size"] = kMinCacheMaxSize;
-      }
-    } else {
-      config_flags["cache-max-size"] = kMinCacheMaxSize;
-    }
-  }
 
   // Releasing of casdownloader and cvd can be out of sync. Filter out
   // unsupported flags for casdownloader.
   std::set<std::string> supported_flags = GetSupportedFlags(downloader_path);
-  auto is_supported = [&supported_flags](std::string flag) {
+  auto is_supported = [&supported_flags](const std::string& flag) {
     return supported_flags.find(flag) != supported_flags.end();
   };
 
@@ -111,55 +92,25 @@ std::vector<std::string> CreateCasFlags(std::string downloader_path,
   std::set<std::string> auto_populated_flags = {kFlagCasInstance,  kFlagCasAddr,
                                                 kFlagDigest,       kFlagDir,
                                                 kFlagDisableCache, kFlagUseAdc};
-  auto is_autopopulated = [&auto_populated_flags](std::string flag) {
+  auto is_autopopulated = [&auto_populated_flags](const std::string& flag) {
     return auto_populated_flags.find(flag) != auto_populated_flags.end();
   };
 
-  std::set<std::string> bool_flags{"cache-lock", "use-hardlink", "version"};
-  auto is_bool_flag = [&bool_flags](std::string flag) {
-    return bool_flags.find(flag) != bool_flags.end();
-  };
-
   std::vector<std::string> ignored_flags{};
-  std::map<std::string, std::string> rpc_options{
-      {"memory-limit", std::to_string(kDefaultMemoryLimit)},
-      {"cas-concurrency", std::to_string(kDefaultCasConcurrency)},
-      {"rpc-timeout", std::to_string(kDefaultRpcTimeout) + "s"},
-      {"get-capabilities-timeout",
-       std::to_string(kDefaultGetCapabilitiesTimeout) + "s"},
-      {"get-tree-timeout", std::to_string(kDefaultGetTreeTimeout) + "s"},
-      {"batch-read-blobs-timeout",
-       std::to_string(kDefaultBatchReadBlobsTimeout) + "s"},
-      {"batch-update-blobs-timeout",
-       std::to_string(kDefaultBatchUpdateBlobsTimeout) + "s"}};
-  auto is_rpc_option = [&rpc_options](std::string flag) {
-    return rpc_options.find(flag) != rpc_options.end();
-  };
-
-  for (const std::string& flag : config_flags.getMemberNames()) {
-    if (!is_supported(flag) || is_autopopulated(flag)) {
-      ignored_flags.push_back(flag);
-      continue;
-    }
-    if (is_rpc_option(flag)) {
-      rpc_options.erase(flag);
-    }
-    std::string flag_str = "-" + flag;
-    if (!is_bool_flag(flag)) {
-      flag_str += "=" + config_flags[flag].asString();
-    } else if (!config_flags[flag].asBool()) {
-      flag_str += "=false";
-    }
-    cas_flags.push_back(flag_str);
-  }
-  for (const auto& [flag, value] : rpc_options) {
-    if (is_supported(flag)) {
-      std::string flag_str = "-" + flag + "=" + value;
-      cas_flags.push_back(flag_str);
+  if (config_flags.isObject()) {
+    for (const std::string& flag : config_flags.getMemberNames()) {
+      const Json::Value& value = config_flags[flag];
+      if (!is_supported(flag) || is_autopopulated(flag) || value.isObject() ||
+          value.isArray() || value.isNull()) {
+        ignored_flags.push_back(flag);
+        continue;
+      }
+      cas_flags.push_back("-" + flag + "=" + value.asString());
     }
   }
 
-  if (config_flags["cache-dir"].asString().empty()) {
+  if (!config_flags.isObject() || !config_flags["cache-dir"].isString() ||
+      config_flags["cache-dir"].asString().empty()) {
     cas_flags.push_back("-" + std::string(kFlagDisableCache));
   }
 
@@ -169,31 +120,6 @@ std::vector<std::string> CreateCasFlags(std::string downloader_path,
   }
 
   return cas_flags;
-}
-
-inline std::string ToSeconds(int timeout) {
-  return std::to_string(timeout) + "s";
-}
-
-Json::Value ConvertToConfigFlags(const CasDownloaderFlags& flags) {
-  Json::Value config_flags;
-  config_flags["cache-dir"] = flags.cache_dir.value();
-  config_flags["cache-max-size"] = flags.cache_max_size.value();
-  config_flags["cache-lock"] = flags.cache_lock.value();
-  config_flags["use-hardlink"] = flags.use_hardlink.value();
-  config_flags["cas-concurrency"] = flags.cas_concurrency.value();
-  config_flags["memory-limit"] = flags.memory_limit.value();
-  config_flags["rpc-timeout"] = ToSeconds(flags.rpc_timeout.value());
-  config_flags["get-capabilities-timeout"] =
-      ToSeconds(flags.get_capabilities_timeout.value());
-  config_flags["get-tree-timeout"] = ToSeconds(flags.get_tree_timeout.value());
-  config_flags["batch-read-blobs-timeout"] =
-      ToSeconds(flags.batch_read_blobs_timeout.value());
-  config_flags["batch-update-blobs-timeout"] =
-      ToSeconds(flags.batch_update_blobs_timeout.value());
-  config_flags["version"] = flags.version.value();
-  config_flags["invocation-id"] = flags.invocation_id.value();
-  return config_flags;
 }
 
 Command GetCommand(const std::string downloader_path,
@@ -215,60 +141,6 @@ Command GetCommand(const std::string downloader_path,
     cmd.AddParameter(flag);
   }
   return cmd;
-}
-
-// Helper function to merge CLI values into config flags when CLI takes
-// precedence. This function implements the priority rule: if a flag was
-// specified on the CLI (user_provided()=true), its value overrides any value
-// from the config file.
-void MergeCliValuesIntoConfig(const CasDownloaderFlags& flags,
-                              Json::Value& config_flags) {
-  // Merge CLI values (if provided) on top of config file values so CLI wins.
-  // Use the same keys as ConvertToConfigFlags.
-
-  if (flags.cache_dir.user_provided()) {
-    config_flags["cache-dir"] = flags.cache_dir.value();
-  }
-  if (flags.invocation_id.user_provided()) {
-    config_flags["invocation-id"] = flags.invocation_id.value();
-  }
-  if (flags.cache_max_size.user_provided()) {
-    config_flags["cache-max-size"] = flags.cache_max_size.value();
-  }
-  if (flags.cache_lock.user_provided()) {
-    config_flags["cache-lock"] = flags.cache_lock.value();
-  }
-  if (flags.use_hardlink.user_provided()) {
-    config_flags["use-hardlink"] = flags.use_hardlink.value();
-  }
-  if (flags.cas_concurrency.user_provided()) {
-    config_flags["cas-concurrency"] = flags.cas_concurrency.value();
-  }
-  if (flags.memory_limit.user_provided()) {
-    config_flags["memory-limit"] = flags.memory_limit.value();
-  }
-  if (flags.rpc_timeout.user_provided()) {
-    config_flags["rpc-timeout"] = ToSeconds(flags.rpc_timeout.value());
-  }
-  if (flags.get_capabilities_timeout.user_provided()) {
-    config_flags["get-capabilities-timeout"] =
-        ToSeconds(flags.get_capabilities_timeout.value());
-  }
-  if (flags.get_tree_timeout.user_provided()) {
-    config_flags["get-tree-timeout"] =
-        ToSeconds(flags.get_tree_timeout.value());
-  }
-  if (flags.batch_read_blobs_timeout.user_provided()) {
-    config_flags["batch-read-blobs-timeout"] =
-        ToSeconds(flags.batch_read_blobs_timeout.value());
-  }
-  if (flags.batch_update_blobs_timeout.user_provided()) {
-    config_flags["batch-update-blobs-timeout"] =
-        ToSeconds(flags.batch_update_blobs_timeout.value());
-  }
-  if (flags.version.user_provided()) {
-    config_flags["version"] = flags.version.value();
-  }
 }
 
 Result<bool> HasConfigFile(const FlagValue<std::string>& config_filepath_flag) {
@@ -360,19 +232,26 @@ Result<std::unique_ptr<CasDownloader>> CasDownloader::CreateImpl(
     }
     std::string config_contents = CF_EXPECT(ReadFileContents(config_filepath));
     Json::Value config = CF_EXPECT(ParseJson(config_contents));
+    CF_EXPECT(config.isObject(), "CAS config must be a JSON object.");
 
     // Base config flags from file (may be empty object)
     config_flags = config[kKeyFlags];
+    CF_EXPECTF(config_flags.isNull() || config_flags.isObject(),
+               "CAS config '{}' must be a JSON object.", kKeyFlags);
 
     // downloader-path and prefer-uncompressed are top-level in the config.
     // Apply them only if not provided on the CLI.
     if (!cas_downloader_flags.downloader_path.user_provided()) {
       if (config.isMember(kKeyDownloaderPath)) {
+        CF_EXPECTF(config[kKeyDownloaderPath].isString(),
+                   "CAS config '{}' must be a string.", kKeyDownloaderPath);
         downloader_path = config[kKeyDownloaderPath].asString();
       }
     }
     if (!cas_downloader_flags.prefer_uncompressed.user_provided()) {
       if (config.isMember("prefer-uncompressed")) {
+        CF_EXPECT(config["prefer-uncompressed"].isBool(),
+                  "CAS config 'prefer-uncompressed' must be a boolean.");
         prefer_uncompressed = config["prefer-uncompressed"].asBool();
       }
     }
@@ -380,36 +259,29 @@ Result<std::unique_ptr<CasDownloader>> CasDownloader::CreateImpl(
     // exclusive with -use-adc and with the service account from the command
     // line. Take it out of the pass-through flags so that the credential
     // selection below emits exactly one credential flag.
-    if (config_flags.isMember(kFlagServiceAccountJson)) {
+    if (config_flags.isObject() &&
+        config_flags.isMember(kFlagServiceAccountJson)) {
+      CF_EXPECTF(config_flags[kFlagServiceAccountJson].isString(),
+                 "CAS config flags.{} must be a string.",
+                 kFlagServiceAccountJson);
       config_service_account_filepath =
           config_flags[kFlagServiceAccountJson].asString();
       config_flags.removeMember(kFlagServiceAccountJson);
     }
 
-    // For each supported flag key we merge CLI values (if provided) on top of
-    // the config file values so CLI wins. Use the same keys as
-    // ConvertToConfigFlags.
-    MergeCliValuesIntoConfig(cas_downloader_flags, config_flags);
-
     // If the config file didn't provide a downloader path and CLI didn't as
     // well, this will be caught below when we require a non-empty path.
   } else {
-    // No config file available: use CLI values (or defaults if CLI didn't set
-    // them). Convert current flag values into config_flags for downstream
-    // processing.
-    VLOG(0) << "Using CAS downloader flags from command line or defaults.";
-    config_flags = ConvertToConfigFlags(cas_downloader_flags);
+    VLOG(0) << "No CAS config file found; using casdownloader defaults.";
   }
 
   // Final sanity: ensure we have a downloader path and binary exists.
   CF_EXPECT(!downloader_path.empty(),
             "CAS downloader path not provided. Use --cas_downloader_path or "
             "set downloader-path in config file.");
-  CF_EXPECT(FileExists(downloader_path),
-            "CAS Downloader binary not found at: " << downloader_path);
+  CF_EXPECTF(FileExists(downloader_path),
+             "CAS Downloader binary not found at: {}", downloader_path);
 
-  // Create cas_flags from the merged config_flags (CLI-overrides applied
-  // above)
   cas_flags = CreateCasFlags(downloader_path, config_flags);
 
   // Credential precedence: service-account-json from the config file, which is

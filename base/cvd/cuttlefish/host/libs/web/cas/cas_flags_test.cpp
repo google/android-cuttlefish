@@ -17,7 +17,6 @@
 
 #include <stdint.h>
 
-#include <cstddef>
 #include <string>
 
 #include "android-base/file.h"
@@ -43,30 +42,15 @@ TEST_F(CasFlagsTests, DefaultValuesAreSet) {
   // system defaults; those are environment-dependent and tested
   // elsewhere. Here we check all other deterministic defaults.
   EXPECT_EQ(flags.prefer_uncompressed.value(), false);
-  EXPECT_EQ(flags.cache_dir.value(), "");
-  EXPECT_EQ(flags.cache_max_size.value(), kMinCacheMaxSize);
-  EXPECT_EQ(flags.cache_lock.value(), false);
-  EXPECT_EQ(flags.use_hardlink.value(), true);
-  EXPECT_EQ(flags.memory_limit.value(), kDefaultMemoryLimit);
-  EXPECT_EQ(flags.cas_concurrency.value(), kDefaultCasConcurrency);
-  EXPECT_EQ(flags.rpc_timeout.value(), kDefaultRpcTimeout);
-  EXPECT_EQ(flags.get_capabilities_timeout.value(),
-            kDefaultGetCapabilitiesTimeout);
-  EXPECT_EQ(flags.get_tree_timeout.value(), kDefaultGetTreeTimeout);
-  EXPECT_EQ(flags.batch_read_blobs_timeout.value(),
-            kDefaultBatchReadBlobsTimeout);
-  EXPECT_EQ(flags.batch_update_blobs_timeout.value(),
-            kDefaultBatchUpdateBlobsTimeout);
-  EXPECT_EQ(flags.version.value(), false);
+  EXPECT_FALSE(flags.prefer_uncompressed.user_provided());
 }
 
-// Test that the Flags() method returns a non-empty vector
+// Test that the Flags() method returns the expected cvd-level CAS flags
 TEST_F(CasFlagsTests, FlagsMethodReturnsVector) {
   CasDownloaderFlags flags;
   auto flag_vector = flags.Flags();
 
-  // Should have at least one flag defined
-  EXPECT_GT(flag_vector.size(), 0);
+  EXPECT_EQ(flag_vector.size(), 3);
 }
 
 // Test multiple instances of CasDownloaderFlags are independent

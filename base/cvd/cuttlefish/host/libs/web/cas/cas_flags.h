@@ -15,8 +15,7 @@
 
 #pragma once
 
-#include <stdint.h>
-
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -48,18 +47,6 @@ class FlagValue {
   T default_value_;
 };
 
-inline constexpr int kDefaultMemoryLimit = 0;  // 0 for no limit.
-inline constexpr int kDefaultCasConcurrency = 500;
-inline constexpr int kDefaultRpcTimeout = 120;
-inline constexpr int kDefaultGetCapabilitiesTimeout = 5;
-inline constexpr int kDefaultGetTreeTimeout = 5;
-inline constexpr int kDefaultBatchReadBlobsTimeout = 180;
-inline constexpr int kDefaultBatchUpdateBlobsTimeout = 60;
-
-// Default cache size for CAS cache: 8 GiB.
-// Note: this is only effective when cache_dir is set.
-inline constexpr int64_t kMinCacheMaxSize = 8LL * 1024 * 1024 * 1024;
-
 // Default path to CAS downloader config file.
 inline constexpr const char kDefaultCasConfigFilePath[] =
     "/etc/casdownloader/config.json";
@@ -67,7 +54,9 @@ inline constexpr const char kDefaultCasConfigFilePath[] =
 // Default path to CAS downloader binary.
 inline constexpr const char kDefaultDownloaderPath[] = "/usr/bin/casdownloader";
 
-// Flags for the CAS downloader binary.
+// Flags for configuring CAS downloading in cvd.
+// Flags specific to the casdownloader binary itself are configured in the JSON
+// config file (`cas_config_filepath`) rather than mirrored as cvd CLI flags.
 struct CasDownloaderFlags {
   CasDownloaderFlags();
   std::vector<Flag> Flags();
@@ -75,19 +64,6 @@ struct CasDownloaderFlags {
   FlagValue<std::string> cas_config_filepath;
   FlagValue<std::string> downloader_path;
   FlagValue<bool> prefer_uncompressed;
-  FlagValue<std::string> cache_dir;
-  FlagValue<std::string> invocation_id;
-  FlagValue<int64_t> cache_max_size;
-  FlagValue<bool> cache_lock;
-  FlagValue<bool> use_hardlink;
-  FlagValue<int> memory_limit;
-  FlagValue<int> cas_concurrency;
-  FlagValue<int> rpc_timeout;
-  FlagValue<int> get_capabilities_timeout;
-  FlagValue<int> get_tree_timeout;
-  FlagValue<int> batch_read_blobs_timeout;
-  FlagValue<int> batch_update_blobs_timeout;
-  FlagValue<bool> version;
 };
 
 }  // namespace cuttlefish
