@@ -63,16 +63,16 @@ Result<CuttlefishConfig::TouchpadConfig> ParseTouchpadConfig(
     props.emplace(prop_key, prop_val);
   }
 
-  CF_EXPECT(Contains(props, "width"),
-            "Touchpad configuration missing 'width' in \"" << flag << "\"");
-  CF_EXPECT(Contains(props, "height"),
-            "Touchpad configuration missing 'height' in \"" << flag << "\"");
+  CF_EXPECTF(Contains(props, "width"),
+             "Touchpad configuration missing 'width' in \"{}\"", flag);
+  CF_EXPECTF(Contains(props, "height"),
+             "Touchpad configuration missing 'height' in \"{}\"", flag);
 
   CuttlefishConfig::TouchpadConfig config = {};
-  CF_EXPECT(absl::SimpleAtoi(props["width"], &config.width),
-            "Touchpad configuration invalid 'width' in \"" << flag << "\"");
-  CF_EXPECT(absl::SimpleAtoi(props["height"], &config.height),
-            "Touchpad configuration invalid 'height' in \"" << flag << "\"");
+  CF_EXPECTF(absl::SimpleAtoi(props["width"], &config.width),
+             "Touchpad configuration invalid 'width' in \"{}\"", flag);
+  CF_EXPECTF(absl::SimpleAtoi(props["height"], &config.height),
+             "Touchpad configuration invalid 'height' in \"{}\"", flag);
   for (const auto& [k, v] : props) {
     if (k == "width" || k == "height") {
       continue;
