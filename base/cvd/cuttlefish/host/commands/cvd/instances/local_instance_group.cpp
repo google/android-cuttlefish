@@ -31,6 +31,7 @@
 #include "android-base/file.h"
 #include "json/json.h"
 
+#include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_database_types.h"
@@ -299,6 +300,16 @@ bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
     }
   }
   return true;
+}
+
+bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
+                               const std::vector<uint32_t>& requested_ids) {
+  for (const LocalInstance& instance : group.Instances()) {
+    if (Contains(requested_ids, instance.Id())) {
+      return true;
+    }
+  }
+  return false;
 }
 
 }  // namespace cuttlefish

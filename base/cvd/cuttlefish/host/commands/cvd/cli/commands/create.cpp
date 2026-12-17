@@ -271,16 +271,6 @@ bool InstancesMatch(
   return true;
 }
 
-bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
-                               const std::vector<uint32_t>& requested_ids) {
-  for (const LocalInstance& instance : group.Instances()) {
-    if (Contains(requested_ids, instance.Id())) {
-      return true;
-    }
-  }
-  return false;
-}
-
 Result<bool> MatchPaths(const LocalInstanceGroup& group,
                         const std::string& target_host,
                         const std::vector<std::string>& target_products) {
