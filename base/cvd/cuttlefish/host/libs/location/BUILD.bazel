@@ -38,5 +38,4 @@ cf_cc_library(
     name = "string_parse",
     srcs = ["StringParse.cpp"],
     hdrs = ["StringParse.h"],
-    include_cleaner_enabled = False,
 )
