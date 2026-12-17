@@ -185,8 +185,8 @@ Result<std::unordered_map<std::string, std::string>> BootconfigArgsFromConfig(
 
   auto vmm =
       vm_manager::GetVmManager(config.vm_manager(), instance.target_arch());
-  CF_EXPECT(vmm != nullptr,
-            "Invalid or unsupported VM manager: " << config.vm_manager());
+  CF_EXPECTF(vmm != nullptr, "Invalid or unsupported VM manager: {}",
+             config.vm_manager());
   AppendMapWithReplacement(&bootconfig_args,
                            CF_EXPECT(vmm->ConfigureBootDevices(instance)));
 
@@ -425,8 +425,8 @@ Result<std::unordered_map<std::string, std::string>> BootconfigArgsFromConfig(
     bootconfig_args["androidboot.vhal_proxy_server_port"] =
         std::to_string(instance.vhal_proxy_server_port());
     int32_t instance_id;
-    CF_EXPECT(absl::SimpleAtoi(instance.id(), &instance_id),
-              "instance id: " << instance.id() << " is not a valid int");
+    CF_EXPECTF(absl::SimpleAtoi(instance.id(), &instance_id),
+               "instance id: {} is not a valid int", instance.id());
     // The static ethernet IP address assigned for the guest.
     bootconfig_args["androidboot.auto_eth_guest_addr"] =
         fmt::format("192.168.98.{}", instance_id + 2);
@@ -508,7 +508,7 @@ Result<std::string> BootconfigArgsString(
     const std::string& separator) {
   std::vector<std::string> combined_args;
   for (const auto& [k, v] : args) {
-    CF_EXPECT(!v.empty(), "Found empty bootconfig value for " << k);
+    CF_EXPECTF(!v.empty(), "Found empty bootconfig value for {}", k);
     combined_args.push_back(k + "=" + v);
   }
   return absl::StrJoin(combined_args, separator);
