@@ -116,4 +116,6 @@ class LocalInstanceGroup {
   std::vector<LocalInstance> instances_;
 };
 
+bool IsDeviceRunning(const LocalInstanceGroup& group);
+
 }  // namespace cuttlefish
