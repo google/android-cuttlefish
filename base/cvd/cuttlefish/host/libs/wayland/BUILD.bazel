@@ -10,7 +10,6 @@ cf_cc_library(
     name = "wayland_compositor",
     srcs = ["wayland_compositor.cpp"],
     hdrs = ["wayland_compositor.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/libs/wayland:wayland_surface",
         "//cuttlefish/host/libs/wayland:wayland_utils",
