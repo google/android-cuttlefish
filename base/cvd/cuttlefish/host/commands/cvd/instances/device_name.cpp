@@ -16,7 +16,10 @@
 
 #include "cuttlefish/host/commands/cvd/instances/device_name.h"
 
+#include <stddef.h>
+
 #include <regex>
+#include <string>
 #include <vector>
 
 #include "absl/strings/str_split.h"
