@@ -40,8 +40,6 @@ cf_cc_library(
     name = "command_parser",
     srcs = ["command_parser.cpp"],
     hdrs = ["command_parser.h"],
-    depend_on_what_you_use_enabled = False,
-    include_cleaner_enabled = False,
     deps = [
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
