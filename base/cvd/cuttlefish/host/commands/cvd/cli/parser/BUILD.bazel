@@ -89,10 +89,11 @@ cf_cc_test(
 cf_cc_test(
     name = "connectivity_flags_parser_test",
     srcs = ["connectivity_flags_parser_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
+        "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
+        "@jsoncpp",
     ],
 )
 
