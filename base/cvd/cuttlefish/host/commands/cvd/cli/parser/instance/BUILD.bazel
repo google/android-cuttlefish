@@ -81,7 +81,6 @@ cf_cc_library(
     name = "cf_security_configs",
     srcs = ["cf_security_configs.cpp"],
     hdrs = ["cf_security_configs.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
         "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
