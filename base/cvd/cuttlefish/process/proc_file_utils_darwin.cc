@@ -149,7 +149,7 @@ Result<uid_t> OwnerUid(const pid_t pid) {
 
 Result<std::unordered_map<std::string, std::string>> GetEnvs(const pid_t pid) {
   uid_t owner = CF_EXPECT(OwnerUid(pid));
-  CF_EXPECT(getuid() == owner, "Owned by another user of uid" << owner);
+  CF_EXPECTF(getuid() == owner, "Owned by another user of uid{}", owner);
   return EnvMap(CF_EXPECT(GetProcStrings(pid)).envp);
 }
 
