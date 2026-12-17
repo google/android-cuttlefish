@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
+#include <string.h>
+
 #include <fstream>
+#include <string>
 
 #include "android-base/file.h"
 #include "gtest/gtest.h"
 
 #include "cuttlefish/host/libs/location/GpsFix.h"
 #include "cuttlefish/host/libs/location/GpxParser.h"
-#include "cuttlefish/host/libs/location/StringParse.h"
 
 namespace cuttlefish {
 
