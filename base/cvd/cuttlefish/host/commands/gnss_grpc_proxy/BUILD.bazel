@@ -12,7 +12,6 @@ cf_build_test(name = "gnss_grpc_proxy_build_test")
 cf_cc_binary(
     name = "gnss_grpc_proxy",
     srcs = ["gnss_grpc_proxy.cpp"],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
@@ -32,16 +31,15 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
+        ":gnss_grpc_proxy_cc_proto",
         ":libcvd_gnss_grpc_proxy",
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:logging",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
+        "@fmt",
         "@gflags",
-        "@grpc",
         "@grpc//:grpc++",
         "@grpc//:grpc++_reflection",
     ],
