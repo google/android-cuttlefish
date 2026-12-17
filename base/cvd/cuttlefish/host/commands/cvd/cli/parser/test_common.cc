@@ -35,22 +35,6 @@ bool FindConfig(const std::vector<std::string>& vec,
   auto it = find(vec.begin(), vec.end(), element);
   return it != vec.end();
 }
-bool FindConfigIgnoreSpaces(const std::vector<std::string>& vec,
-                            const std::string& str) {
-  std::string target = str;
-  std::erase(target, ' ');
-  std::erase(target, '\t');
-
-  for (const auto& s : vec) {
-    std::string current = s;
-    std::erase(current, ' ');
-    std::erase(current, '\t');
-    if (current == target) {
-      return true;
-    }
-  }
-  return false;
-}
 
 Result<std::vector<std::string>> LaunchCvdParserTester(
     const Json::Value& root) {
