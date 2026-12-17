@@ -60,9 +60,9 @@ Result<void> SharedFdChannel::SendResponse(RawMessage& message) {
 Result<ManagedMessage> SharedFdChannel::ReceiveMessage() {
   struct RawMessage message_header;
   ssize_t read = ReadExactBinary(input_, &message_header);
-  CF_EXPECT(read == sizeof(RawMessage),
-            "Expected " << sizeof(RawMessage) << ", received " << read << "\n"
-                        << "Could not read message: " << input_->StrError());
+  CF_EXPECTF(read == sizeof(RawMessage),
+             "Expected {}, received {}\nCould not read message: {}",
+             sizeof(RawMessage), read, input_->StrError());
   VLOG(0) << "Received message with id: " << message_header.command;
 
   ManagedMessage message = CF_EXPECT(
@@ -70,8 +70,8 @@ Result<ManagedMessage> SharedFdChannel::ReceiveMessage() {
                     message_header.payload_size));
   char* message_bytes = reinterpret_cast<char*>(message->payload);
   read = ReadExact(input_, message_bytes, message->payload_size);
-  CF_EXPECT(read == message->payload_size,
-            "Could not read message: " << input_->StrError());
+  CF_EXPECTF(read == message->payload_size, "Could not read message: {}",
+             input_->StrError());
 
   return message;
 }
