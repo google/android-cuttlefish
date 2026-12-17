@@ -28,7 +28,6 @@
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/flag_parser/flag.h"
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
-#include "cuttlefish/host/commands/cvd/cli/commands/command_handler.h"
 #include "cuttlefish/host/commands/cvd/cli/commands/monitor/monitor.h"
 #include "cuttlefish/host/commands/cvd/cli/help_format.h"
 #include "cuttlefish/host/commands/cvd/cli/selector/selector.h"
@@ -126,11 +125,5 @@ std::string CvdMonitorCommandHandler::SummaryHelp() const {
 }
 
 bool CvdMonitorCommandHandler::RequiresDeviceExists() const { return true; }
-
-std::unique_ptr<CvdCommandHandler> NewCvdMonitorCommandHandler(
-    InstanceManager& instance_manager) {
-  return std::unique_ptr<CvdCommandHandler>(
-      new CvdMonitorCommandHandler(instance_manager));
-}
 
 }  // namespace cuttlefish
