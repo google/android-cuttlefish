@@ -121,8 +121,8 @@ Result<void> EventSinkImpl::SendGamepadMotionEvent(int code, int value) {
 Result<void> EventSinkImpl::SendTouchEvent(const std::string& device_label,
                                            int x, int y, bool down) {
   auto ts_it = input_devices_.touch_devices.find(device_label);
-  CF_EXPECT(ts_it != input_devices_.touch_devices.end(),
-            "Unknown touch device: " << device_label);
+  CF_EXPECTF(ts_it != input_devices_.touch_devices.end(),
+             "Unknown touch device: {}", device_label);
   auto& ts = ts_it->second;
   CF_EXPECT(ts.SendTouchEvent(x, y, down));
   return {};
