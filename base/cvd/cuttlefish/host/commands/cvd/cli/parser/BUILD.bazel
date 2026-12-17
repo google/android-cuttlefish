@@ -114,11 +114,10 @@ cf_cc_library(
     name = "fetch_config_parser",
     srcs = ["fetch_config_parser.cpp"],
     hdrs = ["fetch_config_parser.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
         "//cuttlefish/host/commands/cvd/cli/parser:load_config_cc_proto",
-        "//cuttlefish/host/commands/cvd/fetch:fetch_cvd_parser",
+        "//cuttlefish/host/commands/cvd/fetch:vector_flags",
         "//cuttlefish/host/libs/web/android_build_string",
         "//cuttlefish/host/libs/web/android_build_string:gcs_build_string",
         "//cuttlefish/host/libs/web/android_build_string:http_build_string",
