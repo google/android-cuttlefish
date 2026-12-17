@@ -83,10 +83,9 @@ Result<std::unique_ptr<TracingSession>> TracingSession::StartBlocking(
     unlink(socket_path.c_str());
   };
 
-  CF_EXPECT(WaitForFile(socket_path, absl::ToInt64Seconds(timeout)),
-            "Timed out after "
-                << absl::FormatDuration(timeout)
-                << " waiting for the tracing forwarder to start.");
+  CF_EXPECTF(WaitForFile(socket_path, absl::ToInt64Seconds(timeout)),
+             "Timed out after {} waiting for the tracing forwarder to start.",
+             absl::FormatDuration(timeout));
 
   CF_EXPECT_EQ(setenv(kTracingSocketPathEnv, socket_path.c_str(), 1), 0,
                "Failed to set tracing environment variable");
