@@ -5,7 +5,7 @@ description: >
   Populated by tools/buildutils/vendor_git_repos.sh. See b/574473449.
 inputs:
   bazel-version:
-    description: 'Bazel major version. The vendor directory layout differs between majors.'
+    description: 'Bazel version for keying the vendor cache. Marker digests and layout can differ across releases.'
     required: false
     default: "8"
   writable:
