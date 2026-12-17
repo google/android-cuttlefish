@@ -58,14 +58,15 @@ namespace cuttlefish {
 Result<std::unique_ptr<TracingServer>> TracingServer::StartBlocking(
     absl::Duration timeout) {
   auto socket_path_opt = StringFromEnv(kTracingSocketPathEnv);
-  CF_EXPECT(socket_path_opt.has_value() && !socket_path_opt->empty(),
-            kTracingSocketPathEnv << " was not set.");
+  CF_EXPECTF(socket_path_opt.has_value() && !socket_path_opt->empty(),
+             "{} was not set.", kTracingSocketPathEnv);
   const std::string socket_path = *socket_path_opt;
 
   SharedFD socket =
       SharedFD::SocketLocalServer(socket_path, false, SOCK_DGRAM, 0600);
-  CF_EXPECT(socket->IsOpen(), "Failed to create tracing server socket at "
-                                  << socket_path << ": " << socket->StrError());
+  CF_EXPECTF(socket->IsOpen(),
+             "Failed to create tracing server socket at {}: {}", socket_path,
+             socket->StrError());
 
   SharedFD stop_read;
   SharedFD stop_write;
@@ -91,14 +92,13 @@ Result<std::unique_ptr<TracingServer>> TracingServer::StartBlocking(
          !TRACE_EVENT_CATEGORY_ENABLED(CUTTLEFISH_CATEGORY)) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
-  CF_EXPECT(
+  CF_EXPECTF(
       TRACE_EVENT_CATEGORY_ENABLED(CUTTLEFISH_CATEGORY),
-      "Timed out after "
-          << absl::FormatDuration(timeout)
-          << " waiting for the Cuttlefish Perfetto category to be enabled."
-          << " Please ensure that the Perfetto traced daemon is running and"
-          << " that an active tracing session capturing the \"cuttlefish\""
-          << " track event category has been started.");
+      "Timed out after {} waiting for the Cuttlefish Perfetto category to be "
+      "enabled. Please ensure that the Perfetto traced daemon is running and "
+      "that an active tracing session capturing the \"cuttlefish\" track event "
+      "category has been started.",
+      absl::FormatDuration(timeout));
 
   return std::unique_ptr<TracingServer>(new TracingServer(
       std::move(socket), std::move(stop_read), std::move(stop_write)));
