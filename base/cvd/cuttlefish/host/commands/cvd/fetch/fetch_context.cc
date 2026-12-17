@@ -15,9 +15,14 @@
 
 #include "cuttlefish/host/commands/cvd/fetch/fetch_context.h"
 
-#include <sys/stat.h>
-#include <unistd.h>
+#include <fcntl.h>  // IWYU pragma: keep: S_IRWXU, S_IRWXG, S_IRWXO
+#include <stddef.h>
+#include <stdint.h>
+#include <sys/stat.h>  // IWYU pragma: keep: S_IRWXU, S_IRWXG, S_IRWXO
+#include <sys/types.h>
 
+#include <optional>
+#include <ostream>
 #include <string>
 #include <utility>
 #include <variant>
@@ -46,6 +51,7 @@
 #include "cuttlefish/host/libs/config/file_source.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/host/libs/web/android_build.h"
+#include "cuttlefish/host/libs/web/android_build_string/android_build_string.h"
 #include "cuttlefish/host/libs/web/build_api.h"
 #include "cuttlefish/host/libs/web/build_api_zip.h"
 #include "cuttlefish/host/libs/web/url_namespace.h"

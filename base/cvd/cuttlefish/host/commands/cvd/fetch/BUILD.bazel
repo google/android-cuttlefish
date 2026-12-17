@@ -176,7 +176,6 @@ cf_cc_library(
     name = "fetch_context",
     srcs = ["fetch_context.cc"],
     hdrs = ["fetch_context.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:copy",
