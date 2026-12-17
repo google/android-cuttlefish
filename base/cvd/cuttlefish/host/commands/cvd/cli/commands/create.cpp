@@ -247,10 +247,6 @@ std::vector<Flag> BuildSelectorFlagsForCreateHelp(
   };
 }
 
-bool IsDeviceRunning(const LocalInstanceGroup& group) {
-  return std::ranges::any_of(group.Instances(), &LocalInstance::IsActive);
-}
-
 // `InstanceManager::CreateInstanceGroup` creates `group.HomeDir()` as a real
 // directory for default-HOME groups and as a symlink to the user-provided path
 // when a custom `HOME` was requested.

@@ -260,4 +260,8 @@ Result<Json::Value> LocalInstanceGroup::FetchStatus(
   return BuildStatusJson(std::move(instances_json));
 }
 
+bool IsDeviceRunning(const LocalInstanceGroup& group) {
+  return std::ranges::any_of(group.Instances(), &LocalInstance::IsActive);
+}
+
 }  // namespace cuttlefish
