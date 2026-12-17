@@ -95,8 +95,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI std::shared_ptr<CudaContext> CudaContext::Get(
 
 Result<ScopedCudaContext> CudaContext::Acquire(int device_id) {
   const std::shared_ptr<CudaContext> ctx = Get(device_id);
-  CF_EXPECT(ctx != nullptr,
-            "Failed to get CUDA context for device " << device_id);
+  CF_EXPECTF(ctx != nullptr, "Failed to get CUDA context for device {}",
+             device_id);
   ScopedCudaContext scope(*ctx);
   CF_EXPECT(scope.ok(), "Failed to push CUDA context");
   return scope;
