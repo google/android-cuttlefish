@@ -79,11 +79,10 @@ cf_cc_test(
 cf_cc_test(
     name = "configs_inheritance_test",
     srcs = ["configs_inheritance_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
-        "@android_system_libbase//:file_logging",
+        "@jsoncpp",
     ],
 )
 
