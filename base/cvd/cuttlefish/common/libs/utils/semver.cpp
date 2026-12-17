@@ -40,18 +40,18 @@ Result<SemVer> ParseSemVer(absl::string_view str) {
   absl::string_view::const_iterator begin = str.begin();
   absl::string_view::const_iterator end = str.end();
   std::match_results<absl::string_view::const_iterator> matches;
-  CF_EXPECT(std::regex_match(begin, end, matches, semver_regex),
-            "Failed to parse semver from " << str);
+  CF_EXPECTF(std::regex_match(begin, end, matches, semver_regex),
+             "Failed to parse semver from {}", str);
 
   CF_EXPECT_EQ(matches.size(), 6);
 
   SemVer semver;
-  CF_EXPECT(absl::SimpleAtoi(matches[1].str(), &semver.major),
-            "Failed to parse int from " << matches[1]);
-  CF_EXPECT(absl::SimpleAtoi(matches[2].str(), &semver.minor),
-            "Failed to parse int from " << matches[2]);
-  CF_EXPECT(absl::SimpleAtoi(matches[3].str(), &semver.patch),
-            "Failed to parse int from " << matches[3]);
+  CF_EXPECTF(absl::SimpleAtoi(matches[1].str(), &semver.major),
+             "Failed to parse int from {}", matches[1].str());
+  CF_EXPECTF(absl::SimpleAtoi(matches[2].str(), &semver.minor),
+             "Failed to parse int from {}", matches[2].str());
+  CF_EXPECTF(absl::SimpleAtoi(matches[3].str(), &semver.patch),
+             "Failed to parse int from {}", matches[3].str());
   semver.prerelease = matches[4].str();
   semver.build_metadata = matches[5].str();
   return semver;
