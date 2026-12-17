@@ -22,11 +22,11 @@
 #include <vector>
 
 #include "json/value.h"
-#include "json/writer.h"
 
 #include "cuttlefish/host/libs/web/credential_source/credential_source.h"
 #include "cuttlefish/host/libs/web/http_client/http_client.h"
 #include "cuttlefish/host/libs/web/http_client/http_json.h"
+#include "cuttlefish/pretty/json.h"
 #include "cuttlefish/result/expect.h"
 #include "cuttlefish/result/result_type.h"
 
@@ -44,16 +44,19 @@ GceMetadataCredentialSource::Refresh() {
   auto response = CF_EXPECT(
       HttpGetToJson(http_client_, kRefreshUrl, {"Metadata-Flavor: Google"}));
   const auto& json = response.data;
-  CF_EXPECT(response.HttpSuccess(),
-            "Error fetching credentials. The server response was \""
-                << json << "\", and code was " << response.http_code);
-  CF_EXPECT(!json.isMember("error"),
-            "Response had \"error\" but had http success status. Received \""
-                << json << "\"");
+  CF_EXPECTF(response.HttpSuccess(),
+             "Error fetching credentials. The server response was \"{}\", and "
+             "code was {}",
+             Pretty(json), response.http_code);
+  CF_EXPECTF(
+      !json.isMember("error"),
+      "Response had \"error\" but had http success status. Received \"{}\"",
+      Pretty(json));
 
-  CF_EXPECT(json.isMember("access_token") && json.isMember("expires_in"),
-            "GCE credential was missing access_token or expires_in. "
-                << "Full response was " << json << "");
+  CF_EXPECTF(json.isMember("access_token") && json.isMember("expires_in"),
+             "GCE credential was missing access_token or expires_in. "
+             "Full response was {}",
+             Pretty(json));
 
   return {{json["access_token"].asString(),
            std::chrono::seconds(json["expires_in"].asInt())}};
