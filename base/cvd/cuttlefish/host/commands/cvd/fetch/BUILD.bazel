@@ -82,10 +82,9 @@ cf_cc_library(
     name = "build_strings",
     srcs = ["build_strings.cc"],
     hdrs = ["build_strings.h"],
-    include_cleaner_enabled = False,
     deps = [
-        "//cuttlefish/host/commands/cvd/fetch:fetch_cvd_parser",
         "//cuttlefish/host/commands/cvd/fetch:get_optional",
+        "//cuttlefish/host/commands/cvd/fetch:vector_flags",
         "//cuttlefish/host/libs/web:chrome_os_build_string",
         "//cuttlefish/host/libs/web/android_build_string",
     ],
