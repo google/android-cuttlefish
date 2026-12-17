@@ -206,8 +206,8 @@ Result<int> DoScreenshot(std::vector<std::string>& args) {
     std::cerr << kScreenshotUsage << std::endl;
     return 1;
   }
-  CF_EXPECT(!screenshot_path.empty(),
-            "Must provide --screenshot_path. Usage:" << kScreenshotUsage);
+  CF_EXPECTF(!screenshot_path.empty(),
+             "Must provide --screenshot_path. Usage:{}", kScreenshotUsage);
 
   screenshot_path = AbsolutePath(screenshot_path);
 
