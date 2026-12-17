@@ -16,9 +16,16 @@
 
 #include "cuttlefish/host/libs/input_connector/input_devices.h"
 
-#include <linux/input.h>
+#include <linux/input-event-codes.h>
+#include <stdint.h>
+
+#include <mutex>
+#include <utility>
+#include <vector>
 
 #include "cuttlefish/host/libs/input_connector/event_buffer.h"
+#include "cuttlefish/host/libs/input_connector/input_connector.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 

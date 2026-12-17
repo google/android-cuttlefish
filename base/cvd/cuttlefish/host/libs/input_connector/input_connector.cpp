@@ -16,8 +16,14 @@
 
 #include "cuttlefish/host/libs/input_connector/input_connector.h"
 
+#include <stdint.h>
+
+#include <atomic>
+#include <map>
 #include <memory>
 #include <optional>
+#include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
