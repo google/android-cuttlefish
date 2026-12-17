@@ -190,8 +190,9 @@ Result<Extracted> ExtractTargetFiles(TargetFiles& target_files,
       continue;
     }
     VLOG(0) << "Writing " << name << " from vendor target";
-    CF_EXPECT(ExtractImage(target_files.vendor_zip, combined_output_path, name),
-              "Failed to extract " << name << " from the vendor target zip");
+    CF_EXPECTF(
+        ExtractImage(target_files.vendor_zip, combined_output_path, name),
+        "Failed to extract {} from the vendor target zip", name);
     extracted.images.emplace(CF_EXPECT(GetPartitionNameFromPath(name)));
   }
   for (const auto& name : target_files.vendor_contents) {
@@ -202,8 +203,9 @@ Result<Extracted> ExtractTargetFiles(TargetFiles& target_files,
     }
     FindImports(target_files.vendor_zip, name);
     VLOG(0) << "Writing " << name << " from vendor target";
-    CF_EXPECT(ExtractImage(target_files.vendor_zip, combined_output_path, name),
-              "Failed to extract " << name << " from the vendor target zip");
+    CF_EXPECTF(
+        ExtractImage(target_files.vendor_zip, combined_output_path, name),
+        "Failed to extract {} from the vendor target zip", name);
   }
   LOG(INFO) << "Completed extracting images from vendor.";
 
@@ -214,8 +216,9 @@ Result<Extracted> ExtractTargetFiles(TargetFiles& target_files,
       continue;
     }
     VLOG(0) << "Writing " << name << " from system target";
-    CF_EXPECT(ExtractImage(target_files.system_zip, combined_output_path, name),
-              "Failed to extract " << name << " from the system target zip");
+    CF_EXPECTF(
+        ExtractImage(target_files.system_zip, combined_output_path, name),
+        "Failed to extract {} from the system target zip", name);
     const auto partition = CF_EXPECT(GetPartitionNameFromPath(name));
     extracted.images.emplace(partition);
     extracted.system_partitions.emplace_back(partition);
@@ -228,8 +231,9 @@ Result<Extracted> ExtractTargetFiles(TargetFiles& target_files,
     }
     FindImports(target_files.system_zip, name);
     VLOG(0) << "Writing " << name << " from system target";
-    CF_EXPECT(ExtractImage(target_files.system_zip, combined_output_path, name),
-              "Failed to extract " << name << " from the system target zip");
+    CF_EXPECTF(
+        ExtractImage(target_files.system_zip, combined_output_path, name),
+        "Failed to extract {} from the system target zip", name);
   }
   LOG(INFO) << "Completed extracting images from system.";
   return extracted;
