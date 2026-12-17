@@ -170,8 +170,6 @@ class CuttlefishConfig {
 
   void set_casimir_args(const std::string& casimir_args);
   std::vector<std::string> casimir_args() const;
-  void set_casimir_instance_num(int casimir_instance_num);
-  int casimir_instance_num() const;
   void set_casimir_nci_port(int port);
   int casimir_nci_port() const;
   void set_casimir_rf_port(int port);
@@ -536,7 +534,6 @@ class CuttlefishConfig {
     int modem_simulator_sim_type() const;
 
     GpuMode gpu_mode() const;
-    std::vector<GpuMode> gpu_mode_candidates() const;
     std::string gpu_angle_feature_overrides_enabled() const;
     std::string gpu_angle_feature_overrides_disabled() const;
     std::string gpu_capture_binary() const;
@@ -586,9 +583,6 @@ class CuttlefishConfig {
     std::string default_target_zip() const;
     std::string system_target_zip() const;
     std::string android_esp_image() const;
-
-    // otheros artifacts
-    std::string otheros_esp_image() const;
 
     // android efi loader flow
     std::string android_efi_loader() const;
@@ -794,7 +788,6 @@ class CuttlefishConfig {
     void set_modem_simulator_sim_type(int sim_type);
 
     void set_gpu_mode(GpuMode mode);
-    void set_gpu_mode_candidates(const std::vector<GpuMode>& candidates);
     void set_gpu_angle_feature_overrides_enabled(const std::string& overrides);
     void set_gpu_angle_feature_overrides_disabled(const std::string& overrides);
     void set_gpu_capture_binary(const std::string&);
@@ -846,7 +839,6 @@ class CuttlefishConfig {
     void set_vvmtruststore_path(const std::string& vvmtruststore_path);
     void set_default_target_zip(const std::string& default_target_zip);
     void set_system_target_zip(const std::string& system_target_zip);
-    void set_otheros_esp_image(const std::string& otheros_esp_image);
     void set_android_efi_loader(const std::string& android_efi_loader);
     void set_chromeos_disk(const std::string& chromeos_disk);
     void set_chromeos_kernel_path(const std::string& chromeos_kernel_path);

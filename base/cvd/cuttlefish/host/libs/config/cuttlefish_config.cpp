@@ -228,14 +228,6 @@ bool CuttlefishConfig::enable_host_nfc_connector() const {
   return (*dictionary_)[kEnableHostNfcConnector].asBool();
 }
 
-static constexpr char kCasimirInstanceNum[] = "casimir_instance_num";
-void CuttlefishConfig::set_casimir_instance_num(int casimir_instance_num) {
-  (*dictionary_)[kCasimirInstanceNum] = casimir_instance_num;
-}
-int CuttlefishConfig::casimir_instance_num() const {
-  return (*dictionary_)[kCasimirInstanceNum].asInt();
-}
-
 static constexpr char kCasimirArgs[] = "casimir_args";
 void CuttlefishConfig::set_casimir_args(const std::string& casimir_args) {
   Json::Value args_json_obj(Json::arrayValue);
