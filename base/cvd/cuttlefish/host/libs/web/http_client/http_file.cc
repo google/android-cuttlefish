@@ -20,12 +20,13 @@
 
 #include <memory>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd_stream.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/host/libs/web/http_client/http_client.h"
@@ -57,10 +58,9 @@ Result<HttpResponse<std::string>> HttpGetToFile(
       }
       total_dl = 0;
       last_log = 0;
-      std::pair<SharedFD, std::string> res =
-          CF_EXPECT(SharedFD::Mkostemp(path));
-      temp_path = res.second;
-      stream = std::make_unique<SharedFDOstream>(res.first);
+      Fd fd;
+      std::tie(fd, temp_path) = CF_EXPECT(Fd::Mkostemp(path));
+      stream = std::make_unique<SharedFDOstream>(std::move(fd));
       CF_EXPECT(!stream->fail());
       return {};
     }

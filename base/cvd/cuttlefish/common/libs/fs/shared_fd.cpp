@@ -186,13 +186,6 @@ SharedFD SharedFD::Socket(int domain, int socket_type, int protocol) {
   return Fd::Socket(domain, socket_type, protocol).value_or(Fd());
 }
 
-Result<std::pair<SharedFD, std::string>> SharedFD::Mkostemp(
-    const absl::string_view path, const int flags) {
-  std::pair<Fd, std::string> fd_path = CF_EXPECT(Fd::Mkostemp(path, flags));
-  return std::make_pair<SharedFD, std::string>(std::move(fd_path.first),
-                                               std::move(fd_path.second));
-}
-
 SharedFD SharedFD::ErrorFD(int error) { return Fd::ErrorFD(error); }
 
 SharedFD SharedFD::SocketLocalClient(const std::string& name, bool abstract,
