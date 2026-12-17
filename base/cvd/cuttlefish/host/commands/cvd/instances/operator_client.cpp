@@ -17,7 +17,7 @@
 #include "cuttlefish/host/commands/cvd/instances/operator_client.h"
 
 #include <stdint.h>
-#include <sys/socket.h>
+#include <sys/socket.h>  // IWYU pragma: keep: SOCK_SEQPACKET
 
 #include <memory>
 #include <sstream>

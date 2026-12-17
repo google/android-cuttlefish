@@ -16,6 +16,9 @@
 
 #include "cuttlefish/host/commands/cvd/instances/instance_database.h"
 
+#include <stddef.h>
+#include <stdint.h>
+
 #include <functional>
 #include <optional>
 #include <set>
@@ -35,6 +38,7 @@
 #include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/posix/realpath.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 

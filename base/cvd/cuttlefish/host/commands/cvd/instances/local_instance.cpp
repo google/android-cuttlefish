@@ -16,34 +16,43 @@
 
 #include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 
-#include <android-base/file.h>
 #include <fmt/format.h>
+#include <signal.h>  // IWYU pragma: keep: siginfo_t
 #include <sys/un.h>
+#include <sys/wait.h>  // IWYU pragma: keep: WEXITED
 
+#include <chrono>
 #include <fstream>
 #include <memory>
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "absl/log/log.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/string_view.h"
 #include "absl/strings/strip.h"
+#include "json/reader.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/directory_contents.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/commands/cvd/cli/commands/host_tool_target.h"
 #include "cuttlefish/host/commands/cvd/cli/utils.h"
+#include "cuttlefish/host/commands/cvd/instances/cvd_persistent_data.pb.h"
 #include "cuttlefish/host/commands/cvd/instances/status_fetcher.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
 #include "cuttlefish/host/libs/command_util/util.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/screen_recording_controls/screen_recording_controls.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
@@ -157,6 +166,7 @@ Result<void> LocalInstance::PressPowerBtnLegacy() {
 
   VLOG(0) << "Executing: " << cmd.ToString();
 
+  // NOLINTNEXTLINE(misc-include-cleaner): <signal.h>, <sys/wait.h>
   siginfo_t infop = CF_EXPECT(cmd.Start().Wait(WEXITED));
   CF_EXPECT(CheckProcessExitedNormally(infop));
 
