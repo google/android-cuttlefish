@@ -17,7 +17,12 @@
 
 #include "cuttlefish/host/commands/secure_env/oemlock/oemlock.h"
 
+#include <stdint.h>
+
 #include "absl/log/log.h"
+
+#include "cuttlefish/host/commands/secure_env/storage/storage.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace oemlock {
