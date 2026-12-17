@@ -39,7 +39,7 @@ Result<void> Post(const SharedFD socket) {
 }
 
 Result<void> Wait(const SharedFD socket, std::chrono::seconds timeout) {
-  CF_EXPECT(socket->IsOpen(), "IsOpen: " << socket->StrError());
+  CF_EXPECTF(socket->IsOpen(), "IsOpen: {}", socket->StrError());
   CF_EXPECT(WaitForRead(socket, timeout.count()), "WaitForRead");
   char i = -1;
   uint64_t r = CF_EXPECT(socket->Read(&i, sizeof(i)));
