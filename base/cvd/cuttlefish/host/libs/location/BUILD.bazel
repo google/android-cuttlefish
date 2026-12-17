@@ -22,8 +22,8 @@ cf_cc_library(
     # `layering_check` conflicts with the combination of the clang prebuilt and
     # the cmake build rules used for @libxml2.
     features = ["-layering_check"],
-    include_cleaner_enabled = False,
     deps = [
+        "//cuttlefish/host/commands/gnss_grpc_proxy:gnss_grpc_proxy_cc_proto",
         "//cuttlefish/host/commands/gnss_grpc_proxy:libcvd_gnss_grpc_proxy",
         "//cuttlefish/host/libs/location:string_parse",
         "//cuttlefish/result",

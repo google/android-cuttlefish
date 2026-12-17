@@ -22,8 +22,12 @@
 
 #include "absl/log/log.h"
 #include "grpcpp/channel.h"
+#include "grpcpp/client_context.h"
 #include "grpcpp/support/status.h"
 
+#include "cuttlefish/host/commands/gnss_grpc_proxy/gnss_grpc_proxy.grpc.pb.h"
+#include "cuttlefish/host/commands/gnss_grpc_proxy/gnss_grpc_proxy.pb.h"
+#include "cuttlefish/host/libs/location/GpsFix.h"
 #include "cuttlefish/result/result.h"
 
 using gnss_grpc_proxy::GnssGrpcProxy;

@@ -16,14 +16,16 @@
 
 #include "cuttlefish/host/libs/location/KmlParser.h"
 
+#include <ctype.h>
 #include <string.h>
-#include <unistd.h>
 
 #include <string>
 #include <utility>
 
 #include "libxml/parser.h"
+#include "libxml/xmlversion.h"
 
+#include "cuttlefish/host/libs/location/GpsFix.h"
 #include "cuttlefish/host/libs/location/StringParse.h"
 
 // Coordinates can be nested arbitrarily deep within a Placemark, depending
