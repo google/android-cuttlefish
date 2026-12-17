@@ -133,4 +133,9 @@ bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
 bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
                                const std::vector<uint32_t>& requested_ids);
 
+bool InstancesMatch(
+    const LocalInstanceGroup& group, size_t num_instances,
+    const std::vector<uint32_t>& requested_ids,
+    const std::optional<std::vector<std::string>>& requested_names);
+
 }  // namespace cuttlefish
