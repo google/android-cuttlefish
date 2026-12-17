@@ -112,6 +112,153 @@ void AppendCommands(std::vector<MonitorCommand>& dest,
   }
 }
 
+// Owns all services that the VMM depends on at startup (via
+// WaitForAvailability()) and must stop before on shutdown. Kept alive for the
+// lifetime of ServerLoop::Run() because VMM prerequisite callbacks reference
+// both `all` and the dependency objects it points to.
+struct VmmDependencies {
+#ifdef __linux__
+  std::unique_ptr<Mcu> mcu;
+  std::unique_ptr<VhostDeviceRtc> vhost_device_rtc;
+  std::unique_ptr<VhostDeviceVsock> vhost_device_vsock;
+  std::unique_ptr<WmediumdServer> wmediumd_server;
+  std::unique_ptr<vm_manager::VmmDependencyCommand> ti50_emulator;
+#endif
+  std::unique_ptr<Cvdalloc> cvdalloc;
+  std::vector<vm_manager::VmmDependencyCommand*> all;
+
+  Result<std::vector<MonitorCommand>> Commands() const {
+    std::vector<MonitorCommand> commands;
+    for (vm_manager::VmmDependencyCommand* dep : all) {
+      if (dep->Enabled()) {
+        AppendCommands(commands, CF_EXPECT(dep->Commands()));
+      }
+    }
+    return commands;
+  }
+};
+
+Result<VmmDependencies> CreateVmmDependencies(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee,
+    GrpcSocketCreator& grpc_socket) {
+  VmmDependencies deps;
+
+#ifdef __linux__
+  deps.mcu = CF_EXPECT(Mcu::Create(instance, log_tee));
+  deps.all.push_back(deps.mcu.get());
+
+  deps.vhost_device_rtc = std::make_unique<VhostDeviceRtc>(log_tee, instance);
+  deps.all.push_back(deps.vhost_device_rtc.get());
+
+  deps.vhost_device_vsock =
+      std::make_unique<VhostDeviceVsock>(log_tee, instance, config);
+  deps.all.push_back(deps.vhost_device_vsock.get());
+
+  CF_EXPECT(WaitForExternalWmediumd(config, environment, instance));
+  deps.wmediumd_server = CF_EXPECT(
+      WmediumdServer::Create(environment, instance, log_tee, grpc_socket));
+  deps.all.push_back(deps.wmediumd_server.get());
+
+  deps.ti50_emulator = CF_EXPECT(CreateTi50Emulator(instance, log_tee));
+  deps.all.push_back(deps.ti50_emulator.get());
+#else
+  (void)config;
+  (void)environment;
+  (void)log_tee;
+  (void)grpc_socket;
+#endif
+
+  deps.cvdalloc = CF_EXPECT(Cvdalloc::Create(instance));
+  deps.all.push_back(deps.cvdalloc.get());
+
+  return deps;
+}
+
+// Builds commands for host support services that do not need to be ready before
+// the VMM starts.
+Result<std::vector<MonitorCommand>> HostSupportCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const AdbConfig& adb_config, const FastbootConfig& fastboot_config,
+    LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket,
+    const SnapshotControlFiles& snapshot_control_files,
+    const SensorsSocketPair& sensors_socket_pair,
+    KernelLogMonitor& kernel_log_monitor) {
+  std::vector<MonitorCommand> commands;
+  const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
+    return kernel_log_monitor.CreateSubscriberPipe();
+  };
+#ifdef __linux__
+  AppendCommands(commands, AutomotiveProxyService(config));
+  AppendCommands(commands, CF_EXPECT(ModemSimulator(instance)));
+  AppendCommands(commands, CF_EXPECT(TombstoneReceiver(instance)));
+  AppendCommands(commands, VhalProxyServer(instance));
+  AppendCommands(commands,
+                 CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
+#endif
+  AppendCommands(commands, CF_EXPECT(CasimirControlServer(
+                               config, environment, instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(ScreenRecordingServer(grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(AdbCommands(config, instance, adb_config,
+                                                 create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(FastbootCommands(instance, fastboot_config,
+                                                      create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(BluetoothConnector(config, instance)));
+  AppendCommands(commands,
+                 CF_EXPECT(NfcConnector(config, environment, instance)));
+  AppendCommands(commands, CF_EXPECT(UwbConnector(config, instance)));
+  AppendCommands(commands, CF_EXPECT(ConsoleForwarder(instance)));
+  AppendCommands(commands, ControlEnvProxyServerCommand(instance, grpc_socket));
+  AppendCommands(commands, EchoServer(grpc_socket));
+  AppendCommands(commands,
+                 CF_EXPECT(GnssGrpcProxyServer(instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(LogcatReceiver(instance)));
+  AppendCommands(commands,
+                 OpenwrtControlServerCommand(config, environment, grpc_socket));
+  AppendCommands(commands, CF_EXPECT(Pica(config, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(RootCanalCommands(config, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(Casimir(config, environment, instance, log_tee)));
+  AppendCommands(
+      commands, CF_EXPECT(NetsimServerCommands(config, instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(SecureEnv(config, instance, snapshot_control_files,
+                                     kernel_log_monitor)));
+  AppendCommands(commands,
+                 CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
+                                            kernel_log_monitor)));
+  return commands;
+}
+
+// Builds VMM commands (OpenWrt and main guest VMM). Must be appended last so
+// ProcessMonitor stops VMMs before their backends and dependencies.
+Result<std::vector<MonitorCommand>> VmmCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const AdbConfig& adb_config, LogTeeCreator& log_tee,
+    vm_manager::VmManager& vmm, VmmDependencies& vmm_deps) {
+  std::vector<MonitorCommand> commands;
+#ifdef __linux__
+  AppendCommands(commands, CF_EXPECT(OpenWrtCommands(
+                               config, environment, instance, log_tee,
+                               *vmm_deps.wmediumd_server, *vmm_deps.cvdalloc)));
+#else
+  (void)environment;
+  (void)instance;
+  (void)log_tee;
+#endif
+  AppendCommands(
+      commands, CF_EXPECT(vmm.StartCommands(config, adb_config, vmm_deps.all)));
+  return commands;
+}
+
 Result<void> StdinValid() {
   CF_EXPECT(!isatty(0),
             "stdin was a tty, expected to be passed the output of a"
@@ -201,30 +348,17 @@ Result<void> RunCvdMain(int argc, char** argv) {
   WebRtcController webrtc_controller = CF_EXPECT(WebRtcController::Create());
 
   std::vector<MonitorCommand> commands;
-  // Kept alive for the lifetime of ServerLoop::Run() because VMM prerequisite
-  // callbacks reference both this vector and the dependency objects it points
-  // to.
-  std::vector<vm_manager::VmmDependencyCommand*> vmm_deps;
-  const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
-    return kernel_log_monitor.CreateSubscriberPipe();
-  };
+
+  VmmDependencies vmm_deps = CF_EXPECT(CreateVmmDependencies(
+      *config, environment, instance, log_tee, grpc_socket));
+  AppendCommands(commands, CF_EXPECT(vmm_deps.Commands()));
+
 #ifdef __linux__
-  AppendCommands(commands, AutomotiveProxyService(*config));
-  AppendCommands(commands, CF_EXPECT(ModemSimulator(instance)));
-  AppendCommands(commands, CF_EXPECT(TombstoneReceiver(instance)));
-  std::unique_ptr<Mcu> mcu = CF_EXPECT(Mcu::Create(instance, log_tee));
-  vmm_deps.push_back(mcu.get());
-  VhostDeviceRtc vhost_device_rtc(log_tee, instance);
-  vmm_deps.push_back(&vhost_device_rtc);
-  VhostDeviceVsock vhost_device_vsock(log_tee, instance, *config);
-  vmm_deps.push_back(&vhost_device_vsock);
   VhostInputDevicesResult vhost_input_devices =
       CF_EXPECT(VhostInputDevicesCommands(instance, log_tee));
   AppendCommands(commands, std::move(vhost_input_devices.commands));
-  CF_EXPECT(WaitForExternalWmediumd(*config, environment, instance));
-  std::unique_ptr<WmediumdServer> wmediumd_server = CF_EXPECT(
-      WmediumdServer::Create(environment, instance, log_tee, grpc_socket));
-  vmm_deps.push_back(wmediumd_server.get());
+  // Kept alive for the lifetime of ServerLoop::Run() so the listening frame,
+  // display, and audio sockets remain open even when WebRTC is disabled.
   const std::optional<StreamerSockets> streamer_sockets =
       CF_EXPECT(StreamerSockets::Create(*config, instance,
                                         std::move(vhost_input_devices.paths)));
@@ -234,56 +368,15 @@ Result<void> RunCvdMain(int argc, char** argv) {
                                  kernel_log_monitor, custom_action_config,
                                  webrtc_controller, sensors_socket_pair)));
   }
-  AppendCommands(commands, VhalProxyServer(instance));
-  AppendCommands(commands,
-                 CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
-  AppendCommands(commands,
-                 CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
-  std::unique_ptr<vm_manager::VmmDependencyCommand> ti50_emulator =
-      CF_EXPECT(CreateTi50Emulator(instance, log_tee));
-  vmm_deps.push_back(ti50_emulator.get());
   AppendCommands(commands,
                  CF_EXPECT(VhostUserMediaDevicesCommands(instance, log_tee)));
 #endif
-  std::unique_ptr<Cvdalloc> cvdalloc = CF_EXPECT(Cvdalloc::Create(instance));
-  vmm_deps.push_back(cvdalloc.get());
-  for (vm_manager::VmmDependencyCommand* dep : vmm_deps) {
-    if (dep->Enabled()) {
-      AppendCommands(commands, CF_EXPECT(dep->Commands()));
-    }
-  }
-  AppendCommands(commands, CF_EXPECT(CasimirControlServer(
-                               *config, environment, instance, grpc_socket)));
-  AppendCommands(commands, CF_EXPECT(ScreenRecordingServer(grpc_socket)));
-  AppendCommands(commands, CF_EXPECT(AdbCommands(*config, instance, adb_config,
-                                                 create_kernel_log_pipe)));
-  AppendCommands(commands, CF_EXPECT(FastbootCommands(instance, fastboot_config,
-                                                      create_kernel_log_pipe)));
-  AppendCommands(commands, CF_EXPECT(BluetoothConnector(*config, instance)));
-  AppendCommands(commands,
-                 CF_EXPECT(NfcConnector(*config, environment, instance)));
-  AppendCommands(commands, CF_EXPECT(UwbConnector(*config, instance)));
-  AppendCommands(commands, CF_EXPECT(ConsoleForwarder(instance)));
-  AppendCommands(commands, ControlEnvProxyServerCommand(instance, grpc_socket));
-  AppendCommands(commands, EchoServer(grpc_socket));
-  AppendCommands(commands,
-                 CF_EXPECT(GnssGrpcProxyServer(instance, grpc_socket)));
-  AppendCommands(commands, CF_EXPECT(LogcatReceiver(instance)));
+
   AppendCommands(
-      commands, OpenwrtControlServerCommand(*config, environment, grpc_socket));
-  AppendCommands(commands, CF_EXPECT(Pica(*config, instance, log_tee)));
-  AppendCommands(commands,
-                 CF_EXPECT(RootCanalCommands(*config, instance, log_tee)));
-  AppendCommands(commands,
-                 CF_EXPECT(Casimir(*config, environment, instance, log_tee)));
-  AppendCommands(commands, CF_EXPECT(NetsimServerCommands(*config, instance,
-                                                          grpc_socket)));
-  AppendCommands(commands,
-                 CF_EXPECT(SecureEnv(*config, instance, snapshot_control_files,
-                                     kernel_log_monitor)));
-  AppendCommands(commands,
-                 CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
-                                            kernel_log_monitor)));
+      commands, CF_EXPECT(HostSupportCommands(
+                    *config, environment, instance, adb_config, fastboot_config,
+                    log_tee, grpc_socket, snapshot_control_files,
+                    sensors_socket_pair, kernel_log_monitor)));
 
   const std::unique_ptr<vm_manager::VmManager> vmm =
       vm_manager::GetVmManager(config->vm_manager(), instance.target_arch());
@@ -299,15 +392,9 @@ Result<void> RunCvdMain(int argc, char** argv) {
   // All kernel log subscribers have now registered their pipes.
   AppendCommands(commands, std::move(kernel_log_monitor).BuildCommand());
 
-  // VMM processes must be appended after all vhost-user and dependency
-  // processes so they are stopped before their backends on shutdown.
-#ifdef __linux__
-  AppendCommands(commands, CF_EXPECT(OpenWrtCommands(
-                               *config, environment, instance, log_tee,
-                               *wmediumd_server, *cvdalloc)));
-#endif
   AppendCommands(commands,
-                 CF_EXPECT(vmm->StartCommands(*config, adb_config, vmm_deps)));
+                 CF_EXPECT(VmmCommands(*config, environment, instance,
+                                       adb_config, log_tee, *vmm, vmm_deps)));
 
   const std::unique_ptr<ServerLoop> server_loop = CF_EXPECT(ServerLoop::Create(
       *config, instance, snapshot_control_files, webrtc_controller));
