@@ -63,7 +63,7 @@ Result<ControlMessage> ControlMessage::FromFileDescriptors(
   message.Raw()->cmsg_type = SCM_RIGHTS;
   for (int i = 0; i < fds.size(); i++) {
     int fd_copy = fds[i]->Fcntl(F_DUPFD_CLOEXEC, 3);
-    CF_EXPECT(fd_copy >= 0, "Failed to duplicate fd: " << fds[i]->StrError());
+    CF_EXPECTF(fd_copy >= 0, "Failed to duplicate fd: {}", fds[i]->StrError());
     message.fds_.push_back(fd_copy);
     // Following the CMSG_DATA spec, use memcpy to avoid alignment issues.
     memcpy(CMSG_DATA(message.Raw()) + (i * sizeof(int)), &fd_copy, sizeof(int));
@@ -253,10 +253,11 @@ Result<void> UnixMessageSocket::WriteMessage(const UnixSocketMessage& message) {
   message_header.msg_flags = 0;
 
   auto bytes_sent = socket_->SendMsg(&message_header, MSG_NOSIGNAL);
-  CF_EXPECT(bytes_sent >= 0, "Failed to send message: " << socket_->StrError());
-  CF_EXPECT(bytes_sent == message.data.size(),
-            "Failed to send entire message. Sent "
-                << bytes_sent << ", excepted to send " << message.data.size());
+  CF_EXPECTF(bytes_sent >= 0, "Failed to send message: {}",
+             socket_->StrError());
+  CF_EXPECTF(bytes_sent == message.data.size(),
+             "Failed to send entire message. Sent {}, excepted to send {}",
+             bytes_sent, message.data.size());
   return {};
 }
 
@@ -280,7 +281,7 @@ Result<UnixSocketMessage> UnixMessageSocket::ReadMessage() {
 #else
   auto bytes_read = socket_->RecvMsg(&message_header, 0);
 #endif
-  CF_EXPECT(bytes_read >= 0, "Read error: " << socket_->StrError());
+  CF_EXPECTF(bytes_read >= 0, "Read error: {}", socket_->StrError());
   CF_EXPECT(!(message_header.msg_flags & MSG_TRUNC),
             "Message was truncated on read");
   CF_EXPECT(!(message_header.msg_flags & MSG_CTRUNC),
