@@ -25,7 +25,6 @@
 
 namespace cuttlefish {
 
-inline constexpr char kDefaultBuildString[] = "";
 inline constexpr char kDefaultTargetDirectory[] = "";
 inline constexpr bool kDefaultKeepDownloadedArchives = false;
 
