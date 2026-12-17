@@ -18,7 +18,6 @@
 
 #include <stdint.h>
 
-#include <mutex>
 #include <optional>
 
 #include "wayland-server-core.h"
@@ -28,6 +27,9 @@ namespace wayland {
 class Surfaces;
 
 // Tracks the buffer associated with a Wayland surface.
+//
+// All methods and owned resource destructors (such as FrameCallback) are
+// invoked exclusively on the single WaylandServer dispatch thread.
 class Surface {
  public:
   Surface(Surfaces& surfaces);
@@ -104,7 +106,6 @@ class Surface {
     bool has_notified_surface_create = false;
   };
 
-  std::mutex state_mutex_;
   State state_;
 };
 
