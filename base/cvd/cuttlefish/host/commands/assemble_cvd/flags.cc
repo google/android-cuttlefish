@@ -191,12 +191,10 @@ Result<std::unordered_map<int, std::string>> CreateNumToWebrtcDeviceIdMap(
   }
   std::vector<absl::string_view> tokens =
       absl::StrSplit(webrtc_device_id_flag, ',', absl::SkipEmpty());
-  CF_EXPECT(tokens.size() == 1 || tokens.size() == instance_nums.size(),
-            "--webrtc_device_ids provided " << tokens.size()
-                                            << " tokens"
-                                               " while 1 or "
-                                            << instance_nums.size()
-                                            << " is expected.");
+  CF_EXPECTF(tokens.size() == 1 || tokens.size() == instance_nums.size(),
+             "--webrtc_device_ids provided {} tokens while 1 or {} is "
+             "expected.",
+             tokens.size(), instance_nums.size());
   CF_EXPECT(!tokens.empty(), "--webrtc_device_ids is ill-formatted");
 
   std::vector<absl::string_view> device_ids;
@@ -208,7 +206,7 @@ Result<std::unordered_map<int, std::string>> CreateNumToWebrtcDeviceIdMap(
     auto device_id = tokens.front();
     CF_EXPECT(device_id.find("{num}") != std::string::npos,
               "If one webrtc_device_ids is given for multiple instances, "
-                  << " {num} should be included in webrtc_device_id.");
+              " {num} should be included in webrtc_device_id.");
     device_ids =
         std::vector<absl::string_view>(instance_nums.size(), tokens.front());
   }
@@ -1104,9 +1102,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_smt(smt_vec[instance_index]);
 
     // new instance specific flags (moved from common flags)
-    CF_EXPECT(instance_index < guest_configs.size(),
-              "instance_index " << instance_index << " out of boundary "
-                                << guest_configs.size());
+    CF_EXPECTF(instance_index < guest_configs.size(),
+               "instance_index {} out of boundary {}", instance_index,
+               guest_configs.size());
     instance.set_target_arch(guest_configs[instance_index].target_arch);
     instance.set_device_type(guest_configs[instance_index].device_type);
     instance.set_guest_android_version(
