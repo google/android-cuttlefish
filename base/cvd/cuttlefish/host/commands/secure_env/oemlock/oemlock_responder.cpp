@@ -15,9 +15,17 @@
 
 #include "cuttlefish/host/commands/secure_env/oemlock/oemlock_responder.h"
 
+#include <stdint.h>
+#include <string.h>
+
+#include <mutex>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/common/libs/security/oemlock.h"
+#include "cuttlefish/common/libs/transport/channel.h"
+#include "cuttlefish/host/commands/secure_env/oemlock/oemlock.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace oemlock {
