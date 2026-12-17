@@ -160,17 +160,6 @@ bool SharedFD::Pipe(SharedFD* fd0, SharedFD* fd1) {
   return false;
 }
 
-bool SharedFD::SocketPair(int domain, int type, int protocol, SharedFD* fd0,
-                          SharedFD* fd1) {
-  Result<std::pair<Fd, Fd>> res = Fd::SocketPair(domain, type, protocol);
-  if (!res.has_value()) {
-    return false;
-  }
-  *fd0 = std::move(res->first);
-  *fd1 = std::move(res->second);
-  return true;
-}
-
 SharedFD SharedFD::ErrorFD(int error) { return Fd::ErrorFD(error); }
 
 SharedFD SharedFD::SocketLocalClient(const std::string& name, bool abstract,

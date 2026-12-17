@@ -26,6 +26,7 @@
 #include "absl/strings/str_join.h"
 #include "fmt/format.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/enable_multitouch.h"
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
@@ -40,7 +41,6 @@
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/metrics/host/invoker.h"
-#include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/result/result.h"
@@ -66,13 +66,15 @@ std::vector<Command> LaunchCustomActionServers(
   for (const auto& custom_action : custom_actions) {
     // Create a socket pair that will be used for communication between
     // WebRTC and the action server.
-    SharedFD webrtc_socket, action_server_socket;
-    if (!SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0, &webrtc_socket,
-                              &action_server_socket)) {
+    Result<std::pair<Fd, Fd>, int> pair =
+        Fd::SocketPair(AF_LOCAL, SOCK_STREAM, 0);
+    if (!pair.has_value()) {
       LOG(ERROR) << "Unable to create custom action server socket pair: "
-                 << StrError();
+                 << pair.error();
       continue;
     }
+    const SharedFD webrtc_socket = std::move(pair->first);
+    const SharedFD action_server_socket = std::move(pair->second);
 
     // Launch the action server, providing its socket pair fd as the only
     // argument.

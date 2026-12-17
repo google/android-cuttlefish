@@ -17,19 +17,19 @@
 
 #include <sys/socket.h>
 
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include <utility>
+
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
 Result<SensorsSocketPair> SensorsSocketPair::Create() {
-  SharedFD webrtc_socket;
-  SharedFD sensors_simulator_socket;
-  CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0, &webrtc_socket,
-                                 &sensors_simulator_socket));
+  auto [webrtc_socket, sensors_simulator_socket] =
+      CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0));
   return SensorsSocketPair{
-      webrtc_socket,
-      sensors_simulator_socket,
+      std::move(webrtc_socket),
+      std::move(sensors_simulator_socket),
   };
 }
 
