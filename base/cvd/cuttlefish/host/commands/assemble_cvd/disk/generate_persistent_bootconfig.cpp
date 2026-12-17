@@ -98,10 +98,9 @@ Result<std::optional<BootConfigPartition>> BootConfigPartition::CreateIfNeeded(
   VLOG(0) << "Bootconfig parameters from vendor boot image and config are "
           << ReadFile(bootconfig_path);
 
-  CF_EXPECT(bootconfig_fd.Truncate(bootconfig.size()),
-            "`truncate --size=" << bootconfig.size() << " bytes "
-                                << bootconfig_path
-                                << "` failed:" << bootconfig_fd.StrError());
+  CF_EXPECTF(bootconfig_fd.Truncate(bootconfig.size()),
+             "`truncate --size={} bytes {}` failed:{}", bootconfig.size(),
+             bootconfig_path, bootconfig_fd.StrError());
 
   if (VmManagerIsGem5(config)) {
     const off_t bootconfig_size_bytes_gem5 =  // NOLINT(misc-include-cleaner)
