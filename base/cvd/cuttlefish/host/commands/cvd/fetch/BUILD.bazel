@@ -179,19 +179,6 @@ cf_cc_test(
 )
 
 cf_cc_library(
-    name = "extract_image_contents",
-    srcs = ["extract_image_contents.cc"],
-    hdrs = ["extract_image_contents.h"],
-    deps = [
-        "//cuttlefish/common/libs/utils:archive",
-        "//cuttlefish/common/libs/utils:files",
-        "//cuttlefish/files:directory_exists",
-        "//cuttlefish/files:recursively_remove_directory",
-        "//cuttlefish/result",
-    ],
-)
-
-cf_cc_library(
     name = "fetch_context",
     srcs = ["fetch_context.cc"],
     hdrs = ["fetch_context.h"],
