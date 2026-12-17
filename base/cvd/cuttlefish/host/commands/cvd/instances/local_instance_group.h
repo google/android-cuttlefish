@@ -17,6 +17,7 @@
 #pragma once
 
 #include <json/json.h>
+#include <stdint.h>
 
 #include <memory>
 #include <optional>
@@ -128,5 +129,8 @@ std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group);
 
 bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
                               const std::vector<std::string>& requested_names);
+
+bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
+                               const std::vector<uint32_t>& requested_ids);
 
 }  // namespace cuttlefish
