@@ -466,8 +466,6 @@ bool AudioClientConnection::CmdReply(AudioStatus status, const void* data,
   return true;
 }
 
-bool AudioClientConnection::SendEvent(/*TODO*/) { return false; }
-
 ssize_t AudioClientConnection::ReceiveMsg(SharedFD socket, void* buffer,
                                           size_t size) {
   auto read = socket->Recv(buffer, size, MSG_TRUNC);
