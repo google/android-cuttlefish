@@ -68,11 +68,11 @@ Result<void> PcmStreamServer::Start() {
   CF_EXPECT(server_fd_->IsOpen(),
             "Failed to start PCM streaming server: server_fd is not open");
   const int flags = server_fd_->Fcntl(F_GETFL, 0);
-  CF_EXPECT(flags >= 0,
-            "Failed to get flags on server_fd: " << server_fd_->StrError());
-  CF_EXPECT(
-      server_fd_->Fcntl(F_SETFL, flags | O_NONBLOCK) == 0,
-      "Failed to set O_NONBLOCK on server_fd: " << server_fd_->StrError());
+  CF_EXPECTF(flags >= 0, "Failed to get flags on server_fd: {}",
+             server_fd_->StrError());
+  CF_EXPECTF(server_fd_->Fcntl(F_SETFL, flags | O_NONBLOCK) == 0,
+             "Failed to set O_NONBLOCK on server_fd: {}",
+             server_fd_->StrError());
   stop_fd_ = CF_EXPECT(Fd::Event(0, EFD_NONBLOCK),
                        "Failed to create stop eventfd for PCM server");
 
