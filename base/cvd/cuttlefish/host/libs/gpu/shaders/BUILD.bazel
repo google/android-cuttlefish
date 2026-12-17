@@ -1,0 +1,34 @@
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_build_test(name = "shaders_build_test")
+
+genrule(
+    name = "gen_rgba_to_nv12.comp.spv",
+    srcs = ["rgba_to_nv12.comp"],
+    outs = ["rgba_to_nv12.comp.spv"],
+    cmd = "$(execpath @glslang//:glslangValidator) -V --quiet -o $@ $<",
+    tools = ["@glslang//:glslangValidator"],
+)
+
+genrule(
+    name = "gen_rgba_to_nv12.comp.inl",
+    srcs = [
+        "rgba_to_nv12.comp",
+        ":gen_rgba_to_nv12.comp.spv",
+    ],
+    outs = ["rgba_to_nv12.comp.inl"],
+    cmd = "$(execpath //cuttlefish/host/graphics_detector/shaders:generate_shader_embed) $(execpath :rgba_to_nv12.comp) $(execpath :gen_rgba_to_nv12.comp.spv) kRgbaToNv12Comp $@",
+    tools = ["//cuttlefish/host/graphics_detector/shaders:generate_shader_embed"],
+)
+
+cf_cc_library(
+    name = "vulkan_nv12_shaders",
+    clang_format_enabled = False,
+    textual_hdrs = [
+        ":gen_rgba_to_nv12.comp.inl",
+    ],
+)

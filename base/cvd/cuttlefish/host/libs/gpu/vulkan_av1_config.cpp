@@ -48,6 +48,9 @@ constexpr const char* kRequiredDeviceExtensions[] = {
 // picture, swapping every frame.
 constexpr uint32_t kDpbSlots = 2;
 
+// Bytes per packed 32-bit RGBA/BGRA input pixel for GPU staging size checks.
+constexpr uint64_t kRgbaBytesPerPixel = 4;
+
 // Upper bound on in-flight frame slots per session.
 constexpr uint32_t kMaxInFlightSlots = 8;
 
@@ -229,6 +232,31 @@ Result<bool> ResolveUseTimelineSemaphore(VulkanFrameSyncMode mode,
   return CF_ERR("Invalid VulkanFrameSyncMode");
 }
 
+Result<bool> ResolveUseGpuImageConversion(VulkanImageConversionMode mode,
+                                          bool supported,
+                                          uint64_t staging_bytes,
+                                          uint32_t max_storage_buffer_range) {
+  const bool fits_storage_buffer =
+      staging_bytes <= static_cast<uint64_t>(max_storage_buffer_range);
+  switch (mode) {
+    case VulkanImageConversionMode::kAuto:
+      return supported && fits_storage_buffer;
+    case VulkanImageConversionMode::kCpu:
+      return false;
+    case VulkanImageConversionMode::kGpu:
+      CF_EXPECT(bool{supported},
+                "GPU image conversion requested, but physical device does not "
+                "support R8/R8G8 storage images");
+      CF_EXPECT(bool{fits_storage_buffer},
+                "GPU image conversion requested, but frame staging buffer ("
+                    << staging_bytes
+                    << " bytes) exceeds maxStorageBufferRange ("
+                    << max_storage_buffer_range << " bytes)");
+      return true;
+  }
+  return CF_ERR("Invalid VulkanImageConversionMode");
+}
+
 }  // namespace
 
 bool HasRequiredVideoEncodeExtensions(
@@ -314,8 +342,12 @@ void LogVulkanAv1Capabilities(const VulkanAv1Capabilities& capabilities) {
           << ", gop remaining frames required "
           << capabilities.requires_gop_remaining_frames
           << ", timeline_semaphore " << capabilities.supports_timeline_semaphore
-          << ", std header " << capabilities.std_header_version.extensionName
-          << " version " << capabilities.std_header_version.specVersion;
+          << ", gpu_image_conversion "
+          << capabilities.supports_gpu_image_conversion
+          << ", max_storage_buffer_range "
+          << capabilities.max_storage_buffer_range << ", std header "
+          << capabilities.std_header_version.extensionName << " version "
+          << capabilities.std_header_version.specVersion;
   for (const VulkanVideoFormatSpec& spec : capabilities.input_formats) {
     VLOG(1) << "Vulkan AV1 encode: input format " << spec.format
             << " type=" << spec.image_type << " tiling=" << spec.tiling
@@ -443,6 +475,11 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
 
   const bool use_timeline_semaphore = CF_EXPECT(ResolveUseTimelineSemaphore(
       options.sync_mode, capabilities.supports_timeline_semaphore));
+  const uint64_t staging_bytes =
+      static_cast<uint64_t>(width) * height * kRgbaBytesPerPixel;
+  const bool use_gpu_image_conversion = CF_EXPECT(ResolveUseGpuImageConversion(
+      options.image_conversion_mode, capabilities.supports_gpu_image_conversion,
+      staging_bytes, capabilities.max_storage_buffer_range));
 
   const bool inter_frames_supported =
       dpb_slots >= kDpbSlots &&
@@ -471,6 +508,7 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
       .quality_level = std::min(options.quality_level, max_quality_level),
       .in_flight_slots = options.in_flight_slots,
       .use_timeline_semaphore = use_timeline_semaphore,
+      .use_gpu_image_conversion = use_gpu_image_conversion,
       .rate_control_mode = rate_control_mode,
       .max_bitrate_bps = capabilities.max_bitrate_bps,
       .min_q_index = capabilities.min_q_index,

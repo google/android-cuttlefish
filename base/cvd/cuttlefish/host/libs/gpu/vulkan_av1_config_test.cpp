@@ -48,6 +48,8 @@ VulkanAv1Capabilities FilledCapabilities() {
       .min_q_index = 1,
       .max_q_index = 255,
       .supports_timeline_semaphore = true,
+      .supports_gpu_image_conversion = true,
+      .max_storage_buffer_range = 128u * 1024u * 1024u,
   };
 }
 
@@ -156,6 +158,50 @@ TEST(ResolveVulkanAv1EncodeConfigTest, SettlesAgainstTheCapabilities) {
   EXPECT_EQ(config->vbv_initial_size_ms, 200u);
   EXPECT_EQ(config->quality_level, 3u);
   EXPECT_TRUE(config->use_timeline_semaphore);
+  EXPECT_TRUE(config->use_gpu_image_conversion);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest,
+     ResolvesImageConversionModesAgainstCapabilities) {
+  VulkanAv1Capabilities cpu_only = FilledCapabilities();
+  cpu_only.supports_gpu_image_conversion = false;
+
+  // kAuto falls back to CPU conversion when compute storage images are
+  // unavailable.
+  const Result<VulkanAv1EncodeConfig> auto_fallback =
+      ResolveVulkanAv1EncodeConfig(cpu_only, 1920, 1080, Options1080p());
+  ASSERT_THAT(auto_fallback, IsOk());
+  EXPECT_FALSE(auto_fallback->use_gpu_image_conversion);
+
+  // kCpu forces CPU conversion even when GPU conversion is supported.
+  VulkanAv1EncodeOptions cpu_opts = Options1080p();
+  cpu_opts.image_conversion_mode = VulkanImageConversionMode::kCpu;
+  const Result<VulkanAv1EncodeConfig> forced_cpu =
+      ResolveVulkanAv1EncodeConfig(FilledCapabilities(), 1920, 1080, cpu_opts);
+  ASSERT_THAT(forced_cpu, IsOk());
+  EXPECT_FALSE(forced_cpu->use_gpu_image_conversion);
+
+  // kGpu succeeds when supported and fails when unsupported.
+  VulkanAv1EncodeOptions gpu_opts = Options1080p();
+  gpu_opts.image_conversion_mode = VulkanImageConversionMode::kGpu;
+  const Result<VulkanAv1EncodeConfig> forced_gpu =
+      ResolveVulkanAv1EncodeConfig(FilledCapabilities(), 1920, 1080, gpu_opts);
+  ASSERT_THAT(forced_gpu, IsOk());
+  EXPECT_TRUE(forced_gpu->use_gpu_image_conversion);
+
+  EXPECT_THAT(ResolveVulkanAv1EncodeConfig(cpu_only, 1920, 1080, gpu_opts),
+              IsError());
+
+  // kAuto falls back to CPU when the frame's RGBA staging buffer exceeds
+  // maxStorageBufferRange, while kGpu fails explicitly.
+  VulkanAv1Capabilities small_ssbo = FilledCapabilities();
+  small_ssbo.max_storage_buffer_range = 1024u * 1024u;
+  const Result<VulkanAv1EncodeConfig> ssbo_auto =
+      ResolveVulkanAv1EncodeConfig(small_ssbo, 1920, 1080, Options1080p());
+  ASSERT_THAT(ssbo_auto, IsOk());
+  EXPECT_FALSE(ssbo_auto->use_gpu_image_conversion);
+  EXPECT_THAT(ResolveVulkanAv1EncodeConfig(small_ssbo, 1920, 1080, gpu_opts),
+              IsError());
 }
 
 TEST(ResolveVulkanAv1EncodeConfigTest, ResolvesSyncModesAgainstCapabilities) {

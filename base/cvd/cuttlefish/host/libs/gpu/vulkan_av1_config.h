@@ -53,6 +53,17 @@ enum class VulkanFrameSyncMode {
   kTimeline,
 };
 
+// RGBA/BGRA to NV12 image format conversion execution path.
+enum class VulkanImageConversionMode {
+  // Use the GPU compute shader when the device supports R8/R8G8 storage
+  // images; fall back to CPU libyuv conversion otherwise.
+  kAuto,
+  // Always convert RGBA/BGRA to NV12 on the CPU.
+  kCpu,
+  // Require GPU compute shader conversion; fail if unsupported by the device.
+  kGpu,
+};
+
 // Caller-facing tuning options for a Vulkan AV1 encode session. Trivially
 // destructible so WebRTC codec configs can embed it in namespace-scope
 // constants.
@@ -65,6 +76,9 @@ struct VulkanAv1EncodeOptions {
   uint32_t quality_level = 3;
   // Per-slot GPU synchronization primitive mode.
   VulkanFrameSyncMode sync_mode = VulkanFrameSyncMode::kAuto;
+  // RGBA/BGRA to NV12 image format conversion path.
+  VulkanImageConversionMode image_conversion_mode =
+      VulkanImageConversionMode::kAuto;
   // Number of rotating in-flight frame slots for pipelined async encoding.
   uint32_t in_flight_slots = 2;
 };
@@ -154,6 +168,8 @@ struct VulkanAv1Capabilities {
   bool requires_gop_remaining_frames = false;
 
   bool supports_timeline_semaphore = false;
+  bool supports_gpu_image_conversion = false;
+  uint32_t max_storage_buffer_range = 0;
 
   std::vector<VulkanVideoFormatSpec> input_formats;
   std::vector<VulkanVideoFormatSpec> dpb_formats;
@@ -199,6 +215,7 @@ struct VulkanAv1EncodeConfig {
   uint32_t quality_level = 0;
   uint32_t in_flight_slots = 2;
   bool use_timeline_semaphore = false;
+  bool use_gpu_image_conversion = false;
 
   // Settled rate control settings.
   VkVideoEncodeRateControlModeFlagBitsKHR rate_control_mode =

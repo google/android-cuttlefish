@@ -28,6 +28,7 @@
 #include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
 #include "cuttlefish/host/libs/gpu/vulkan_av1_syntax.h"
 #include "cuttlefish/host/libs/gpu/vulkan_frame_sync.h"
+#include "cuttlefish/host/libs/gpu/vulkan_nv12_image_loader.h"
 #include "cuttlefish/host/libs/gpu/vulkan_resources.h"
 #include "cuttlefish/host/libs/gpu/vulkan_video_device.h"
 #include "cuttlefish/result/result.h"
@@ -50,15 +51,12 @@ struct Av1FramePlan {
 struct VulkanAv1FrameSlot {
   VkObjectPath path;
   VulkanImage input;
-  MappedVulkanBuffer staging;
+  VulkanNv12ImageLoader input_loader;
   MappedVulkanBuffer output;
   vk::raii::QueryPool query_pool{nullptr};
   VulkanCommandSlot transfer_cmd;
   VulkanCommandSlot encode_cmd;
   FrameSyncTracker sync;
-  // Host-side scratch buffer so RGBA->NV12 writes sequentially into cacheable
-  // RAM before a single linear memcpy into write-combined staging memory.
-  std::vector<uint8_t> nv12_scratch;
 };
 
 // Owns all Vulkan Video AV1 session objects, settled config, DPB state,
@@ -122,7 +120,7 @@ class VulkanAv1Pipeline {
                     FrameSyncTracker control_sync, Av1DpbPingPong dpb,
                     std::vector<VulkanAv1FrameSlot> frame_slots);
 
-  Result<void> RecordStagingCopy(size_t slot_index, FrameSerial frame_serial);
+  Result<void> RecordInputLoad(size_t slot_index, FrameSerial frame_serial);
   Result<void> RecordEncode(size_t slot_index, const Av1FramePlan& plan);
 
   // Strictly top-down declaration order (destroyed bottom-to-top):

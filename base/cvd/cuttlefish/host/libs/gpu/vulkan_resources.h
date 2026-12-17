@@ -47,6 +47,10 @@ struct VkSyncScope {
   vk::AccessFlags2 access = vk::AccessFlagBits2::eNone;
 };
 
+// Records a single Synchronization2 pipeline barrier holding `barriers`.
+void RecordImageBarriers(const vk::raii::CommandBuffer& cmd,
+                         std::span<const vk::ImageMemoryBarrier2> barriers);
+
 // Allocates and names device memory for `requirements` using `required` and
 // `preferred` memory property flags.
 Result<vk::raii::DeviceMemory> AllocateDeviceMemory(
@@ -81,6 +85,12 @@ class MappedVulkanBuffer {
   // memory type is not host-coherent.
   Result<void> WriteAndFlush(std::span<const uint8_t> data);
 
+  // Copies `row_count` rows of `row_bytes` (spaced by `src_stride_bytes` in
+  // `src`) tightly packed into the mapped buffer and flushes if the memory
+  // type is not host-coherent.
+  Result<void> WriteRowsAndFlush(const uint8_t* src, size_t src_stride_bytes,
+                                 size_t row_bytes, size_t row_count);
+
   // Invalidates the mapped buffer (if not host-coherent) and returns a
   // bounds-checked read-only view of `[offset, offset + length)`.
   Result<std::span<const uint8_t>> InvalidateAndRead(size_t offset,
@@ -95,6 +105,7 @@ class MappedVulkanBuffer {
                      vk::raii::DeviceMemory memory, vk::raii::Buffer buffer,
                      uint8_t* mapped, vk::DeviceSize size, bool host_coherent);
   void Unmap();
+  Result<void> FlushMapped() const;
 
   // Destruction order (bottom-to-top after ~MappedVulkanBuffer() calls Unmap):
   // buffer_ -> memory_ -> device_.
@@ -127,6 +138,13 @@ class VulkanImage {
   vk::Image image() const { return *image_; }
   vk::ImageView view() const { return *view_; }
   uint32_t layer_count() const { return layer_count_; }
+
+  // Builds an image layout transition barrier covering all layers of this
+  // image, for batching with RecordImageBarriers().
+  vk::ImageMemoryBarrier2 TransitionBarrier(vk::ImageLayout old_layout,
+                                            vk::ImageLayout new_layout,
+                                            VkSyncScope src,
+                                            VkSyncScope dst) const;
 
   // Records an image layout transition + execution/memory barrier from
   // `old_layout` to `new_layout`.

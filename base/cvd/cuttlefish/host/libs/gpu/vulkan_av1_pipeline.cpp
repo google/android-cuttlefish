@@ -26,6 +26,7 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "absl/base/attributes.h"
@@ -39,6 +40,7 @@
 #include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
 #include "cuttlefish/host/libs/gpu/vulkan_av1_syntax.h"
 #include "cuttlefish/host/libs/gpu/vulkan_frame_sync.h"
+#include "cuttlefish/host/libs/gpu/vulkan_nv12_image_loader.h"
 #include "cuttlefish/host/libs/gpu/vulkan_resources.h"
 #include "cuttlefish/host/libs/gpu/vulkan_video_device.h"
 #include "cuttlefish/result/result.h"
@@ -73,10 +75,6 @@ namespace scopes {
 constexpr VkSyncScope kNothing{
     .stage = vk::PipelineStageFlagBits2::eNone,
     .access = vk::AccessFlagBits2::eNone,
-};
-constexpr VkSyncScope kCopyWrite{
-    .stage = vk::PipelineStageFlagBits2::eCopy,
-    .access = vk::AccessFlagBits2::eTransferWrite,
 };
 // Chains directly onto SubmitFrame's encode semaphore wait stage.
 constexpr VkSyncScope kEncodeWait{
@@ -283,21 +281,6 @@ Result<VulkanImage> CreateInputImage(
                              path);
 }
 
-Result<MappedVulkanBuffer> CreateStagingBuffer(
-    const std::shared_ptr<VulkanVideoDevice>& device,
-    const VulkanAv1EncodeConfig& config, const VkObjectPath& path) {
-  const uint32_t queue_family = device->compute_queue_family();
-  const vk::BufferCreateInfo buffer_info{
-      .size = Nv12FrameSize(config.coded_extent),
-      .usage = vk::BufferUsageFlagBits::eTransferSrc,
-      .sharingMode = vk::SharingMode::eExclusive,
-      .queueFamilyIndexCount = 1,
-      .pQueueFamilyIndices = &queue_family,
-  };
-  return MappedVulkanBuffer::Create(
-      device, buffer_info, VulkanHostAccess::kUploadWriteCombined, path);
-}
-
 Result<MappedVulkanBuffer> CreateBitstreamBuffer(
     const std::shared_ptr<VulkanVideoDevice>& device,
     const VulkanAv1EncodeConfig& config,
@@ -341,8 +324,22 @@ CreateFeedbackQueryPool(const VulkanVideoDevice& device,
                       "vkCreateQueryPool", path);
 }
 
+Result<VulkanNv12ImageLoader> CreateFrameInputLoader(
+    const std::shared_ptr<VulkanVideoDevice>& device,
+    const std::shared_ptr<const VulkanNv12ComputePipeline>& compute_pipeline,
+    const VulkanAv1EncodeConfig& config, const VkObjectPath& slot_path) {
+  if (compute_pipeline != nullptr) {
+    return VulkanNv12ImageLoader(CF_EXPECT(VulkanNv12ImageGpuLoader::Create(
+        device, compute_pipeline, VkExtent2D{config.width, config.height},
+        config.coded_extent, slot_path)));
+  }
+  return VulkanNv12ImageLoader(CF_EXPECT(VulkanNv12ImageCpuLoader::Create(
+      device, config.coded_extent, slot_path)));
+}
+
 Result<VulkanAv1FrameSlot> CreateFrameSlot(
     const std::shared_ptr<VulkanVideoDevice>& device,
+    const std::shared_ptr<const VulkanNv12ComputePipeline>& compute_pipeline,
     const VulkanAv1EncodeConfig& config,
     const vk::VideoProfileInfoKHR& cpp_profile,
     const vk::VideoProfileListInfoKHR& profile_list,
@@ -351,8 +348,8 @@ Result<VulkanAv1FrameSlot> CreateFrameSlot(
       .path = slot_path,
       .input = CF_EXPECT(
           CreateInputImage(device, config, profile_list, slot_path / "input")),
-      .staging =
-          CF_EXPECT(CreateStagingBuffer(device, config, slot_path / "staging")),
+      .input_loader = CF_EXPECT(
+          CreateFrameInputLoader(device, compute_pipeline, config, slot_path)),
       .output = CF_EXPECT(CreateBitstreamBuffer(device, config, profile_list,
                                                 slot_path / "bitstream")),
       .query_pool = CF_EXPECT(CreateFeedbackQueryPool(
@@ -363,7 +360,6 @@ Result<VulkanAv1FrameSlot> CreateFrameSlot(
           device, device->encode_queue_family(), slot_path / "encode")),
       .sync = CF_EXPECT(FrameSyncTracker::Create(
           device, config.use_timeline_semaphore, slot_path)),
-      .nv12_scratch = std::vector<uint8_t>(Nv12FrameSize(config.coded_extent)),
   };
 }
 
@@ -401,43 +397,6 @@ std::vector<vk::VideoReferenceSlotInfoKHR> BeginSlots(
   return slots;
 }
 
-// The two planes of an NV12 frame of `coded_extent` as they lie in a buffer,
-// luma first and the interleaved chroma after it, each tightly packed.
-std::array<vk::BufferImageCopy, 2> Nv12PlaneCopyRegions(
-    VkExtent2D coded_extent) {
-  return {
-      vk::BufferImageCopy{
-          .bufferOffset = 0,
-          .bufferRowLength = 0,
-          .bufferImageHeight = 0,
-          .imageSubresource =
-              {
-                  .aspectMask = vk::ImageAspectFlagBits::ePlane0,
-                  .mipLevel = 0,
-                  .baseArrayLayer = 0,
-                  .layerCount = 1,
-              },
-          .imageOffset = {0, 0, 0},
-          .imageExtent = {coded_extent.width, coded_extent.height, 1},
-      },
-      vk::BufferImageCopy{
-          .bufferOffset = static_cast<vk::DeviceSize>(coded_extent.width) *
-                          coded_extent.height,
-          .bufferRowLength = 0,
-          .bufferImageHeight = 0,
-          .imageSubresource =
-              {
-                  .aspectMask = vk::ImageAspectFlagBits::ePlane1,
-                  .mipLevel = 0,
-                  .baseArrayLayer = 0,
-                  .layerCount = 1,
-              },
-          .imageOffset = {0, 0, 0},
-          .imageExtent = {coded_extent.width / 2, coded_extent.height / 2, 1},
-      },
-  };
-}
-
 }  // namespace
 
 Result<VulkanAv1Pipeline> VulkanAv1Pipeline::Create(
@@ -466,11 +425,18 @@ Result<VulkanAv1Pipeline> VulkanAv1Pipeline::Create(
   std::vector<uint8_t> sequence_header =
       CF_EXPECT(FetchSequenceHeader(*device, *session_parameters));
 
+  std::shared_ptr<const VulkanNv12ComputePipeline> compute_pipeline;
+  if (config.use_gpu_image_conversion) {
+    compute_pipeline =
+        CF_EXPECT(VulkanNv12ComputePipeline::Create(device, root / "nv12"));
+  }
+
   std::vector<VulkanAv1FrameSlot> frame_slots;
   frame_slots.reserve(config.in_flight_slots);
   for (uint32_t i = 0; i < config.in_flight_slots; i++) {
-    frame_slots.emplace_back(CF_EXPECT(CreateFrameSlot(
-        device, config, cpp_profile, profile_list, root.Indexed("slot", i))));
+    frame_slots.emplace_back(
+        CF_EXPECT(CreateFrameSlot(device, compute_pipeline, config, cpp_profile,
+                                  profile_list, root.Indexed("slot", i))));
   }
 
   return VulkanAv1Pipeline(
@@ -564,7 +530,7 @@ Result<void> VulkanAv1Pipeline::SubmitInit(ControlSerial control_serial) {
 
 Result<void> VulkanAv1Pipeline::RecordFrame(size_t slot_index,
                                             const Av1FramePlan& plan) {
-  CF_EXPECT(RecordStagingCopy(slot_index, plan.serial));
+  CF_EXPECT(RecordInputLoad(slot_index, plan.serial));
   return RecordEncode(slot_index, plan);
 }
 
@@ -578,26 +544,17 @@ Result<void> VulkanAv1Pipeline::SubmitFrame(size_t slot_index,
   return {};
 }
 
-ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void>
-VulkanAv1Pipeline::RecordStagingCopy(size_t slot_index,
-                                     FrameSerial frame_serial) {
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> VulkanAv1Pipeline::RecordInputLoad(
+    size_t slot_index, FrameSerial frame_serial) {
   VulkanAv1FrameSlot& frame_slot = frame_slots_[slot_index];
   ScopedCommandRecorder recorder =
       CF_EXPECT(frame_slot.transfer_cmd.BeginOneTime(
           absl::StrFormat("%v", frame_serial)));
-
-  // The slot is acquired only after its prior GPU work has completed on the
-  // host, and every texel is overwritten, so discard prior contents.
-  frame_slot.input.RecordTransition(recorder.cmd(), vk::ImageLayout::eUndefined,
-                                    layouts::kInputAfterCopy, scopes::kNothing,
-                                    scopes::kCopyWrite);
-
-  const std::array<vk::BufferImageCopy, 2> regions =
-      Nv12PlaneCopyRegions(config_.coded_extent);
-  recorder.cmd().copyBufferToImage(frame_slot.staging.buffer(),
-                                   frame_slot.input.image(),
-                                   layouts::kInputAfterCopy, regions);
-
+  CF_EXPECT(std::visit(
+      [&](const auto& loader) -> Result<void> {
+        return loader.RecordLoad(recorder.cmd(), frame_slot.input);
+      },
+      frame_slot.input_loader));
   return recorder.End();
 }
 

@@ -16,10 +16,8 @@
 
 #include "cuttlefish/host/libs/gpu/vulkan_av1_encode_session.h"
 
-#include <drm/drm_fourcc.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include <algorithm>
 #include <array>
@@ -33,6 +31,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "absl/base/attributes.h"
@@ -41,7 +40,6 @@
 #include "absl/log/log.h"
 #include "absl/strings/str_cat.h"
 #include "absl/synchronization/mutex.h"
-#include "libyuv/convert_from_argb.h"
 #include "vulkan/vulkan.hpp"
 #include "vulkan/vulkan_core.h"
 
@@ -49,6 +47,8 @@
 #include "cuttlefish/host/libs/gpu/vulkan_av1_pipeline.h"
 #include "cuttlefish/host/libs/gpu/vulkan_av1_syntax.h"
 #include "cuttlefish/host/libs/gpu/vulkan_frame_sync.h"
+#include "cuttlefish/host/libs/gpu/vulkan_nv12_image_loader.h"
+#include "cuttlefish/host/libs/gpu/vulkan_resources.h"
 #include "cuttlefish/host/libs/gpu/vulkan_video_device.h"
 #include "cuttlefish/result/result.h"
 
@@ -56,7 +56,6 @@ namespace cuttlefish {
 namespace {
 
 constexpr uint64_t kFenceTimeoutNs = 5'000'000'000;
-constexpr size_t kRgbaBytesPerPixel = 4;
 
 enum class SlotOwner {
   kFree,
@@ -80,117 +79,6 @@ std::string_view ToString(SlotOwner owner) {
       return "kError";
   }
   return "kUnknown";
-}
-
-// Maps a supported 32-bit DRM fourcc pixel format to libyuv's BT.709
-// limited-range conversion matrix. libyuv names 32-bit formats in
-// little-endian word order: ABGR has R at byte 0 ([R,G,B,A] in memory) and
-// ARGB has R at byte 2 ([B,G,R,A]).
-Result<const libyuv::ArgbConstants*> Bt709MatrixForDrmFormat(
-    uint32_t drm_format) {
-  switch (drm_format) {
-    case DRM_FORMAT_ABGR8888:
-    case DRM_FORMAT_XBGR8888:
-      return &libyuv::kAbgrH709Constants;
-    case DRM_FORMAT_ARGB8888:
-    case DRM_FORMAT_XRGB8888:
-      return &libyuv::kArgbH709Constants;
-    default:
-      return CF_ERRF("Unsupported DRM pixel format: {:#x}", drm_format);
-  }
-}
-
-// Converts a packed 4-byte RGBA/BGRA frame to BT.709 limited-range NV12 using
-// libyuv, replicating the visible right/bottom edge across any alignment
-// padding added for `config.coded_extent`.
-Result<void> ConvertRgbaToNv12(const VulkanAv1FrameInput& frame,
-                               const VulkanAv1EncodeConfig& config,
-                               std::span<uint8_t> destination) {
-  const size_t visible_width = config.width;
-  const size_t visible_height = config.height;
-  const size_t coded_width = config.coded_extent.width;
-  const size_t coded_height = config.coded_extent.height;
-
-  CF_EXPECT_NE(frame.pixels.data(), nullptr, "Source pixel buffer is null");
-  CF_EXPECT_NE(destination.data(), nullptr, "Destination NV12 buffer is null");
-  CF_EXPECT_GT(visible_width, 0u, "Visible width must be positive");
-  CF_EXPECT_GT(visible_height, 0u, "Visible height must be positive");
-  CF_EXPECT_GE(coded_width, visible_width,
-               "Coded width must cover visible width");
-  CF_EXPECT_GE(coded_height, visible_height,
-               "Coded height must cover visible height");
-  CF_EXPECT_EQ(coded_width % 2, 0u, "Coded width must be even");
-  CF_EXPECT_EQ(coded_height % 2, 0u, "Coded height must be even");
-  CF_EXPECT_GE(frame.source_stride_pixels, config.width,
-               "Source stride must cover visible width");
-  const libyuv::ArgbConstants* const constants =
-      CF_EXPECT(Bt709MatrixForDrmFormat(frame.drm_format));
-
-  const size_t source_stride_bytes =
-      static_cast<size_t>(frame.source_stride_pixels) * kRgbaBytesPerPixel;
-  const size_t max_int = static_cast<size_t>(std::numeric_limits<int>::max());
-  CF_EXPECT_LE(source_stride_bytes, max_int, "Source stride exceeds int range");
-  CF_EXPECT_LE(coded_width, max_int, "Coded width exceeds int range");
-  CF_EXPECT_LE(coded_height, max_int, "Coded height exceeds int range");
-
-  const size_t min_source_bytes = (visible_height - 1) * source_stride_bytes +
-                                  visible_width * kRgbaBytesPerPixel;
-  CF_EXPECT_GE(frame.pixels.size(), min_source_bytes,
-               "Source buffer too small for frame geometry");
-
-  const size_t required_dst = coded_width * coded_height * 3 / 2;
-  CF_EXPECT_GE(destination.size(), required_dst,
-               "Destination buffer too small for NV12 frame");
-
-  uint8_t* const dst_y = destination.data();
-  uint8_t* const dst_uv = dst_y + coded_width * coded_height;
-  CF_EXPECT_EQ(
-      libyuv::ARGBToNV12Matrix(
-          frame.pixels.data(), static_cast<int>(source_stride_bytes), dst_y,
-          static_cast<int>(coded_width), dst_uv, static_cast<int>(coded_width),
-          constants, static_cast<int>(visible_width),
-          static_cast<int>(visible_height)),
-      0, "libyuv::ARGBToNV12Matrix failed");
-
-  // Replicate edge samples across alignment padding so the encoder sees flat
-  // borders instead of stale/zero padding pixels.
-  if (coded_width > visible_width) {
-    const size_t pad_cols = coded_width - visible_width;
-    for (size_t y = 0; y < visible_height; y++) {
-      uint8_t* const row = dst_y + y * coded_width;
-      memset(row + visible_width, row[visible_width - 1], pad_cols);
-    }
-  }
-  if (coded_height > visible_height) {
-    const uint8_t* const last_y_row =
-        dst_y + (visible_height - 1) * coded_width;
-    for (size_t y = visible_height; y < coded_height; y++) {
-      memcpy(dst_y + y * coded_width, last_y_row, coded_width);
-    }
-  }
-
-  const size_t visible_uv_rows = (visible_height + 1) / 2;
-  const size_t visible_uv_bytes = ((visible_width + 1) / 2) * 2;
-  if (coded_width > visible_uv_bytes) {
-    for (size_t cy = 0; cy < visible_uv_rows; cy++) {
-      uint8_t* const uv_row = dst_uv + cy * coded_width;
-      const uint8_t u = uv_row[visible_uv_bytes - 2];
-      const uint8_t v = uv_row[visible_uv_bytes - 1];
-      for (size_t x = visible_uv_bytes; x < coded_width; x += 2) {
-        uv_row[x] = u;
-        uv_row[x + 1] = v;
-      }
-    }
-  }
-  const size_t coded_uv_rows = coded_height / 2;
-  if (coded_uv_rows > visible_uv_rows) {
-    const uint8_t* const last_uv_row =
-        dst_uv + (visible_uv_rows - 1) * coded_width;
-    for (size_t cy = visible_uv_rows; cy < coded_uv_rows; cy++) {
-      memcpy(dst_uv + cy * coded_width, last_uv_row, coded_width);
-    }
-  }
-  return {};
 }
 
 struct VulkanBitstreamRange {
@@ -225,8 +113,11 @@ bool ProbeVulkanAv1Encode() {
   LOG(INFO) << "Vulkan AV1 encode available, up to " << max_extent.width << "x"
             << max_extent.height
             << ((*device)->supports_timeline_semaphore()
-                    ? " (timeline semaphores supported)"
-                    : " (binary semaphores only)");
+                    ? " (timeline semaphores"
+                    : " (binary semaphores only")
+            << ((*device)->supports_gpu_image_conversion()
+                    ? ", GPU NV12 conversion)"
+                    : ", CPU NV12 conversion)");
   return true;
 }
 
@@ -492,11 +383,16 @@ struct VulkanAv1EncodeSession::Impl {
                                   VulkanRateControlState target_rate) {
     VulkanAv1FrameSlot& slot = pipeline_.slot(slot_index);
     const Av1FramePlan plan = PlanNextFrame(key_frame_requested, target_rate);
-
-    // Convert RGBA into cacheable host scratch first, then copy linearly into
-    // write-combined staging memory to avoid scattered WC byte writes.
-    CF_EXPECT(ConvertRgbaToNv12(frame, pipeline_.config(), slot.nv12_scratch));
-    CF_EXPECT(slot.staging.WriteAndFlush(slot.nv12_scratch));
+    const Nv12SourceFrame source = {
+        .pixels = frame.pixels,
+        .visible_width = pipeline_.config().width,
+        .visible_height = pipeline_.config().height,
+        .source_stride_pixels = frame.source_stride_pixels,
+        .drm_format = frame.drm_format,
+    };
+    CF_EXPECT(std::visit(
+        [&](auto& loader) -> Result<void> { return loader.Stage(source); },
+        slot.input_loader));
 
     // Record both stages before touching any GPU queue so any recording error
     // aborts cleanly without leaving partial work in flight.
@@ -699,6 +595,8 @@ Result<std::unique_ptr<VulkanAv1EncodeSession>> VulkanAv1EncodeSession::Create(
             << ", sb=" << (config.use_128x128_superblock ? 128 : 64)
             << ", slots=" << config.in_flight_slots << ", sync="
             << (config.use_timeline_semaphore ? "timeline" : "binary")
+            << ", conversion="
+            << (config.use_gpu_image_conversion ? "gpu" : "cpu")
             << (config.inter_frames_supported ? "" : ", intra only");
 
   std::unique_ptr<Impl> impl =
