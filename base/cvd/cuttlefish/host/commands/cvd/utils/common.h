@@ -56,4 +56,7 @@ std::string AssemblyDirFromHome(const std::string& group_home_dir);
 Result<std::string> AndroidHostPath(
     const std::unordered_map<std::string, std::string>& env);
 
+std::string DefaultHostPath(
+    const std::unordered_map<std::string, std::string>& envs);
+
 }  // namespace cuttlefish
