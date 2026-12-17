@@ -269,8 +269,8 @@ std::string NoGroupMessage(const CommandRequest& request) {
 
 Result<TerminalSize> GetTerminalSize() {
   struct winsize w;
-  CF_EXPECT(ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != -1,
-            "Failed to get terminal size: " << strerror(errno));
+  CF_EXPECTF(ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != -1,
+             "Failed to get terminal size: {}", strerror(errno));
   return TerminalSize{.rows = w.ws_row, .columns = w.ws_col};
 }
 
