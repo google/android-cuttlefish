@@ -15,9 +15,18 @@
 
 #include "cuttlefish/host/commands/secure_env/suspend_resume_handler.h"
 
+#include <stdint.h>
+
+#include <thread>
+#include <utility>
+
 #include "absl/log/log.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/host/libs/command_util/runner/defs.h"
+#include "cuttlefish/host/libs/command_util/runner/run_cvd.pb.h"
 #include "cuttlefish/host/libs/command_util/util.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
