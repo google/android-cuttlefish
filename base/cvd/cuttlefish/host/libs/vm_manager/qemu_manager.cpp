@@ -369,9 +369,9 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   auto pstore_size_bytes = 0;
   if (FileExists(PstorePath(instance))) {
     pstore_size_bytes = FileSize(PstorePath(instance));
-    CF_EXPECT((pstore_size_bytes & (1024 * 1024 - 1)) == 0,
-              PstorePath(instance) << " file size (" << pstore_size_bytes
-                                   << ") not a multiple of 1MB");
+    CF_EXPECTF((pstore_size_bytes & (1024 * 1024 - 1)) == 0,
+               "{} file size ({}) not a multiple of 1MB", PstorePath(instance),
+               pstore_size_bytes);
   }
 
   const bool arm_pmem_supported =
@@ -690,16 +690,15 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
     add_hvc_sink();
   }
 
-  CF_EXPECT(
+  CF_EXPECTF(
       hvc_num + disk_num == VmManager::kMaxDisks + VmManager::kDefaultNumHvcs,
-      "HVC count (" << hvc_num << ") + disk count (" << disk_num << ") "
-                    << "is not the expected total of "
-                    << VmManager::kMaxDisks + VmManager::kDefaultNumHvcs
-                    << " devices");
+      "HVC count ({}) + disk count ({}) is not the expected total of {} "
+      "devices",
+      hvc_num, disk_num, VmManager::kMaxDisks + VmManager::kDefaultNumHvcs);
 
-  CF_EXPECT(VmManager::kMaxDisks >= disk_num,
-            "Provided too many disks (" << disk_num << "), maximum "
-                                        << VmManager::kMaxDisks << "supported");
+  CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
+             "Provided too many disks ({}), maximum {}supported", disk_num,
+             VmManager::kMaxDisks);
   size_t i = 0;
   for (const auto& disk : instance.virtual_disk_paths()) {
     if (instance.vhost_user_block()) {
