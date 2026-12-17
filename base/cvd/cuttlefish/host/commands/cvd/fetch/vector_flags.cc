@@ -103,9 +103,9 @@ Result<int> VectorFlags::NumberOfBuilds() const {
       continue;
     }
     if (number_of_builds) {
-      CF_EXPECT(
-          flag_size == *number_of_builds,
-          "Mismatched flag lengths: " << *number_of_builds << "," << flag_size);
+      CF_EXPECTF(flag_size == *number_of_builds,
+                 "Mismatched flag lengths: {},{}", *number_of_builds,
+                 flag_size);
     }
     number_of_builds = flag_size;
   }
