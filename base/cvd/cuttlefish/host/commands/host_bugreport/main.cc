@@ -81,8 +81,8 @@ Result<void> AddNetsimdLogs(WritableZip& archive) {
 Result<void> CreateDeviceBugreport(
     const CuttlefishConfig::InstanceSpecific& ins, const std::string& out_dir) {
   std::string adb_bin_path = HostBinaryPath("adb");
-  CF_EXPECT(FileExists(adb_bin_path),
-            "adb binary not found at: " << adb_bin_path);
+  CF_EXPECTF(FileExists(adb_bin_path), "adb binary not found at: {}",
+             adb_bin_path);
   Command connect_cmd("timeout");
   connect_cmd.SetWorkingDirectory(
       "/");  // Use a deterministic working directory
