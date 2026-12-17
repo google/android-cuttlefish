@@ -99,11 +99,9 @@ cf_cc_library(
         "wayland_surface.h",
         "wayland_surfaces.h",
     ],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/libs/wayland:wayland_dmabuf",
         "//cuttlefish/host/libs/wayland:wayland_server_callbacks",
-        "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
         "@libdrm//:libdrm_fourcc",
         "@wayland//:wayland_server",
