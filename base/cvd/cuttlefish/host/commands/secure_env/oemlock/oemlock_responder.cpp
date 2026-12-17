@@ -92,10 +92,9 @@ Result<void> OemLockResponder::ProcessMessage() {
                   "Failed to allocate message for oemlock response");
     memcpy(message->payload, &result, sizeof(bool));
     VLOG(0) << "Sending oemlock response";
-    CF_EXPECT(channel_.SendResponse(*message),
-              "Could not answer to "
-                  << reinterpret_cast<uint32_t>(request->command)
-                  << " request");
+    CF_EXPECTF(channel_.SendResponse(*message),
+               "Could not answer to {} request",
+               reinterpret_cast<uint32_t>(request->command));
   }
 
   return {};
