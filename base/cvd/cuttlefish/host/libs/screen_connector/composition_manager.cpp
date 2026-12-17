@@ -29,9 +29,11 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <limits>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -40,12 +42,14 @@
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
-#include "drm/drm_fourcc.h"
-#include "libyuv.h"
+#include "fmt/format.h"
+#include "libyuv/planar_functions.h"
 
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/screen_connector/ring_buffer_manager.h"
+#include "cuttlefish/host/libs/screen_connector/video_frame_buffer.h"
 #include "cuttlefish/host/libs/wayland/wayland_server_callbacks.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
