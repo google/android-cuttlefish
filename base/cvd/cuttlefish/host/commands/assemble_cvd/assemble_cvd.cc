@@ -123,11 +123,11 @@ Result<void> SaveConfig(const CuttlefishConfig& tmp_config_obj) {
   auto config_file = GetConfigFilePath(tmp_config_obj);
   auto config_link = GetGlobalConfigFileLink();
   // Save the config object before starting any host process
-  CF_EXPECT(tmp_config_obj.SaveToFile(config_file),
-            "Failed to save to \"" << config_file << "\"");
+  CF_EXPECTF(tmp_config_obj.SaveToFile(config_file), "Failed to save to \"{}\"",
+             config_file);
   auto legacy_config_file = GetLegacyConfigFilePath(tmp_config_obj);
-  CF_EXPECT(tmp_config_obj.SaveToFile(legacy_config_file),
-            "Failed to save to \"" << legacy_config_file << "\"");
+  CF_EXPECTF(tmp_config_obj.SaveToFile(legacy_config_file),
+             "Failed to save to \"{}\"", legacy_config_file);
 
   setenv(kCuttlefishConfigEnvVarName, config_file.c_str(), true);
   // TODO(schuffelen): Find alternative for host-sandboxing mode
@@ -198,8 +198,8 @@ Result<void> CreateLegacySymlinks(
     auto symlink_location = instance.PerInstancePath(log_file);
     auto log_target = "logs/" + log_file;  // Relative path
     if (FileExists(symlink_location, /* follow_symlinks */ false)) {
-      CF_EXPECT(RemoveFile(symlink_location),
-                "Failed to remove symlink " << symlink_location);
+      CF_EXPECTF(RemoveFile(symlink_location), "Failed to remove symlink {}",
+                 symlink_location);
     }
     CF_EXPECT(Symlink(log_target, symlink_location));
   }
@@ -215,8 +215,9 @@ Result<void> CreateLegacySymlinks(
   if (DirectoryExists(legacy_instance_path, /* follow_symlinks */ false)) {
     CF_EXPECT(RecursivelyRemoveDirectory(legacy_instance_path));
   } else if (FileExists(legacy_instance_path, /* follow_symlinks */ false)) {
-    CF_EXPECT(RemoveFile(legacy_instance_path),
-              "Failed to remove instance_dir symlink " << legacy_instance_path);
+    CF_EXPECTF(RemoveFile(legacy_instance_path),
+               "Failed to remove instance_dir symlink {}",
+               legacy_instance_path);
   }
   // TODO(schuffelen): Find alternative for host-sandboxing mode
   if (!InSandbox()) {
@@ -548,8 +549,8 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
   if (DirectoryExists(FLAGS_assembly_dir, /* follow_symlinks */ false)) {
     CF_EXPECT(RecursivelyRemoveDirectory(FLAGS_assembly_dir));
   } else if (FileExists(FLAGS_assembly_dir, /* follow_symlinks */ false)) {
-    CF_EXPECT(RemoveFile(FLAGS_assembly_dir),
-              "Failed to remove file" << FLAGS_assembly_dir);
+    CF_EXPECTF(RemoveFile(FLAGS_assembly_dir), "Failed to remove file{}",
+               FLAGS_assembly_dir);
   }
   // TODO(schuffelen): Find alternative for host-sandboxing mode
   if (!InSandbox()) {
@@ -559,8 +560,8 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
   std::string first_instance = config->Instances()[0].instance_dir();
   std::string double_legacy_instance_dir = FLAGS_instance_dir + "_runtime";
   if (FileExists(double_legacy_instance_dir, /* follow_symlinks */ false)) {
-    CF_EXPECT(RemoveFile(double_legacy_instance_dir),
-              "Failed to remove symlink " << double_legacy_instance_dir);
+    CF_EXPECTF(RemoveFile(double_legacy_instance_dir),
+               "Failed to remove symlink {}", double_legacy_instance_dir);
   }
   // TODO(schuffelen): Find alternative for host-sandboxing mode
   if (!InSandbox()) {
