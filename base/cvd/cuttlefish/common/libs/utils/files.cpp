@@ -186,8 +186,7 @@ Result<void> EnsureSymlink(const std::string& target, const std::string& link) {
   if (DirectoryExists(link, /* follow_symlinks */ false)) {
     CF_EXPECTF(RecursivelyRemoveDirectory(link),
                "Failed to remove legacy directory \"{}\"", link);
-  }
-  if (FileExists(link, /* follow_symlinks */ false)) {
+  } else if (FileExists(link, /* follow_symlinks */ false)) {
     CF_EXPECTF(RemoveFile(link), "Failed to remove file \"{}\": {}", link,
                StrError());
   }
