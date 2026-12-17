@@ -14,7 +14,6 @@ cf_cc_library(
     hdrs = [
         "xdg.h",
     ],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/fs:fd",
@@ -29,5 +28,6 @@ cf_cc_library(
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@android_system_libbase//:file_logging",
+        "@fmt",
     ],
 )
