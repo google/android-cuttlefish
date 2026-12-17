@@ -16,6 +16,7 @@
 
 #include "cuttlefish/host/libs/location/GpxParser.h"
 
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -24,7 +25,10 @@
 #include <utility>
 
 #include "libxml/parser.h"
+#include "libxml/xmlmemory.h"
+#include "libxml/xmlstring.h"
 
+#include "cuttlefish/host/libs/location/GpsFix.h"
 #include "cuttlefish/host/libs/location/StringParse.h"
 
 // format an error message
