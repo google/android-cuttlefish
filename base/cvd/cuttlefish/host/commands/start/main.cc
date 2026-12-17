@@ -13,9 +13,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <fcntl.h>
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -27,8 +29,10 @@
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 #include "absl/strings/match.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
+#include "absl/strings/strip.h"
 #include "android-base/file.h"
 #include "fmt/format.h"
 #include "gflags/gflags.h"
@@ -58,6 +62,7 @@
 #include "cuttlefish/process/managed_stdio.h"
 #include "cuttlefish/process/proc_file_utils.h"
 #include "cuttlefish/process/subprocess.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {

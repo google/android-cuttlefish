@@ -33,7 +33,6 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/fs:fd",
@@ -60,6 +59,7 @@ cf_cc_binary(
         "//cuttlefish/process:proc_file_utils",
         "//cuttlefish/process:subprocess",
         "//cuttlefish/process:subprocess_options",
+        "//cuttlefish/result",
         "@abseil-cpp//absl/base:no_destructor",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
