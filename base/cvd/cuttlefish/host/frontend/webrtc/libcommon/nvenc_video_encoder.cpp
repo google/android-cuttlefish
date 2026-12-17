@@ -179,21 +179,21 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitCuda() {
   cuda_ = CF_EXPECT(TryLoadCuda(), "CUDA not available");
 
   shared_context_ = CudaContext::Get(kGpuDeviceId);
-  CF_EXPECT(shared_context_ != nullptr,
-            "Failed to get CUDA context for device " << kGpuDeviceId);
+  CF_EXPECTF(shared_context_ != nullptr,
+             "Failed to get CUDA context for device {}", kGpuDeviceId);
   cuda_context_ = shared_context_->get();
 
   ScopedCudaContext scope(*shared_context_);
   CF_EXPECT(scope.ok(), "Failed to push CUDA context");
 
   CUresult err = cuda_->cuStreamCreate(&cuda_stream_, CU_STREAM_NON_BLOCKING);
-  CF_EXPECT(err == CUDA_SUCCESS,
-            "cuStreamCreate failed: " << GetCudaErrorStr(cuda_, err));
+  CF_EXPECTF(err == CUDA_SUCCESS, "cuStreamCreate failed: {}",
+             GetCudaErrorStr(cuda_, err));
 
   err = cuda_->cuMemAllocPitch(&d_rgba_buffer_, &rgba_pitch_, width_ * 4,
                                height_, 4);
-  CF_EXPECT(err == CUDA_SUCCESS,
-            "cuMemAllocPitch failed: " << GetCudaErrorStr(cuda_, err));
+  CF_EXPECTF(err == CUDA_SUCCESS, "cuMemAllocPitch failed: {}",
+             GetCudaErrorStr(cuda_, err));
 
   VLOG(1) << "InitCuda: CUDA resources allocated, pitch=" << rgba_pitch_;
   return {};
@@ -214,8 +214,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitNvenc() {
   void* raw_encoder = nullptr;
   NVENCSTATUS status =
       nvenc_funcs_->nvEncOpenEncodeSessionEx(&open_params, &raw_encoder);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "nvEncOpenEncodeSessionEx failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncOpenEncodeSessionEx failed: {}",
+             static_cast<int>(status));
   encoder_ = NvencEncoderHandle(raw_encoder, NvencEncoderDeleter{nvenc_funcs_});
 
   stored_encode_config_ = {NV_ENC_CONFIG_VER};
@@ -241,8 +241,9 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitNvenc() {
       encoder_.get(), stored_init_params_.encodeGUID,
       stored_init_params_.presetGUID, stored_init_params_.tuningInfo,
       &preset_config);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "nvEncGetEncodePresetConfigEx failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS,
+             "nvEncGetEncodePresetConfigEx failed: {}",
+             static_cast<int>(status));
 
   stored_encode_config_ = preset_config.presetCfg;
   stored_encode_config_.version = NV_ENC_CONFIG_VER;
@@ -262,14 +263,14 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::InitNvenc() {
 
   status = nvenc_funcs_->nvEncInitializeEncoder(encoder_.get(),
                                                 &stored_init_params_);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "nvEncInitializeEncoder failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncInitializeEncoder failed: {}",
+             static_cast<int>(status));
 
   NV_ENC_CREATE_BITSTREAM_BUFFER create_bs = {
       NV_ENC_CREATE_BITSTREAM_BUFFER_VER};
   status = nvenc_funcs_->nvEncCreateBitstreamBuffer(encoder_.get(), &create_bs);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "nvEncCreateBitstreamBuffer failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncCreateBitstreamBuffer failed: {}",
+             static_cast<int>(status));
   nvenc_output_bitstream_ = create_bs.bitstreamBuffer;
 
   LOG(INFO) << "NVENC initialized: " << config_.implementation_name << " "
@@ -302,8 +303,8 @@ NvencVideoEncoder::RegisterInputResource(uint32_t pixel_format) {
 
   NVENCSTATUS status =
       nvenc_funcs_->nvEncRegisterResource(encoder_.get(), &reg_res);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "nvEncRegisterResource failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncRegisterResource failed: {}",
+             static_cast<int>(status));
 
   nvenc_input_buffer_ = reg_res.registeredResource;
   nvenc_input_format_ = nvenc_fmt;
@@ -410,15 +411,14 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::EncodeInner(
     return {};
   }
 
-  CF_EXPECT(frame.width() == width_ && frame.height() == height_,
-            "Resolution changed from " << width_ << "x" << height_ << " to "
-                                       << frame.width() << "x"
-                                       << frame.height());
+  CF_EXPECTF(frame.width() == width_ && frame.height() == height_,
+             "Resolution changed from {}x{} to {}x{}", width_, height_,
+             frame.width(), frame.height());
 
   webrtc::scoped_refptr<webrtc::VideoFrameBuffer> buffer =
       frame.video_frame_buffer();
-  CF_EXPECT(buffer->type() == webrtc::VideoFrameBuffer::Type::kNative,
-            "Non-native buffer type: " << static_cast<int>(buffer->type()));
+  CF_EXPECTF(buffer->type() == webrtc::VideoFrameBuffer::Type::kNative,
+             "Non-native buffer type: {}", static_cast<int>(buffer->type()));
 
   AbgrBuffer* const rgba_buf = static_cast<AbgrBuffer*>(buffer.get());
   const uint32_t pixel_format = rgba_buf->PixelFormat();
@@ -427,8 +427,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::EncodeInner(
                         pixel_format == DRM_FORMAT_XRGB8888);
   const bool is_abgr = (pixel_format == DRM_FORMAT_ABGR8888 ||
                         pixel_format == DRM_FORMAT_XBGR8888);
-  CF_EXPECT(is_argb || is_abgr,
-            "Unsupported pixel format: 0x" << std::hex << pixel_format);
+  CF_EXPECTF(is_argb || is_abgr, "Unsupported pixel format: 0x{:x}",
+             pixel_format);
 
   std::vector<webrtc::ScalableVideoController::LayerFrameConfig> layer_frames;
   webrtc::EncodedImage encoded_image;
@@ -459,21 +459,20 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::EncodeInner(
     copy_desc.Height = height_;
 
     CUresult cuda_err = cuda_->cuMemcpy2DAsync(&copy_desc, cuda_stream_);
-    CF_EXPECT(cuda_err == CUDA_SUCCESS,
-              "cuMemcpy2DAsync failed: " << GetCudaErrorStr(cuda_, cuda_err));
+    CF_EXPECTF(cuda_err == CUDA_SUCCESS, "cuMemcpy2DAsync failed: {}",
+               GetCudaErrorStr(cuda_, cuda_err));
 
     cuda_err = cuda_->cuStreamSynchronize(cuda_stream_);
-    CF_EXPECT(
-        cuda_err == CUDA_SUCCESS,
-        "cuStreamSynchronize failed: " << GetCudaErrorStr(cuda_, cuda_err));
+    CF_EXPECTF(cuda_err == CUDA_SUCCESS, "cuStreamSynchronize failed: {}",
+               GetCudaErrorStr(cuda_, cuda_err));
 
     // Map input resource
     NV_ENC_MAP_INPUT_RESOURCE map_input = {NV_ENC_MAP_INPUT_RESOURCE_VER};
     map_input.registeredResource = nvenc_input_buffer_;
     NVENCSTATUS status =
         nvenc_funcs_->nvEncMapInputResource(encoder_.get(), &map_input);
-    CF_EXPECT(status == NV_ENC_SUCCESS,
-              "nvEncMapInputResource failed: " << status);
+    CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncMapInputResource failed: {}",
+               static_cast<int>(status));
 
     // Encode picture
     NV_ENC_PIC_PARAMS pic_params = {NV_ENC_PIC_PARAMS_VER};
@@ -520,8 +519,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> NvencVideoEncoder::EncodeInner(
     lock_bs.doNotWait = 0;
 
     status = nvenc_funcs_->nvEncLockBitstream(encoder_.get(), &lock_bs);
-    CF_EXPECT(status == NV_ENC_SUCCESS,
-              "nvEncLockBitstream failed: " << status);
+    CF_EXPECTF(status == NV_ENC_SUCCESS, "nvEncLockBitstream failed: {}",
+               static_cast<int>(status));
 
     // Create copies the data, so we can unlock immediately after.
     encoded_image.SetEncodedData(webrtc::EncodedImageBuffer::Create(
