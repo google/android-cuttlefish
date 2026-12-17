@@ -16,16 +16,12 @@
 
 #pragma once
 
-#include <atomic>
-#include <cstdint>
-#include <functional>
-#include <future>
+#include <condition_variable>
 #include <memory>
-#include <string>
+#include <mutex>
 #include <thread>
 
 #include "cuttlefish/host/libs/wayland/wayland_server_callbacks.h"
-#include "cuttlefish/host/libs/wayland/wayland_surfaces.h"
 
 namespace wayland {
 
