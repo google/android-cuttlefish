@@ -9,10 +9,10 @@ cf_build_test(name = "instance")
 cf_cc_test(
     name = "boot_configs_test",
     srcs = ["boot_configs_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
         "//cuttlefish/result:result_matchers",
+        "@jsoncpp",
     ],
 )
 
