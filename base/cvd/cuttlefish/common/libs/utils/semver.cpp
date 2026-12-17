@@ -46,12 +46,15 @@ Result<SemVer> ParseSemVer(absl::string_view str) {
   CF_EXPECT_EQ(matches.size(), 6);
 
   SemVer semver;
-  CF_EXPECTF(absl::SimpleAtoi(matches[1].str(), &semver.major),
-             "Failed to parse int from {}", matches[1].str());
-  CF_EXPECTF(absl::SimpleAtoi(matches[2].str(), &semver.minor),
-             "Failed to parse int from {}", matches[2].str());
-  CF_EXPECTF(absl::SimpleAtoi(matches[3].str(), &semver.patch),
-             "Failed to parse int from {}", matches[3].str());
+  const absl::string_view major(matches[1].first, matches[1].second);
+  CF_EXPECTF(absl::SimpleAtoi(major, &semver.major),
+             "Failed to parse int from {}", major);
+  const absl::string_view minor(matches[2].first, matches[2].second);
+  CF_EXPECTF(absl::SimpleAtoi(minor, &semver.minor),
+             "Failed to parse int from {}", minor);
+  const absl::string_view patch(matches[3].first, matches[3].second);
+  CF_EXPECTF(absl::SimpleAtoi(patch, &semver.patch),
+             "Failed to parse int from {}", patch);
   semver.prerelease = matches[4].str();
   semver.build_metadata = matches[5].str();
   return semver;
