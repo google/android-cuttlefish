@@ -16,17 +16,21 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_server.h"
 
+#include <mutex>
+#include <thread>
+#include <utility>
+
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 #include "wayland-server-core.h"
-#include "wayland-server-protocol.h"
 
 #include "cuttlefish/host/libs/wayland/wayland_compositor.h"
 #include "cuttlefish/host/libs/wayland/wayland_dmabuf.h"
 #include "cuttlefish/host/libs/wayland/wayland_seat.h"
+#include "cuttlefish/host/libs/wayland/wayland_server_callbacks.h"
 #include "cuttlefish/host/libs/wayland/wayland_shell.h"
 #include "cuttlefish/host/libs/wayland/wayland_subcompositor.h"
-#include "cuttlefish/host/libs/wayland/wayland_surface.h"
+#include "cuttlefish/host/libs/wayland/wayland_surfaces.h"
 #include "cuttlefish/host/libs/wayland/wayland_virtio_gpu_metadata.h"
 
 namespace wayland {

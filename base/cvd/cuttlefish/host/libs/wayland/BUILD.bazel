@@ -46,7 +46,6 @@ cf_cc_library(
     name = "wayland_server",
     srcs = ["wayland_server.cpp"],
     hdrs = ["wayland_server.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/libs/wayland:wayland_compositor",
         "//cuttlefish/host/libs/wayland:wayland_dmabuf",
