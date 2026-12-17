@@ -16,8 +16,12 @@
 
 #include "cuttlefish/host/commands/cvd/instances/run_cvd_proc_collector.h"
 
+#include <sys/types.h>
+#include <unistd.h>
+
 #include <cctype>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -36,6 +40,7 @@
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/process/proc_file_utils.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
