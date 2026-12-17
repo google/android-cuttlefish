@@ -20,7 +20,7 @@
 #include <string>
 
 #include "absl/strings/string_view.h"
-#include "google/protobuf/util/json_util.h"
+#include "google/protobuf/json/json.h"
 #include "json/value.h"
 #include "json/writer.h"
 
@@ -29,7 +29,7 @@
 #include "cuttlefish/host/commands/cvd/cli/parser/load_config.pb.h"
 #include "cuttlefish/result/result.h"
 
-using google::protobuf::util::MessageToJsonString;
+using google::protobuf::json::MessageToJsonString;
 
 namespace cuttlefish {
 
