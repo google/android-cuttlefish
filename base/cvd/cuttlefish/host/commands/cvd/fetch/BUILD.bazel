@@ -238,7 +238,6 @@ cf_cc_library(
     srcs = ["fetch_cvd.cc"],
     hdrs = ["fetch_cvd.h"],
     copts = COPTS + ["-Werror=sign-compare"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:archive",
         "//cuttlefish/common/libs/utils:contains",
@@ -260,17 +259,19 @@ cf_cc_library(
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/host/libs/tracing",
         "//cuttlefish/host/libs/web:android_build",
+        "//cuttlefish/host/libs/web:build_api",
         "//cuttlefish/host/libs/web:chrome_os_build_string",
         "//cuttlefish/host/libs/web:luci_build_api",
         "//cuttlefish/host/libs/web:url_namespace",
         "//cuttlefish/host/libs/web/android_build_string",
         "//cuttlefish/host/libs/zip/libzip_cc:archive",
-        "//cuttlefish/io",
+        "//cuttlefish/io:reader_seeker",
         "//cuttlefish/io:string",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+        "@fmt",
     ],
 )
 
