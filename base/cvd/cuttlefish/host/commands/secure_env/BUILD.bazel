@@ -63,7 +63,6 @@ cf_cc_library(
     name = "worker_thread_loop_body",
     srcs = ["worker_thread_loop_body.cpp"],
     hdrs = ["worker_thread_loop_body.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/commands/secure_env:suspend_resume_handler",
