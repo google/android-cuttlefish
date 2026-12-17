@@ -80,15 +80,14 @@ Result<bool> UseStaticDefaults(const std::optional<std::string>& flag) {
   /* Is the flag value well-formed? */
   LOG(INFO) << "Looking for metadata value from flag " << flag.value();
   Result<std::pair<std::string, std::string>> kv =
-      CF_EXPECT(ParseKeyValueFlag(flag.value()),
-                "Couldn't parse key-value pair to find in metadata, "
-                "got: "
-                    << flag.value());
+      CF_EXPECTF(ParseKeyValueFlag(flag.value()),
+                 "Couldn't parse key-value pair to find in metadata, got: {}",
+                 flag.value());
 
   /* Does the key exist? If so, then get the value. */
   std::string actual =
-      CF_EXPECT(MetadataValue(kv->first),
-                "Couldn't get value at metadata path " << kv->first);
+      CF_EXPECTF(MetadataValue(kv->first),
+                 "Couldn't get value at metadata path {}", kv->first);
   std::string expected = kv->second;
 
   /* Is the value expected? */
