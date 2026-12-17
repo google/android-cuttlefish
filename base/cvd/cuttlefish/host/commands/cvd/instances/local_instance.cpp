@@ -296,12 +296,9 @@ Result<SharedFD> LocalInstance::GetLauncherMonitor(
   CF_EXPECTF(monitor_path.size() < sizeof(sockaddr_un::sun_path),
              "Launcher monitor socket path ({}) exceeds AF_UNIX limit",
              monitor_path);
-  SharedFD monitor = SharedFD::SocketLocalClient(monitor_path, false,
-                                                 SOCK_STREAM, timeout.count());
-  CF_EXPECTF(monitor->IsOpen(),
-             "Failed to connect to instance monitor socket ({}): {}",
-             monitor_path, monitor->StrError());
-  return monitor;
+  return CF_EXPECTF(
+      Fd::SocketLocalClient(monitor_path, false, SOCK_STREAM, timeout.count()),
+      "Failed to connect to instance monitor socket ({})", monitor_path);
 }
 
 Result<std::vector<std::string>> LocalInstance::LogsFilenames() const {

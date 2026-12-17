@@ -24,6 +24,7 @@
 #include <string>
 #include <utility>
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
@@ -79,12 +80,9 @@ Result<SharedFD> GetLauncherMonitorFromInstance(
   std::string monitor_path = LauncherMonitorSocketPath(instance_config);
   CF_EXPECT(!monitor_path.empty(), "No path to launcher monitor found");
 
-  SharedFD monitor_socket = SharedFD::SocketLocalClient(
-      monitor_path.c_str(), false, SOCK_STREAM, timeout_seconds);
-  CF_EXPECT(monitor_socket->IsOpen(),
-            "Unable to connect to launcher monitor at "
-                << monitor_path << ":" << monitor_socket->StrError());
-  return monitor_socket;
+  return CF_EXPECT(
+      Fd::SocketLocalClient(monitor_path, false, SOCK_STREAM, timeout_seconds),
+      "Unable to connect to launcher monitor at " << monitor_path);
 }
 
 Result<SharedFD> GetLauncherMonitor(const CuttlefishConfig& config,

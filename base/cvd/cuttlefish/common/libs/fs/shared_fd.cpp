@@ -200,12 +200,6 @@ SharedFD SharedFD::SocketLocalClient(const std::string& name, bool abstract,
   return Fd::SocketLocalClient(name, abstract, in_type).value_or(Fd());
 }
 
-SharedFD SharedFD::SocketLocalClient(const std::string& name, bool abstract,
-                                     int in_type, int timeout_seconds) {
-  return Fd::SocketLocalClient(name, abstract, in_type, timeout_seconds)
-      .value_or(Fd());
-}
-
 SharedFD SharedFD::SocketLocalClient(int port, int type) {
   return Fd::SocketLocalClient(port, type).value_or(Fd());
 }
