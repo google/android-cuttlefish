@@ -46,7 +46,6 @@ class InstanceDatabase {
     // instance name is the only element in the set (therefore if more than one
     // name is given it'll match no instances).
     std::unordered_set<std::string> instance_names;
-    bool Empty() const;
   };
 
   InstanceDatabase(const std::string& backing_file);
