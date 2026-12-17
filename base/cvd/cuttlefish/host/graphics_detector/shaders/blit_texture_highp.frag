@@ -1,5 +1,8 @@
 #version 460
 
+precision highp float;
+precision highp int;
+
 layout(set = 0, binding = 0) uniform highp sampler2D uTexture;
 
 layout(location = 0) noperspective in vec2 iUV;
