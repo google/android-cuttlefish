@@ -15,6 +15,8 @@
  */
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_security_configs.h"
 
+#include <stddef.h>
+
 #include <algorithm>
 #include <string>
 #include <vector>
