@@ -1,3 +1,9 @@
+cuttlefish-common (1.60.2) unstable; urgency=medium
+
+  * Add a flag to share BoringSSL separately by @3405691582 in https://github.com/google/android-cuttlefish/pull/3891
+
+ -- 3405691582 <dsk@google.com>  Thu, 17 Dec 2026 15:51:39 +0000
+
 cuttlefish-common (1.60.1) unstable; urgency=medium
 
   * assemble_cvd: Gate default Weaver HAL on secure_env support by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3819
