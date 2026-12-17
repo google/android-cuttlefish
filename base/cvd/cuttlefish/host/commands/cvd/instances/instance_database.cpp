@@ -95,10 +95,6 @@ bool GroupMatches(const cvd::InstanceGroup& group,
 
 }  // namespace
 
-bool InstanceDatabase::Filter::Empty() const {
-  return !instance_id && !group_name && instance_names.empty();
-}
-
 InstanceDatabase::InstanceDatabase(const std::string& backing_file)
     : viewer_(backing_file) {}
 
