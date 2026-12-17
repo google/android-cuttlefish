@@ -292,8 +292,8 @@ Result<LogSeverity> ToSeverity(absl::string_view value) {
     return it->second;
   }
   int value_int;
-  CF_EXPECT(absl::SimpleAtoi(value, &value_int),
-            "Unable to determine severity from \"" << value << "\"");
+  CF_EXPECTF(absl::SimpleAtoi(value, &value_int),
+             "Unable to determine severity from \"{}\"", value);
   for (const auto& [name, value] : string_to_severity) {
     if (static_cast<int>(value) == value_int) {
       return value;
