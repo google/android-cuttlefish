@@ -50,7 +50,6 @@ struct Parsed {
   bool auto_suspend = false;
   std::optional<LogSeverity> verbosity_level;
 };
-Result<Parsed> Parse(int argc, char** argv);
 Result<Parsed> Parse(std::vector<std::string>& args);
 
 }  // namespace cuttlefish
