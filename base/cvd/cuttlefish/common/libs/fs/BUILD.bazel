@@ -108,7 +108,6 @@ cf_cc_library(
 cf_cc_test(
     name = "fs_test",
     srcs = ["shared_fd_test.cpp"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
     ],
