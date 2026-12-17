@@ -19,7 +19,6 @@
 #include <stdint.h>
 
 #include <chrono>
-#include <mutex>
 
 #include "absl/log/check.h"
 #include "drm/drm_fourcc.h"
@@ -51,15 +50,11 @@ Surface::Surface(Surfaces& surfaces) : surfaces_(surfaces) {
 }
 
 Surface::~Surface() {
-  {
-    std::unique_lock<std::mutex> lock(state_mutex_);
-    FrameCallback* callback = nullptr;
-    FrameCallback* tmp = nullptr;
-    wl_list_for_each_safe(callback, tmp, &state_.pending_frame_callbacks,
-                          link) {
-      wl_list_remove(&callback->link);
-      wl_list_init(&callback->link);
-    }
+  FrameCallback* callback = nullptr;
+  FrameCallback* tmp = nullptr;
+  wl_list_for_each_safe(callback, tmp, &state_.pending_frame_callbacks, link) {
+    wl_list_remove(&callback->link);
+    wl_list_init(&callback->link);
   }
   if (state_.virtio_gpu_metadata_.scanout_id.has_value()) {
     const uint32_t display_number = *state_.virtio_gpu_metadata_.scanout_id;
@@ -67,24 +62,17 @@ Surface::~Surface() {
   }
 }
 
-void Surface::SetRegion(const Region& region) {
-  std::unique_lock<std::mutex> lock(state_mutex_);
-  state_.region = region;
-}
+void Surface::SetRegion(const Region& region) { state_.region = region; }
 
 void Surface::Attach(struct wl_resource* buffer) {
-  std::unique_lock<std::mutex> lock(state_mutex_);
   state_.pending_buffer = buffer;
 }
 
 void Surface::AddFrameCallback(FrameCallback& callback) {
-  std::unique_lock<std::mutex> lock(state_mutex_);
   wl_list_insert(state_.pending_frame_callbacks.prev, &callback.link);
 }
 
 void Surface::Commit() {
-  std::unique_lock<std::mutex> lock(state_mutex_);
-
   struct wl_list frame_callbacks;
   wl_list_init(&frame_callbacks);
   if (!wl_list_empty(&state_.pending_frame_callbacks)) {
@@ -188,7 +176,6 @@ void Surface::Commit() {
 }
 
 void Surface::SetVirtioGpuScanoutId(uint32_t scanout_id) {
-  std::unique_lock<std::mutex> lock(state_mutex_);
   state_.virtio_gpu_metadata_.scanout_id = scanout_id;
 }
 
