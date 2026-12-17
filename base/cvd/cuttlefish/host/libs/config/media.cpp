@@ -82,7 +82,7 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
   }
 
   const std::vector<std::string> parts = absl::StrSplit(flag, ":");
-  CF_EXPECT(!parts.empty(), "Invalid media flag: \"" << flag << "\"");
+  CF_EXPECTF(!parts.empty(), "Invalid media flag: \"{}\"", flag);
 
   const std::string& type_str = parts[0];
   CuttlefishConfig::MediaType type{CuttlefishConfig::MediaType::kUnknown};
@@ -113,9 +113,9 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
   auto lens_facing_it = props.find("lens_facing");
   if (lens_facing_it != props.end()) {
     lens_facing = lens_facing_it->second;
-    CF_EXPECT(lens_facing == "FRONT" || lens_facing == "BACK" ||
-                  lens_facing == "EXTERNAL",
-              "Invalid lens_facing value: " << lens_facing);
+    CF_EXPECTF(lens_facing == "FRONT" || lens_facing == "BACK" ||
+                   lens_facing == "EXTERNAL",
+               "Invalid lens_facing value: {}", lens_facing);
   }
 
   std::optional<CuttlefishConfig::MediaConfig::V4l2ProxyConfig> v4l2_proxy;
@@ -126,11 +126,10 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     const auto device_path_it = props.find("device_path");
     if (device_path_it != props.end()) {
       static const std::regex kDevicePathRegex(R"(/dev/video[0-9]+)");
-      CF_EXPECT(
-          std::regex_match(device_path_it->second, kDevicePathRegex),
-          "Invalid device_path: \""
-              << device_path_it->second
-              << "\", must be of the form /dev/videoX where X is a number");
+      CF_EXPECTF(std::regex_match(device_path_it->second, kDevicePathRegex),
+                 "Invalid device_path: \"{}\", must be of the form /dev/videoX "
+                 "where X is a number",
+                 device_path_it->second);
       proxy_config.device_path = device_path_it->second;
     }
     v4l2_proxy = proxy_config;
@@ -152,8 +151,8 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     CF_EXPECT(
         android::base::ParseInt(width_it->second, &stream_config.input_width),
         "Failed to parse input_width");
-    CF_EXPECT(stream_config.input_width > 0,
-              "input_width must be positive: " << stream_config.input_width);
+    CF_EXPECTF(stream_config.input_width > 0,
+               "input_width must be positive: {}", stream_config.input_width);
 
     auto height_it = props.find("input_height");
     CF_EXPECT(height_it != props.end(),
@@ -161,8 +160,8 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     CF_EXPECT(
         android::base::ParseInt(height_it->second, &stream_config.input_height),
         "Failed to parse input_height");
-    CF_EXPECT(stream_config.input_height > 0,
-              "input_height must be positive: " << stream_config.input_height);
+    CF_EXPECTF(stream_config.input_height > 0,
+               "input_height must be positive: {}", stream_config.input_height);
 
     auto fps_it = props.find("input_fps");
     CF_EXPECT(fps_it != props.end(),
