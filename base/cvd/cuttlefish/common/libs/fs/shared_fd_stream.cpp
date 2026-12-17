@@ -17,11 +17,18 @@
 #include "cuttlefish/common/libs/fs/shared_fd_stream.h"
 
 #include <stddef.h>
+#include <sys/types.h>  // IWYU pragma: keep
 
+#include <algorithm>
 #include <cstdio>
-#include <streambuf>
+#include <cstring>
+#include <ios>
+#include <istream>
+#include <memory>
+#include <ostream>
 
 #include "cuttlefish/common/libs/fs/shared_buf.h"
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 
 namespace cuttlefish {
 
@@ -43,7 +50,7 @@ int SharedFDStreambuf::underflow() {
                 read_buffer_.get() + kBufferSize - unget_size, unget_size);
   }
 
-  ssize_t bytes_read =
+  ssize_t bytes_read =  // NOLINT(misc-include-cleaner): <sys/types.h>
       ReadExact(shared_fd_, read_buffer_.get() + unget_size, bytes_to_read);
 
   setg(read_buffer_.get(), read_buffer_.get() + unget_size,
