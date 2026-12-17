@@ -235,9 +235,10 @@ Result<void> ScreenshotHandler::Screenshot(uint32_t display_number,
   static constexpr const int kScreenshotTimeoutSeconds = 5;
   auto result =
       frame_future.wait_for(std::chrono::seconds(kScreenshotTimeoutSeconds));
-  CF_EXPECT(result == std::future_status::ready,
-            "Failed to get screenshot from webrtc display handler within "
-                << kScreenshotTimeoutSeconds << " seconds.");
+  CF_EXPECTF(
+      result == std::future_status::ready,
+      "Failed to get screenshot from webrtc display handler within {} seconds.",
+      kScreenshotTimeoutSeconds);
 
   const SharedFrame frame = frame_future.get();
   CF_EXPECT(frame != nullptr, "Received null frame for screenshot");
