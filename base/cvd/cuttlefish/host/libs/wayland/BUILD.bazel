@@ -121,7 +121,6 @@ cf_cc_library(
     name = "wayland_virtio_gpu_metadata",
     srcs = ["wayland_virtio_gpu_metadata.cpp"],
     hdrs = ["wayland_virtio_gpu_metadata.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/libs/wayland:wayland_surface",
         "//cuttlefish/host/libs/wayland:wayland_utils",

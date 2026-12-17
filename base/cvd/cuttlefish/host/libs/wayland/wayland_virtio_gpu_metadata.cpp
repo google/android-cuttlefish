@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_virtio_gpu_metadata.h"
 
+#include <stdint.h>
+
 #include "virtio-gpu-metadata-v1-server-protocol.h"
 #include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
