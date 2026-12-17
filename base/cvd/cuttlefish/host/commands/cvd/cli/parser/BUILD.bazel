@@ -207,7 +207,6 @@ cf_cc_library(
     name = "load_configs_parser",
     srcs = ["load_configs_parser.cpp"],
     hdrs = ["load_configs_parser.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/common/libs/utils:json",
