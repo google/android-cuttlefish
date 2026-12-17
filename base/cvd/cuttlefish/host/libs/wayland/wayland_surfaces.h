@@ -18,12 +18,8 @@
 
 #include <stdint.h>
 
-#include <future>
-#include <memory>
 #include <mutex>
 #include <optional>
-#include <thread>
-#include <unordered_map>
 
 #include "cuttlefish/host/libs/wayland/wayland_server_callbacks.h"
 

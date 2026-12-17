@@ -19,11 +19,11 @@
 #include <stdint.h>
 
 #include <mutex>
+#include <utility>
 
 #include "drm/drm_fourcc.h"
-#include "wayland-server-protocol.h"
 
-#include "cuttlefish/host/libs/wayland/wayland_surface.h"
+#include "cuttlefish/host/libs/wayland/wayland_server_callbacks.h"
 
 namespace wayland {
 

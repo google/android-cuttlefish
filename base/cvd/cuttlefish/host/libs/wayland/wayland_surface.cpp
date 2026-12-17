@@ -21,8 +21,8 @@
 #include <mutex>
 
 #include "absl/log/check.h"
-#include "absl/log/log.h"
 #include "drm/drm_fourcc.h"
+#include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
 
 #include "cuttlefish/host/libs/wayland/wayland_dmabuf.h"
