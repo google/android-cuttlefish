@@ -17,8 +17,8 @@
 #include <sys/wait.h>
 
 #include <cstdlib>
-#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -36,6 +36,7 @@
 namespace cuttlefish {
 namespace {
 
+// NOLINTNEXTLINE(misc-include-cleaner): <sys/wait.h>
 static bool ShouldRestartProcess(siginfo_t const& info, const Parser& parsed) {
   if (info.si_code == CLD_DUMPED && parsed.when_dumped) {
     return true;
@@ -44,7 +45,7 @@ static bool ShouldRestartProcess(siginfo_t const& info, const Parser& parsed) {
     return true;
   }
   if (info.si_code == CLD_EXITED && parsed.when_exited_with_failure &&
-      info.si_status != 0) {
+      info.si_status != 0) {  // NOLINT(misc-include-cleaner): <sys/wait.h>
     return true;
   }
   if (info.si_code == CLD_EXITED &&
