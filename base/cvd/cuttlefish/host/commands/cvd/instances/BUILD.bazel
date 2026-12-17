@@ -156,6 +156,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/host/libs/screen_recording_controls",
         "//cuttlefish/io:write_exact",
+        "//cuttlefish/posix:readlink",
         "//cuttlefish/posix:realpath",
         "//cuttlefish/posix:symlink",
         "//cuttlefish/process:command",

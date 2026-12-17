@@ -19,6 +19,7 @@
 #include <json/json.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -122,5 +123,7 @@ bool IsDeviceRunning(const LocalInstanceGroup& group);
 // directory for default-HOME groups and as a symlink to the user-provided path
 // when a custom `HOME` was requested.
 bool HasCustomHome(const LocalInstanceGroup& group);
+
+std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group);
 
 }  // namespace cuttlefish
