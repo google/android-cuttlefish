@@ -1,3 +1,9 @@
+cuttlefish-common (1.60.2) unstable; urgency=medium
+
+  * base/cvd: Disable --//:shared_libs by default by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3889
+
+ -- Ram Muthiah <rammuthiah@google.com>  Thu, 17 Dec 2026 14:32:15 +0000
+
 cuttlefish-common (1.60.1) unstable; urgency=medium
 
   * assemble_cvd: Gate default Weaver HAL on secure_env support by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3819
