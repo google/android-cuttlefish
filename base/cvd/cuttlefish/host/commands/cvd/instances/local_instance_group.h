@@ -138,4 +138,8 @@ bool InstancesMatch(
     const std::vector<uint32_t>& requested_ids,
     const std::optional<std::vector<std::string>>& requested_names);
 
+Result<bool> MatchPaths(const LocalInstanceGroup& group,
+                        const std::string& target_host,
+                        const std::vector<std::string>& target_products);
+
 }  // namespace cuttlefish
