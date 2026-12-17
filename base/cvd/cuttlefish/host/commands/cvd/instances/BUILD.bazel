@@ -242,10 +242,10 @@ cf_cc_test(
 cf_cc_test(
     name = "local_instance_group_test",
     srcs = ["local_instance_group_test.cpp"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/cvd/instances",
         "//cuttlefish/host/commands/cvd/instances:cvd_persistent_data",
+        "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
     ],
 )
