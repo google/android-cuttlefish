@@ -26,15 +26,19 @@
 #include <utility>
 #include <vector>
 
+#include "absl/strings/match.h"
 #include "absl/strings/str_join.h"
 #include "android-base/file.h"
 #include "json/json.h"
 
+#include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_database_types.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/posix/readlink.h"
+#include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -267,6 +271,24 @@ bool IsDeviceRunning(const LocalInstanceGroup& group) {
 
 bool HasCustomHome(const LocalInstanceGroup& group) {
   return !DirectoryExists(group.HomeDir(), /*follow_symlinks=*/false);
+}
+
+std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group) {
+  if (!HasCustomHome(group)) {
+    return std::nullopt;
+  }
+  if (Result<std::string> real_home = RealPath(group.HomeDir());
+      real_home.has_value()) {
+    return std::move(*real_home);
+  }
+  if (Result<std::string, int> link_target = ReadLink(group.HomeDir());
+      link_target.has_value()) {
+    return absl::StartsWith(*link_target, "/")
+               ? AbsolutePath(*link_target)
+               : AbsolutePath(
+                     fmt::format("{}/{}", group.BaseDir(), *link_target));
+  }
+  return group.HomeDir();
 }
 
 }  // namespace cuttlefish

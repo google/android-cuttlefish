@@ -61,7 +61,6 @@
 #include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
-#include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/result/result.h"
 
@@ -245,24 +244,6 @@ std::vector<Flag> BuildSelectorFlagsForCreateHelp(
                 "Instances in the same group must have different names, but "
                 "can share names with instances from other groups"),
   };
-}
-
-std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group) {
-  if (!HasCustomHome(group)) {
-    return std::nullopt;
-  }
-  if (Result<std::string> real_home = RealPath(group.HomeDir());
-      real_home.has_value()) {
-    return std::move(*real_home);
-  }
-  if (Result<std::string, int> link_target = ReadLink(group.HomeDir());
-      link_target.has_value()) {
-    return absl::StartsWith(*link_target, "/")
-               ? AbsolutePath(*link_target)
-               : AbsolutePath(
-                     fmt::format("{}/{}", group.BaseDir(), *link_target));
-  }
-  return group.HomeDir();
 }
 
 bool InstancesMatch(
