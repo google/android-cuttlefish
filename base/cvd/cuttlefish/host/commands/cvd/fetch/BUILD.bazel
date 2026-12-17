@@ -408,7 +408,6 @@ cf_cc_library(
     name = "symlink_host_package",
     srcs = ["symlink_host_package.cc"],
     hdrs = ["symlink_host_package.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:directory_exists",
