@@ -21,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -28,6 +29,7 @@
 #include "absl/log/log.h"
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/cvdalloc/privilege.h"
 #include "cuttlefish/host/commands/cvdalloc/sem.h"
@@ -59,10 +61,8 @@ Result<std::unique_ptr<Cvdalloc>> Cvdalloc::Create(
   SharedFD socket;
   SharedFD their_socket;
   if (instance.use_cvdalloc()) {
-    std::pair<SharedFD, SharedFD> p =
-        CF_EXPECT(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0));
-    socket = std::move(p.first);
-    their_socket = std::move(p.second);
+    std::tie(socket, their_socket) =
+        CF_EXPECT(Fd::SocketPair(AF_LOCAL, SOCK_STREAM, 0));
   }
   return std::unique_ptr<Cvdalloc>(
       new Cvdalloc(instance, std::move(socket), std::move(their_socket)));

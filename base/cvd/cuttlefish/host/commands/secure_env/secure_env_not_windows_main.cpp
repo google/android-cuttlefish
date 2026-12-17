@@ -26,12 +26,14 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/security/gatekeeper_channel_sharedfd.h"
 #include "cuttlefish/common/libs/security/keymaster_channel_sharedfd.h"
@@ -288,23 +290,26 @@ Result<void> SecureEnvMain(int argc, char** argv) {
 
   // go/cf-secure-env-snapshot
   auto [rust_snapshot_socket1, rust_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [keymaster_snapshot_socket1, keymaster_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [gatekeeper_snapshot_socket1, gatekeeper_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [oemlock_snapshot_socket1, oemlock_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [weaver_snapshot_socket1, weaver_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   // jcardsim snapshot
   std::optional<SharedFD> jcardsim_snapshot_socket1 = std::nullopt;
   std::optional<SharedFD> jcardsim_snapshot_socket2 = std::nullopt;
   if (enable_jcard_simulator) {
-    std::pair<SharedFD, SharedFD> jcardsim_snapshots =
-        CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
-    jcardsim_snapshot_socket1 = jcardsim_snapshots.first;
-    jcardsim_snapshot_socket2 = jcardsim_snapshots.second;
+    std::tie(jcardsim_snapshot_socket1, jcardsim_snapshot_socket2) =
+        CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0));
   }
   SharedFD channel_to_run_cvd = DupFdFlag(FLAGS_snapshot_control_fd);
 

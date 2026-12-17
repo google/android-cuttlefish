@@ -32,6 +32,7 @@
 #include "absl/log/log.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/transport/channel_sharedfd.h"
 #include "cuttlefish/host/commands/kernel_log_monitor/kernel_log_server.h"
@@ -154,15 +155,20 @@ Result<void> SecureEnvMain(int argc, char** argv) {
 
   // go/cf-secure-env-snapshot
   auto [rust_snapshot_socket1, rust_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [keymaster_snapshot_socket1, keymaster_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [gatekeeper_snapshot_socket1, gatekeeper_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [oemlock_snapshot_socket1, oemlock_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   auto [weaver_snapshot_socket1, weaver_snapshot_socket2] =
-      CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0));
+      std::pair<SharedFD, SharedFD>(
+          CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   SharedFD channel_to_run_cvd = DupFdFlag(FLAGS_snapshot_control_fd);
 
   SnapshotCommandHandler suspend_resume_handler(

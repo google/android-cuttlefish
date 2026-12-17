@@ -38,7 +38,6 @@
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
 #include "cuttlefish/common/libs/fs/vm_sockets.h"
-#include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/result/result.h"
 
@@ -170,15 +169,6 @@ bool SharedFD::SocketPair(int domain, int type, int protocol, SharedFD* fd0,
   *fd0 = std::move(res->first);
   *fd1 = std::move(res->second);
   return true;
-}
-
-Result<std::pair<SharedFD, SharedFD>> SharedFD::SocketPair(int domain, int type,
-                                                           int protocol) {
-  SharedFD a, b;
-  if (!SharedFD::SocketPair(domain, type, protocol, &a, &b)) {
-    return CF_ERR("socketpair failed: " << ::cuttlefish::StrError());
-  }
-  return std::make_pair(std::move(a), std::move(b));
 }
 
 SharedFD SharedFD::ErrorFD(int error) { return Fd::ErrorFD(error); }

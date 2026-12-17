@@ -120,6 +120,7 @@ cf_cc_library(
     hdrs = ["cvdalloc.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/host/commands/cvdalloc:privilege",
         "//cuttlefish/host/commands/cvdalloc:sem",
         "//cuttlefish/host/libs/config:cuttlefish_config",
