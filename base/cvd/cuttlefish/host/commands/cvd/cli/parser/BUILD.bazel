@@ -59,14 +59,12 @@ cf_cc_library(
     name = "cf_configs_common",
     srcs = ["cf_configs_common.cpp"],
     hdrs = ["cf_configs_common.h"],
-    include_cleaner_enabled = False,
     deps = [
         ":load_config_cc_proto",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings:string_view",
         "@fmt",
         "@jsoncpp",
-        "@protobuf",
     ],
 )
 

@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -23,8 +25,7 @@
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
 #include "fmt/ranges.h"  // NOLINT(misc-include-cleaner): version difference
-#include "google/protobuf/message.h"
-#include "json/json.h"
+#include "json/value.h"
 
 #include "cuttlefish/host/commands/cvd/cli/parser/load_config.pb.h"
 #include "cuttlefish/result/result.h"

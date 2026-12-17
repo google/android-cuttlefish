@@ -18,8 +18,7 @@
 #include <string>
 #include <vector>
 
-#include "fmt/format.h"
-#include "json/json.h"
+#include "json/value.h"
 
 namespace cuttlefish {
 
