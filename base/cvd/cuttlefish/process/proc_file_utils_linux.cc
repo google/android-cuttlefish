@@ -115,7 +115,7 @@ static Result<std::string> ReadAll(const std::string& file_path) {
   do {
     std::vector<char> buf(buf_size);
     nread = ReadExact(fd, buf.data(), buf_size);
-    CF_EXPECT(nread >= 0, "ReadExact returns " << nread);
+    CF_EXPECTF(nread >= 0, "ReadExact returns {}", nread);
     output.append(buf.begin(), buf.end());
   } while (nread > 0);
   return output;
@@ -212,7 +212,7 @@ Result<uid_t> OwnerUid(const pid_t pid) {
 Result<std::unordered_map<std::string, std::string>> GetEnvs(const pid_t pid) {
   std::string environ_file_path = PidDirPath(pid) + "/environ";
   auto owner = CF_EXPECT(FileOwnerUid(environ_file_path));
-  CF_EXPECT(getuid() == owner, "Owned by another user of uid" << owner);
+  CF_EXPECTF(getuid() == owner, "Owned by another user of uid{}", owner);
   std::string environ = CF_EXPECT(ReadAll(environ_file_path));
   // now, each line looks like:  HOME=/home/user
   std::unordered_map<std::string, std::string> envs;
