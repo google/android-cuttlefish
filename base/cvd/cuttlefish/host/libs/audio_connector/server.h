@@ -71,8 +71,6 @@ class AudioClientConnection {
   bool ReceivePlayback(AudioServerExecutor& executor);
   bool ReceiveCapture(AudioServerExecutor& executor);
 
-  bool SendEvent(/*TODO*/);
-
  private:
   AudioClientConnection(ScopedMMap tx_shm, ScopedMMap rx_shm,
                         SharedFD control_socket, SharedFD event_socket,
