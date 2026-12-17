@@ -15,12 +15,14 @@
 
 #include "cuttlefish/host/commands/cvd/fetch/substitute.h"
 
+#include <stdio.h>
 #include <unistd.h>
 
 #include <cerrno>
 #include <optional>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
