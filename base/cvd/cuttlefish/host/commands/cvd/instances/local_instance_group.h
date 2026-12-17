@@ -142,4 +142,10 @@ Result<bool> MatchPaths(const LocalInstanceGroup& group,
                         const std::string& target_host,
                         const std::vector<std::string>& target_products);
 
+std::vector<LocalInstanceGroup> FindSlotGroups(
+    const std::vector<LocalInstanceGroup>& groups,
+    const std::optional<std::string>& target_custom_home,
+    const std::vector<uint32_t>& requested_ids,
+    const std::optional<std::vector<std::string>>& requested_names);
+
 }  // namespace cuttlefish

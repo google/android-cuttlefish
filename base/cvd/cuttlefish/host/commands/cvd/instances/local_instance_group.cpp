@@ -366,4 +366,31 @@ Result<bool> MatchPaths(const LocalInstanceGroup& group,
   return true;
 }
 
+std::vector<LocalInstanceGroup> FindSlotGroups(
+    const std::vector<LocalInstanceGroup>& groups,
+    const std::optional<std::string>& target_custom_home,
+    const std::vector<uint32_t>& requested_ids,
+    const std::optional<std::vector<std::string>>& requested_names) {
+  std::vector<LocalInstanceGroup> slot_groups;
+  for (const LocalInstanceGroup& group : groups) {
+    std::optional<std::string> group_custom_home = GroupCustomHome(group);
+    bool overlaps_ids = GroupOverlapsRequestedIds(group, requested_ids);
+    bool belongs_to_slot = false;
+    if (target_custom_home.has_value()) {
+      belongs_to_slot =
+          (group_custom_home == target_custom_home) || overlaps_ids;
+    } else if (!requested_ids.empty()) {
+      belongs_to_slot = overlaps_ids;
+    } else {
+      belongs_to_slot = !group_custom_home.has_value() &&
+                        (!requested_names.has_value() ||
+                         GroupHasAllInstanceNames(group, *requested_names));
+    }
+    if (belongs_to_slot) {
+      slot_groups.push_back(group);
+    }
+  }
+  return slot_groups;
+}
+
 }  // namespace cuttlefish
