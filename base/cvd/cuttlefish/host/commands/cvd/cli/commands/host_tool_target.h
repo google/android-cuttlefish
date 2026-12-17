@@ -38,8 +38,6 @@ class HostToolTarget {
   Result<std::string> GetStopBinName() const;
   Result<std::string> GetStatusBinName() const;
   Result<std::string> GetHostBugreportBinName() const;
-  Result<std::string> GetRestartBinPath() const;
-  Result<std::string> GetPowerwashBinPath() const;
   Result<std::string> GetPowerBtnBinPath() const;
   Result<std::string> GetSnapshotBinName() const;
 

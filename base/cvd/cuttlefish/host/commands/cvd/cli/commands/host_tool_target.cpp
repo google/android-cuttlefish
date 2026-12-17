@@ -91,16 +91,6 @@ Result<std::string> HostToolTarget::GetHostBugreportBinName() const {
       GetBinName({"cvd_internal_host_bugreport", "cvd_host_bugreport"}));
 }
 
-Result<std::string> HostToolTarget::GetRestartBinPath() const {
-  std::string bin_name = CF_EXPECT(GetBinName({"restart_cvd"}));
-  return fmt::format("{}/bin/{}", artifacts_path_, bin_name);
-}
-
-Result<std::string> HostToolTarget::GetPowerwashBinPath() const {
-  std::string bin_name = CF_EXPECT(GetBinName({"powerwash_cvd"}));
-  return fmt::format("{}/bin/{}", artifacts_path_, bin_name);
-}
-
 Result<std::string> HostToolTarget::GetPowerBtnBinPath() const {
   std::string bin_name = CF_EXPECT(GetBinName({"powerbtn_cvd"}));
   return fmt::format("{}/bin/{}", artifacts_path_, bin_name);
