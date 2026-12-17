@@ -27,25 +27,6 @@
 namespace cuttlefish {
 namespace webrtc_streaming {
 
-struct Light {
-  enum class Type {
-    BACKLIGHT = 0,
-    KEYBOARD,
-    BUTTONS,
-    BATTERY,
-    NOTIFICATIONS,
-    ATTENTION,
-    BLUETOOTH,
-    WIFI,
-    MICROPHONE,
-    CAMERA,
-  };
-
-  unsigned int id;
-  unsigned int color;
-  Type light_type;
-};
-
 class LightsObserver {
  public:
   LightsObserver(unsigned int port, unsigned int cid, bool vhost_user_vsock);
@@ -69,7 +50,6 @@ class LightsObserver {
   std::thread connection_thread_;
   std::atomic<bool> is_running_;
   std::atomic<bool> session_active_;
-  std::unordered_map<unsigned int, Light> lights_state_;
 
   std::mutex clients_lock_;
   Json::Value cached_latest_update_;
