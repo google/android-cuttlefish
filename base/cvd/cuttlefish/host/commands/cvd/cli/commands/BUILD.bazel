@@ -84,7 +84,6 @@ cf_cc_library(
     hdrs = ["create.h"],
     deps = [
         "//cuttlefish/common/libs/fs:fd",
-        "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/common/libs/utils:users",
         "//cuttlefish/files:copy",

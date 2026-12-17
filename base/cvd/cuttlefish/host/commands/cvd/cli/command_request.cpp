@@ -23,9 +23,12 @@
 #include <utility>
 #include <vector>
 
+#include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 #include "android-base/file.h"
 
+#include "cuttlefish/common/libs/utils/contains.h"
+#include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/flag_parser/flag.h"
 #include "cuttlefish/flag_parser/gflags_compat.h"
 #include "cuttlefish/host/commands/cvd/cli/command_request.h"
@@ -130,6 +133,26 @@ Result<bool> HasHelpFlag(const std::vector<std::string>& args) {
   CF_EXPECT(ConsumeFlags(flags, copied_args));
   // if there was any match, some in copied_args were consumed.
   return (args.size() != copied_args.size());
+}
+
+Result<std::unordered_map<std::string, std::string>> GetEnvs(
+    const CommandRequest& request) {
+  std::unordered_map<std::string, std::string> envs = request.Env();
+  if (auto it = envs.find("HOME"); it != envs.end() && it->second.empty()) {
+    envs.erase(it);
+  }
+  if (Contains(envs, "HOME")) {
+    // As the end-user may override HOME, this could be a relative path
+    // to client's pwd, or may include "~" which is the client's actual
+    // home directory.
+    const auto given_home_dir = envs["HOME"];
+    // Substituting ~ is not supported by cvd
+    CF_EXPECT(!absl::StartsWith(given_home_dir, "~") &&
+                  !absl::StartsWith(given_home_dir, "~/"),
+              "The HOME directory should not start with ~");
+    envs["HOME"] = AbsolutePath(given_home_dir);
+  }
+  return envs;
 }
 
 }  // namespace cuttlefish
