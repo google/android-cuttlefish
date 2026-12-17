@@ -16,6 +16,10 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_seat.h"
 
+#include <stdint.h>
+
+#include <algorithm>
+
 #include "absl/log/log.h"
 #include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
