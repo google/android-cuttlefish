@@ -247,13 +247,6 @@ std::vector<Flag> BuildSelectorFlagsForCreateHelp(
   };
 }
 
-// `InstanceManager::CreateInstanceGroup` creates `group.HomeDir()` as a real
-// directory for default-HOME groups and as a symlink to the user-provided path
-// when a custom `HOME` was requested.
-bool HasCustomHome(const LocalInstanceGroup& group) {
-  return !DirectoryExists(group.HomeDir(), /*follow_symlinks=*/false);
-}
-
 std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group) {
   if (!HasCustomHome(group)) {
     return std::nullopt;

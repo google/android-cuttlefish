@@ -118,4 +118,9 @@ class LocalInstanceGroup {
 
 bool IsDeviceRunning(const LocalInstanceGroup& group);
 
+// `InstanceManager::CreateInstanceGroup` creates `group.HomeDir()` as a real
+// directory for default-HOME groups and as a symlink to the user-provided path
+// when a custom `HOME` was requested.
+bool HasCustomHome(const LocalInstanceGroup& group);
+
 }  // namespace cuttlefish
