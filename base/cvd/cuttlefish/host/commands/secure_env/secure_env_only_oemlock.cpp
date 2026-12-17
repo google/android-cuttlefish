@@ -13,10 +13,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <errno.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <chrono>
 #include <functional>
 #include <mutex>
 #include <optional>
 #include <thread>
+#include <utility>
+#include <vector>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
@@ -33,6 +43,7 @@
 #include "cuttlefish/host/commands/secure_env/worker_thread_loop_body.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/logging.h"
+#include "cuttlefish/result/result.h"
 
 DEFINE_int32(confui_server_fd, -1,
              "UNUSED - Kept because run_cvd still passes it to support older "
