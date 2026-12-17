@@ -16,6 +16,11 @@
 
 #include "cuttlefish/host/libs/wayland/wayland_compositor.h"
 
+#include <stdint.h>
+
+#include <algorithm>
+#include <memory>
+
 #include "absl/log/log.h"
 #include "wayland-server-core.h"
 #include "wayland-server-protocol.h"
