@@ -154,4 +154,15 @@ std::string AssemblyDirFromHome(const std::string& group_home_dir) {
   return to_ret;
 }
 
+std::string DefaultHostPath(
+    const std::unordered_map<std::string, std::string>& envs) {
+  for (const auto& key : {kAndroidHostOut, kAndroidSoongHostOut, "HOME"}) {
+    auto it = envs.find(key);
+    if (it != envs.end()) {
+      return it->second;
+    }
+  }
+  return CurrentDirectory();
+}
+
 }  // namespace cuttlefish

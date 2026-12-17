@@ -71,17 +71,6 @@ using selector::GroupCreationInfo;
 
 constexpr char kSummaryHelpText[] = "Create a Cuttlefish instance group";
 
-std::string DefaultHostPath(
-    const std::unordered_map<std::string, std::string>& envs) {
-  for (const auto& key : {kAndroidHostOut, kAndroidSoongHostOut, "HOME"}) {
-    auto it = envs.find(key);
-    if (it != envs.end()) {
-      return it->second;
-    }
-  }
-  return CurrentDirectory();
-}
-
 std::string DefaultProductPath(
     const std::unordered_map<std::string, std::string>& envs) {
   for (const auto& key : {kAndroidProductOut, "HOME"}) {
