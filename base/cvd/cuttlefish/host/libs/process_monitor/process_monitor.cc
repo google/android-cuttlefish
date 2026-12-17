@@ -45,6 +45,7 @@
 #include "absl/strings/match.h"
 #include "android-base/file.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/transport/channel.h"
 #include "cuttlefish/common/libs/transport/channel_sharedfd.h"
@@ -460,9 +461,8 @@ Result<void> ProcessMonitor::StartAndMonitorProcesses() {
   SharedFD pipe_read, pipe_write;
   CF_EXPECT(SharedFD::Pipe(&pipe_read, &pipe_write));
 
-  SharedFD parent_sock;
-  SharedFD child_sock;
-  SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0, &parent_sock, &child_sock);
+  auto [parent_sock, child_sock] = std::pair<SharedFD, SharedFD>(
+      CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
   monitor_ = fork();
   if (monitor_ == 0) {
     pipe_read->Close();

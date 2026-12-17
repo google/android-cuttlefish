@@ -24,6 +24,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -74,12 +75,15 @@ volatile uint8_t* BufferAt(ScopedMMap& shm, size_t offset, size_t len) {
 }
 
 bool CreateSocketPair(SharedFD* local, SharedFD* remote) {
-  auto ret = SharedFD::SocketPair(AF_UNIX, SOCK_SEQPACKET, 0, local, remote);
-  if (!ret) {
+  Result<std::pair<Fd, Fd>, int> pair =
+      Fd::SocketPair(AF_UNIX, SOCK_SEQPACKET, 0);
+  if (!pair.has_value()) {
     LOG(ERROR) << "Unable to create socket pair for audio IO signaling: "
-               << (*local)->StrError();
+               << pair.error();
+    return false;
   }
-  return ret;
+  std::tie(*local, *remote) = std::move(*pair);
+  return true;
 }
 
 std::function<void(AudioStatus, uint32_t, uint32_t)> SendStatusCallback(

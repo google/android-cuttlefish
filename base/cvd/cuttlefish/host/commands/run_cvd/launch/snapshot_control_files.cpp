@@ -18,6 +18,9 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <utility>
+
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/result/result.h"
@@ -34,15 +37,13 @@ Result<SnapshotControlFiles> SnapshotControlFiles::Create(
   CF_EXPECTF(confui_server_fd->IsOpen(), "Could not open \"{}\": {}",
              confui_socket_path, confui_server_fd->StrError());
 
-  SharedFD snapshot_control_fd;
-  SharedFD run_cvd_to_secure_env_fd;
-  CF_EXPECT(SharedFD::SocketPair(AF_UNIX, SOCK_STREAM, 0, &snapshot_control_fd,
-                                 &run_cvd_to_secure_env_fd));
+  auto [snapshot_control_fd, run_cvd_to_secure_env_fd] =
+      CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0));
 
   return SnapshotControlFiles{
       confui_server_fd,
-      snapshot_control_fd,
-      run_cvd_to_secure_env_fd,
+      std::move(snapshot_control_fd),
+      std::move(run_cvd_to_secure_env_fd),
   };
 }
 

@@ -141,8 +141,6 @@ class SharedFD {
   static bool Pipe(SharedFD* fd0, SharedFD* fd1);
   static int Poll(PollSharedFd* fds, size_t num_fds, int timeout);
   static int Poll(std::vector<PollSharedFd>& fds, int timeout);
-  static bool SocketPair(int domain, int type, int protocol, SharedFD* fd0,
-                         SharedFD* fd1);
   static SharedFD SocketLocalClient(const std::string& name, bool is_abstract,
                                     int in_type);
   static SharedFD SocketLocalServer(const std::string& name, bool is_abstract,

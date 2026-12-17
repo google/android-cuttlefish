@@ -429,6 +429,7 @@ cf_cc_library(
     hdrs = ["sensors_socket_pair.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/result",
     ],
 )
@@ -439,6 +440,7 @@ cf_cc_library(
     hdrs = ["snapshot_control_files.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/result",
     ],
@@ -450,6 +452,7 @@ cf_cc_library(
     hdrs = ["streamer.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/host/commands/run_cvd/launch:enable_multitouch",
         "//cuttlefish/host/commands/run_cvd/launch:input_paths_provider",
         "//cuttlefish/host/commands/run_cvd/launch:kernel_log_monitor",
@@ -463,7 +466,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/metrics/host:invoker",
-        "//cuttlefish/posix:strerror",
         "//cuttlefish/process:command",
         "//cuttlefish/process:subprocess",
         "//cuttlefish/result",
@@ -659,6 +661,7 @@ cf_cc_library(
     hdrs = ["webrtc_controller.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_command_channel",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_commands_proto",
         "//cuttlefish/result",

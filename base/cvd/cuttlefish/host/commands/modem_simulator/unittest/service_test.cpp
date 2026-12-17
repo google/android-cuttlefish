@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 #include <stdlib.h>
+#include <sys/socket.h>
 #include <unistd.h>
 #include "absl/log/log.h"
 #include "absl/strings/str_replace.h"
@@ -23,7 +24,9 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
@@ -32,6 +35,7 @@
 #include "cuttlefish/host/commands/modem_simulator/misc_service.h"
 #include "cuttlefish/host/commands/modem_simulator/modem_simulator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/result/result_type.h"
 namespace fs = std::filesystem;
 
 #include "iccfile.h"
@@ -74,18 +78,18 @@ class ModemServiceTest : public ::testing::Test {
 
       ::setenv("CUTTLEFISH_CONFIG_FILE", config_file.c_str(), 1);
     }
-    cuttlefish::SharedFD ril_shared_fd, modem_shared_fd;
-    if (!SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0, &ril_shared_fd,
-                              &modem_shared_fd)) {
-      LOG(ERROR) << "Unable to create client socket pair: " << strerror(errno);
-    }
-    ASSERT_TRUE(ril_shared_fd->IsOpen());
-    ASSERT_TRUE(modem_shared_fd->IsOpen());
+    Result<std::pair<Fd, Fd>, int> pair =
+        Fd::SocketPair(AF_LOCAL, SOCK_STREAM, 0);
+    ASSERT_TRUE(pair.has_value())
+        << "Unable to create client socket pair: " << pair.error();
+    auto [ril_fd, modem_fd] = std::move(*pair);
+    ASSERT_TRUE(ril_fd.IsOpen());
+    ASSERT_TRUE(modem_fd.IsOpen());
 
     NvramConfig::InitNvramConfigService(1, 1);
 
-    ril_side_ = new Client(ril_shared_fd);
-    modem_side_ = new Client(modem_shared_fd);
+    ril_side_ = new Client(std::move(ril_fd));
+    modem_side_ = new Client(std::move(modem_fd));
     modem_simulator_ = new ModemSimulator(0);
 
     cuttlefish::SharedFD server;

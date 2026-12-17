@@ -20,6 +20,8 @@
 
 #include <sstream>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "absl/log/check.h"
@@ -27,7 +29,7 @@
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/result/result_matchers.h"
 #include "cuttlefish/result/result_type.h"
 
@@ -37,11 +39,12 @@ namespace {
 class SmsSenderTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    CHECK(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0, &client_fd_,
-                               &fake_server_fd_))
-        << client_fd_->StrError();
-    CHECK(client_fd_->IsOpen());
-    CHECK(fake_server_fd_->IsOpen());
+    Result<std::pair<Fd, Fd>, int> pair =
+        Fd::SocketPair(AF_LOCAL, SOCK_STREAM, 0);
+    CHECK(pair.has_value()) << pair.error();
+    std::tie(client_fd_, fake_server_fd_) = std::move(*pair);
+    CHECK(client_fd_.IsOpen());
+    CHECK(fake_server_fd_.IsOpen());
   }
 
   void AssertCommandIsSent(absl::string_view expected_command) {
@@ -49,25 +52,25 @@ class SmsSenderTest : public ::testing::Test {
     std::vector<char> buffer(4096);
     Result<uint64_t> bytes_read;
     do {
-      bytes_read = fake_server_fd_->Read(buffer.data(), buffer.size());
+      bytes_read = fake_server_fd_.Read(buffer.data(), buffer.size());
       ASSERT_THAT(bytes_read, IsOk());
       ss << std::string(buffer.data(), *bytes_read);
     } while (buffer[*bytes_read - 1] != '\r');
     EXPECT_EQ(ss.str(), expected_command);
   }
 
-  SharedFD client_fd_;
-  SharedFD fake_server_fd_;
+  Fd client_fd_;
+  Fd fake_server_fd_;
 };
 
 TEST_F(SmsSenderTest, InvalidContentFails) {
-  SmsSender sender(client_fd_);
+  SmsSender sender(std::move(client_fd_));
 
   EXPECT_FALSE(sender.Send("", "+16501234567"));
 }
 
 TEST_F(SmsSenderTest, ValidContentSucceeds) {
-  SmsSender sender(client_fd_);
+  SmsSender sender(std::move(client_fd_));
 
   EXPECT_TRUE(sender.Send("hellohello", "+16501234567"));
 
@@ -76,7 +79,7 @@ TEST_F(SmsSenderTest, ValidContentSucceeds) {
 }
 
 TEST_F(SmsSenderTest, NonDefaultModemIdValueSucceeds) {
-  SmsSender sender(client_fd_);
+  SmsSender sender(std::move(client_fd_));
 
   EXPECT_TRUE(sender.Send("hellohello", "+16501234567", 1));
 
