@@ -77,10 +77,10 @@ Result<void> Gem5ImageUnpacker(const CuttlefishConfig& config,
   // Gem5 needs the bootloader binary to be a specific directory structure
   // to find it. Create a 'binaries' directory and copy it into there
   const std::string binaries_dir = unpack_dir + "/binaries";
-  CF_EXPECT(
+  CF_EXPECTF(
       mkdir(binaries_dir.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) == 0 ||
           errno == EEXIST,
-      "\"" << binaries_dir << "\": " << StrError());
+      "\"{}\": {}", binaries_dir, StrError());
   CF_EXPECT(Copy(
       instance_.bootloader(),
       binaries_dir + "/" + android::base::Basename(instance_.bootloader())));
