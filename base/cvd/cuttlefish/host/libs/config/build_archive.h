@@ -46,7 +46,6 @@ class BuildArchive {
                                                 FileSource,
                                                 absl::string_view archive_name);
   static Result<BuildArchive> FromZip(ReadableZip);
-  static Result<BuildArchive> FromZipPath(const std::string&);
 
   /**
    * Returns the filenames of the members held in the archive.

@@ -114,11 +114,6 @@ Result<BuildArchive> BuildArchive::FromZip(ReadableZip zip_file) {
   return BuildArchive({}, {}, std::move(members), std::move(zip_file));
 }
 
-Result<BuildArchive> BuildArchive::FromZipPath(const std::string& path) {
-  ReadableZip zip = CF_EXPECT(ZipOpenRead(path));
-  return CF_EXPECT(FromZip(std::move(zip)));
-}
-
 BuildArchive::BuildArchive(
     std::optional<FileSource> source,
     std::map<std::string, std::string, std::less<void>> extracted,
