@@ -24,10 +24,12 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include "absl/log/log.h"
 #include "fmt/format.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/result/result.h"
@@ -57,19 +59,19 @@ TcpServer::TcpServer(int port, int retries_count,
       retries_delay_(retries_delay) {};
 
 Result<SharedFD> TcpServer::Start() {
-  SharedFD server;
   int last_error = 0;
 
   for (int i = 0; i < retries_count_; i++) {
-    server = SharedFD::SocketLocalServer(port_, SOCK_STREAM);
-    if (server->IsOpen()) {
-      return server;
+    Result<Fd, int> server = Fd::SocketLocalServer(port_, SOCK_STREAM);
+    if (server.has_value()) {
+      return std::move(*server);
     }
-    last_error = server->GetErrno();
+    last_error = *server.error();
 
     LOG(INFO) << "Failed to start TCP server on port: " << port_
               << " after attempt #" << i + 1 << " (going to have "
-              << retries_count_ << " total attempts). Error: " << last_error;
+              << retries_count_
+              << " total attempts). Error: " << server.error();
 
     std::this_thread::sleep_for(retries_delay_);
   }

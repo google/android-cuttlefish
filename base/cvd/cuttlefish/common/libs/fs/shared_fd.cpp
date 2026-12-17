@@ -193,10 +193,6 @@ SharedFD SharedFD::SocketLocalClient(int port, int type) {
   return Fd::SocketLocalClient(port, type).value_or(Fd());
 }
 
-SharedFD SharedFD::SocketLocalServer(int port, int type) {
-  return Fd::SocketLocalServer(port, type).value_or(Fd());
-}
-
 SharedFD SharedFD::SocketLocalServer(const std::string& name, bool abstract,
                                      int in_type, mode_t mode) {
   return Fd::SocketLocalServer(name, abstract, in_type, mode).value_or(Fd());
