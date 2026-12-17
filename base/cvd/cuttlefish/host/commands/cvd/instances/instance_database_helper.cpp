@@ -15,6 +15,11 @@
 
 #include "cuttlefish/host/commands/cvd/instances/instance_database_helper.h"
 
+#include <fcntl.h>  // IWYU pragma: keep: S_IRUSR, S_IWUSR
+#include <stdlib.h>
+#include <sys/stat.h>  // IWYU pragma: keep: S_IRUSR, S_IWUSR
+#include <unistd.h>
+
 #include <optional>
 #include <string>
 #include <utility>
@@ -23,6 +28,7 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/recursively_remove_directory.h"
+#include "cuttlefish/host/commands/cvd/instances/local_instance_group.h"
 #include "cuttlefish/posix/strerror.h"
 
 namespace cuttlefish {

@@ -74,8 +74,6 @@ cf_cc_library(
     testonly = True,
     srcs = ["instance_database_helper.cpp"],
     hdrs = ["instance_database_helper.h"],
-    depend_on_what_you_use_enabled = False,
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:files",
