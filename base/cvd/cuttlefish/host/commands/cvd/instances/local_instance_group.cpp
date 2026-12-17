@@ -317,7 +317,8 @@ bool InstancesMatch(
     const LocalInstanceGroup& group, const size_t num_instances,
     const std::vector<uint32_t>& requested_ids,
     const std::optional<std::vector<std::string>>& requested_names) {
-  if (group.Instances().size() != num_instances) {
+  if (group.Instances().size() != num_instances ||
+      requested_ids.size() != num_instances) {
     return false;
   }
   for (size_t i = 0; i < requested_ids.size(); ++i) {
