@@ -85,8 +85,8 @@ class ScreenRecordingServiceImpl final
     const CuttlefishConfig* config = CF_EXPECT(CuttlefishConfig::Get());
     const CuttlefishConfig::InstanceSpecific instance =
         config->ForDefaultInstance();
-    CF_EXPECT(fn(instance, std::chrono::seconds(COMMAND_TIMEOUT_SEC)),
-              "Failed to communicate with instance " << instance.id());
+    CF_EXPECTF(fn(instance, std::chrono::seconds(COMMAND_TIMEOUT_SEC)),
+               "Failed to communicate with instance {}", instance.id());
     return {};
   }
 };
