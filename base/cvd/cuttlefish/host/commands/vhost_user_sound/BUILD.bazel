@@ -25,6 +25,7 @@ rust_binary(
         "src/virtio_snd.rs",
     ],
     aliases = aliases(),
+    compile_data = ["Cargo.toml"],
     proc_macro_deps = all_crate_deps(proc_macro = True),
     deps = all_crate_deps(normal = True),
 )
