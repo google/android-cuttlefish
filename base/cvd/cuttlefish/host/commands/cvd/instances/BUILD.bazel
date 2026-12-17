@@ -87,11 +87,10 @@ cf_cc_library(
 cf_cc_test(
     name = "instance_database_test",
     srcs = ["instance_database_test.cpp"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
-        "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/host/commands/cvd/instances",
+        "//cuttlefish/host/commands/cvd/instances:cvd_persistent_data",
         "//cuttlefish/host/commands/cvd/instances:instance_database_helper",
         "//cuttlefish/result:assert",
         "//cuttlefish/result:result_matchers",
