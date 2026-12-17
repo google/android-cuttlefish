@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -51,8 +50,5 @@ class CvdMonitorCommandHandler : public CvdCommandHandler {
     LogSeverity severity_;
   } flags_;
 };
-
-std::unique_ptr<CvdCommandHandler> NewCvdMonitorCommandHandler(
-    InstanceManager& instance_manager);
 
 }  // namespace cuttlefish
