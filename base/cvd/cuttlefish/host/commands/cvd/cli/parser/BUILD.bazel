@@ -173,7 +173,6 @@ cf_cc_library(
     name = "launch_cvd_templates",
     srcs = ["launch_cvd_templates.cpp"],
     hdrs = ["launch_cvd_templates.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
@@ -181,7 +180,7 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings:string_view",
         "@jsoncpp",
-        "@protobuf//:json_util",
+        "@protobuf//:json",
     ],
 )
 
