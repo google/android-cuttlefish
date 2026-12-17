@@ -210,11 +210,6 @@ SharedFD SharedFD::SocketLocalClient(int port, int type) {
   return Fd::SocketLocalClient(port, type).value_or(Fd());
 }
 
-SharedFD SharedFD::SocketClient(const std::string& host, int port, int type,
-                                std::chrono::seconds timeout) {
-  return Fd::SocketClient(host, port, type, timeout).value_or(Fd());
-}
-
 SharedFD SharedFD::Socket6Client(const std::string& host,
                                  const std::string& interface, int port,
                                  int type, std::chrono::seconds timeout) {

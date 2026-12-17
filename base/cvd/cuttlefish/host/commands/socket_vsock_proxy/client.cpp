@@ -26,7 +26,10 @@
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/result/expect.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
 namespace socket_proxy {
@@ -36,9 +39,9 @@ bool IsIpv6(const std::string& address) {
   return address.find(':') != std::string::npos;
 }
 
-SharedFD StartIpv4(const std::string& host, int port,
-                   std::chrono::seconds timeout) {
-  return SharedFD::SocketClient(host, port, SOCK_STREAM, timeout);
+Result<Fd, int> StartIpv4(const std::string& host, int port,
+                          std::chrono::seconds timeout) {
+  return CF_EXPECT(Fd::SocketClient(host, port, SOCK_STREAM, timeout));
 }
 
 SharedFD StartIpv6(const std::string& host, int port,
@@ -71,13 +74,22 @@ TcpClient::TcpClient(std::string host, int port, std::chrono::seconds timeout)
     : host_(std::move(host)), port_(port), timeout_(timeout) {}
 
 SharedFD TcpClient::Start() {
-  SharedFD client;
-
-  if (IsIpv6(host_)) {
-    client = StartIpv6(host_, port_, timeout_);
-  } else {
-    client = StartIpv4(host_, port_, timeout_);
+  if (!IsIpv6(host_)) {
+    Result<Fd, int> client = StartIpv4(host_, port_, timeout_);
+    if (client.has_value()) {
+      last_failure_reason_ = 0;
+      VLOG(0) << "Connected to socket:" << host_ << ":" << port_;
+      return std::move(*client);
+    }
+    // Don't log if the previous connection failed with the same error
+    if (last_failure_reason_ != *client.error()) {
+      last_failure_reason_ = *client.error();
+      LOG(ERROR) << "Unable to connect to tcp server: " << client.error();
+    }
+    return SharedFD();
   }
+
+  SharedFD client = StartIpv6(host_, port_, timeout_);
 
   if (client->IsOpen()) {
     last_failure_reason_ = 0;
