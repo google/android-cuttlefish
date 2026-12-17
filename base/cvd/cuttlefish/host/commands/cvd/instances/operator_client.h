@@ -39,11 +39,6 @@ class OperatorControlConn {
       const std::string& socket_path = kDefaultOPeratorControlSocketPath);
 
   /**
-   * Pre-registers an instance group with the operator
-   */
-  Result<void> Preregister(const LocalInstanceGroup& group);
-
-  /**
    * Pre-registers specific instances from a group with the operator
    */
   Result<void> Preregister(const LocalInstanceGroup& group,

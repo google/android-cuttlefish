@@ -77,13 +77,6 @@ Result<std::unique_ptr<OperatorControlConn>> OperatorControlConn::Create(
   return std::unique_ptr<OperatorControlConn>(new OperatorControlConn(fd));
 }
 
-/**
- * Pre-registers an instance group with the operator
- */
-Result<void> OperatorControlConn::Preregister(const LocalInstanceGroup& group) {
-  return Preregister(group, group.Instances());
-}
-
 Result<void> OperatorControlConn::Preregister(
     const LocalInstanceGroup& group,
     const std::vector<LocalInstance>& instances) {
