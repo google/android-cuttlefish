@@ -34,7 +34,6 @@
 #include "absl/log/log.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/contains.h"
@@ -244,34 +243,6 @@ std::vector<Flag> BuildSelectorFlagsForCreateHelp(
                 "Instances in the same group must have different names, but "
                 "can share names with instances from other groups"),
   };
-}
-
-Result<bool> MatchPaths(const LocalInstanceGroup& group,
-                        const std::string& target_host,
-                        const std::vector<std::string>& target_products) {
-  const std::string real_target_host = CF_EXPECT(RealPath(target_host));
-  Result<std::string> real_group_host = RealPath(group.HostArtifactsPath());
-  if (!real_group_host.has_value() || *real_group_host != real_target_host) {
-    return false;
-  }
-
-  const std::vector<std::string> group_products =
-      absl::StrSplit(group.ProductOutPath(), ',');
-  if (group_products.size() != target_products.size()) {
-    return false;
-  }
-
-  for (size_t i = 0; i < target_products.size(); ++i) {
-    const std::string real_target_product =
-        CF_EXPECT(RealPath(target_products[i]));
-    Result<std::string> real_group_product = RealPath(group_products[i]);
-    if (!real_group_product.has_value() ||
-        *real_group_product != real_target_product) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 std::vector<LocalInstanceGroup> FindSlotGroups(
