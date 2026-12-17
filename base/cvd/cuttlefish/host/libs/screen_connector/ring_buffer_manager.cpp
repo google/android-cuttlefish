@@ -16,20 +16,23 @@
 
 #include "cuttlefish/host/libs/screen_connector/ring_buffer_manager.h"
 
+#include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
-#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "fmt/format.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/scoped_mmap.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 

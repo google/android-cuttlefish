@@ -43,7 +43,6 @@ cf_cc_library(
         "composition_manager.h",
         "ring_buffer_manager.h",
     ],
-    include_cleaner_enabled = False,
     linkopts = select({
         "@platforms//os:linux": ["-lrt"],  # for shm_unlink
         "//conditions:default": [],
@@ -59,7 +58,6 @@ cf_cc_library(
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@fmt",
-        "@libdrm//:libdrm_fourcc",
         "@libyuv",
     ],
 )
