@@ -21,8 +21,6 @@
 #include <utility>
 #include <vector>
 
-#include "google/protobuf/text_format.h"
-
 #include "cuttlefish/common/libs/utils/base64.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/proto/launch_cvd.pb.h"
