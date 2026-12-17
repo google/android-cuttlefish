@@ -15,13 +15,17 @@
 
 #include "cuttlefish/host/commands/cvd/fetch/de_android_sparse.h"
 
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <unistd.h>
+
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "absl/cleanup/cleanup.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
 #include "android-base/file.h"
 #include "sparse/sparse.h"
 
