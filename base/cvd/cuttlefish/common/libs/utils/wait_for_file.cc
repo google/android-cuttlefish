@@ -112,8 +112,8 @@ Result<void> WaitForFileInternal(const std::string& path, int timeoutSec,
 
     auto names = GetCreatedFileListFromInotifyFd(inotify);
 
-    CF_EXPECT(!names.empty(),
-              "Failed to get names from inotify " << strerror(errno));
+    CF_EXPECTF(!names.empty(), "Failed to get names from inotify {}",
+               strerror(errno));
 
     if (Contains(names, filename)) {
       return {};
