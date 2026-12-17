@@ -22,12 +22,14 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 
 #include "absl/log/log.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
+#include "cuttlefish/result/result_type.h"
 
 using namespace android;
 
@@ -52,13 +54,14 @@ SharedFD SetupAdbSocket(const std::string &adb_host_and_port) {
     return SharedFD();
   }
 
-  auto local_client = SharedFD::SocketLocalClient(port, SOCK_STREAM);
-  if (!local_client->IsOpen()) {
-    LOG(WARNING) << "Failed to connect to ADB server socket (non-Android guest?) Using /dev/null workaround."
-                 << local_client->StrError();
+  Result<Fd, int> local_client = Fd::SocketLocalClient(port, SOCK_STREAM);
+  if (!local_client.has_value()) {
+    LOG(WARNING) << "Failed to connect to ADB server socket (non-Android "
+                    "guest?) Using /dev/null workaround."
+                 << local_client.error();
     return Fd::Open("/dev/null", O_RDWR).value_or(Fd());
   }
-  return local_client;
+  return std::move(*local_client);
 }
 
 }  // namespace

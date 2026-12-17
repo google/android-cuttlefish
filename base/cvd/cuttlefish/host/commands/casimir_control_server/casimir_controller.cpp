@@ -62,16 +62,15 @@ CasimirController::CasimirController(SharedFD sock)
 
 /* static */
 Result<CasimirController> CasimirController::ConnectToTcpPort(int rf_port) {
-  SharedFD sock = SharedFD::SocketLocalClient(rf_port, SOCK_STREAM);
-  CF_EXPECT(sock->IsOpen(),
-            "Failed to connect to casimir with RF port" << rf_port);
+  Fd sock = CF_EXPECT(Fd::SocketLocalClient(rf_port, SOCK_STREAM),
+                      "Failed to connect to casimir with RF port" << rf_port);
 
-  int flags = sock->Fcntl(F_GETFL, 0);
+  const int flags = sock.Fcntl(F_GETFL, 0);
   CF_EXPECT_GE(flags, 0, "Failed to get FD flags of casimir socket");
-  CF_EXPECT_EQ(sock->Fcntl(F_SETFL, flags | O_NONBLOCK), 0,
+  CF_EXPECT_EQ(sock.Fcntl(F_SETFL, flags | O_NONBLOCK), 0,
                "Failed to set casimir socket nonblocking");
 
-  return CasimirController(sock);
+  return CasimirController(std::move(sock));
 }
 
 /* static */

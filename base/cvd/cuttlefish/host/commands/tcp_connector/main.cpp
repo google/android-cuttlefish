@@ -20,11 +20,13 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/logging.h"
@@ -45,11 +47,11 @@ SharedFD OpenSocket(int port) {
   static std::mutex mutex;
   std::unique_lock<std::mutex> lock(mutex);
   for (;;) {
-    SharedFD fd = SharedFD::SocketLocalClient(port, SOCK_STREAM);
-    if (fd->IsOpen()) {
-      return fd;
+    Result<Fd, int> fd = Fd::SocketLocalClient(port, SOCK_STREAM);
+    if (fd.has_value()) {
+      return std::move(*fd);
     }
-    LOG(ERROR) << "Failed to open socket: " << fd->StrError();
+    LOG(ERROR) << "Failed to open socket: " << fd.error();
     // Wait a little and try again
     lock.unlock();
     sleep(1);
