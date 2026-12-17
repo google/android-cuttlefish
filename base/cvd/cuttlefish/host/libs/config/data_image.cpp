@@ -143,11 +143,11 @@ static Result<DataImageAction> ChooseDataImageAction(
   }
   auto current_fs_type = GetFsType(instance.data_image());
   if (current_fs_type != instance.userdata_format()) {
-    CF_EXPECT(instance.data_policy() != DataImagePolicy::ResizeUpTo,
-              "Changing the fs format is incompatible with --data_policy="
-                  << DataImagePolicyString(DataImagePolicy::ResizeUpTo)
-                  << " (\"" << current_fs_type << "\" != \""
-                  << instance.userdata_format() << "\")");
+    CF_EXPECTF(instance.data_policy() != DataImagePolicy::ResizeUpTo,
+               "Changing the fs format is incompatible with --data_policy={} "
+               "(\"{}\" != \"{}\")",
+               DataImagePolicyString(DataImagePolicy::ResizeUpTo),
+               current_fs_type, instance.userdata_format());
     return DataImageAction::kCreateBlankImage;
   }
   if (instance.data_policy() == DataImagePolicy::ResizeUpTo) {
@@ -226,11 +226,10 @@ Result<void> InitializeDataImage(
       CF_EXPECTF(Copy(instance.data_image(), instance.new_data_image()),
                  "Failed to `cp {} {}`", instance.data_image(),
                  instance.new_data_image());
-      CF_EXPECT(ResizeImage(instance.new_data_image(),
-                            instance.blank_data_image_mb(), instance),
-                "Failed to resize \"" << instance.new_data_image() << "\" to "
-                                      << instance.blank_data_image_mb()
-                                      << " MB");
+      CF_EXPECTF(ResizeImage(instance.new_data_image(),
+                             instance.blank_data_image_mb(), instance),
+                 "Failed to resize \"{}\" to {} MB", instance.new_data_image(),
+                 instance.blank_data_image_mb());
       return {};
     }
   }
