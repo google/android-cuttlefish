@@ -160,12 +160,11 @@ cf_cc_library(
 cf_cc_test(
     name = "downloaders_test",
     srcs = ["downloaders_test.cpp"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:file_exists",
+        "//cuttlefish/host/commands/cvd/fetch:build_api_flags",
         "//cuttlefish/host/commands/cvd/fetch:downloaders",
-        "//cuttlefish/host/commands/cvd/fetch:fetch_cvd_parser",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
         "@android_system_libbase//:file_logging",
