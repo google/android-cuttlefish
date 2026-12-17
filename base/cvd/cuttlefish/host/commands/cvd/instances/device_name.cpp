@@ -42,28 +42,4 @@ bool IsValidInstanceName(const std::string& token) {
   return true;
 }
 
-Result<DeviceName> BreakDeviceName(const std::string& device_name) {
-  CF_EXPECT(!device_name.empty());
-  size_t dash_pos = device_name.find_first_of('-');
-  CF_EXPECTF(dash_pos != std::string::npos, "No '-' in '{}'", device_name);
-  // - must be neither the first nor the last character
-  CF_EXPECT(dash_pos != 0 && dash_pos != (device_name.size() - 1));
-  const std::string group_name = device_name.substr(0, dash_pos);
-  const std::string instance_name = device_name.substr(dash_pos + 1);
-  return DeviceName{.group_name = group_name,
-                    .per_instance_name = instance_name};
-}
-
-bool IsValidDeviceName(const std::string& token) {
-  if (token.empty()) {
-    return false;
-  }
-  Result<DeviceName> result = BreakDeviceName(token);
-  if (!result.has_value()) {
-    return false;
-  }
-  const auto [group_name, instance_name] = *result;
-  return IsValidGroupName(group_name) && IsValidInstanceName(instance_name);
-}
-
 }  // namespace cuttlefish
