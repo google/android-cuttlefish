@@ -79,6 +79,7 @@ cf_cc_library(
         "//cuttlefish/posix:strerror",
         "//cuttlefish/result",
         "@abseil-cpp//absl/cleanup",
+        "@fmt",
     ],
 )
 
