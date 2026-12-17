@@ -35,6 +35,7 @@
 #include "cuttlefish/host/libs/web/http_client/http_client.h"
 #include "cuttlefish/host/libs/web/http_client/http_json.h"
 #include "cuttlefish/host/libs/web/http_client/url_escape.h"
+#include "cuttlefish/pretty/json.h"
 #include "cuttlefish/result/expect.h"
 #include "cuttlefish/result/result_type.h"
 
@@ -173,13 +174,15 @@ RefreshTokenCredentialSource::Refresh() {
   CF_EXPECT(response.HttpSuccess(), response.data);
   auto& json = response.data;
 
-  CF_EXPECT(!json.isMember("error"),
-            "Response had \"error\" but had http success status. Received \""
-                << json << "\"");
+  CF_EXPECTF(
+      !json.isMember("error"),
+      "Response had \"error\" but had http success status. Received \"{}\"",
+      Pretty(json));
 
-  CF_EXPECT(json.isMember("access_token") && json.isMember("expires_in"),
-            "Refresh credential was missing access_token or expires_in."
-                << " Full response was " << json << "");
+  CF_EXPECTF(json.isMember("access_token") && json.isMember("expires_in"),
+             "Refresh credential was missing access_token or expires_in."
+             " Full response was {}",
+             Pretty(json));
 
   return {{
       json["access_token"].asString(),
