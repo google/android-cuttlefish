@@ -78,10 +78,9 @@ Result<void> CleanPriorFiles(const std::string& path,
       continue;
     }
     std::string entity_path = path + "/" + entity_name;
-    CF_EXPECT(CleanPriorFiles(entity_path, preserving),
-              "CleanPriorFiles for \""
-                  << path << "\" failed on recursing into \"" << entity_path
-                  << "\"");
+    CF_EXPECTF(CleanPriorFiles(entity_path, preserving),
+               "CleanPriorFiles for \"{}\" failed on recursing into \"{}\"",
+               path, entity_path);
   }
   if (rmdir(path.c_str()) < 0) {
     if (!(errno == EEXIST || errno == ENOTEMPTY || errno == EROFS ||
@@ -179,8 +178,8 @@ Result<void> CleanPriorFiles(const std::vector<std::string>& paths,
 #endif
 
   for (const auto& path : paths) {
-    CF_EXPECT(CleanPriorFiles(path, preserving),
-              "CleanPriorFiles failed for \"" << path << "\"");
+    CF_EXPECTF(CleanPriorFiles(path, preserving),
+               "CleanPriorFiles failed for \"{}\"", path);
   }
   return {};
 }
@@ -197,10 +196,9 @@ Result<void> CleanPriorFiles(const std::set<std::string>& preserving,
   };
   paths.insert(paths.end(), clean_dirs.begin(), clean_dirs.end());
   using absl::StrJoin;
-  CF_EXPECT(CleanPriorFiles(paths, preserving),
-            "CleanPriorFiles(" << "paths = {" << StrJoin(paths, ", ") << "}, "
-                               << "preserving = {" << StrJoin(preserving, ", ")
-                               << "}) failed");
+  CF_EXPECTF(CleanPriorFiles(paths, preserving),
+             "CleanPriorFiles(paths = {{{}}}, preserving = {{{}}}) failed",
+             StrJoin(paths, ", "), StrJoin(preserving, ", "));
   return {};
 }
 
