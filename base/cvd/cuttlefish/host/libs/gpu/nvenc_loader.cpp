@@ -47,8 +47,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<NvencLibrary> LoadNvenc() {
 
   lib.funcs.version = NV_ENCODE_API_FUNCTION_LIST_VER;
   NVENCSTATUS status = fn(&lib.funcs);
-  CF_EXPECT(status == NV_ENC_SUCCESS,
-            "NvEncodeAPICreateInstance failed: " << status);
+  CF_EXPECTF(status == NV_ENC_SUCCESS, "NvEncodeAPICreateInstance failed: {}",
+             static_cast<int>(status));
 
   return lib;
 }
