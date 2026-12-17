@@ -19,16 +19,11 @@
 #include <chrono>
 #include <string>
 
-#include "json/value.h"
-
-#include "cuttlefish/result/result.h"
-
 namespace cuttlefish {
 
 using CvdServerClock = std::chrono::system_clock;
 using TimeStamp = std::chrono::time_point<CvdServerClock>;
 
-Result<TimeStamp> DeserializeTimePoint(const Json::Value& time_point_json);
 std::string Format(const TimeStamp&);
 
 }  // namespace cuttlefish
