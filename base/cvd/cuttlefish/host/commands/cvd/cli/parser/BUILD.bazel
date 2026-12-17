@@ -12,13 +12,11 @@ cf_build_test(name = "parser")
 cf_cc_test(
     name = "boot_flags_parser_test",
     srcs = ["boot_flags_parser_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:json",
-        "//cuttlefish/flag_parser",
-        "//cuttlefish/host/commands/cvd/cli/parser:load_configs_parser",
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
         "//cuttlefish/result:result_matchers",
+        "@jsoncpp",
     ],
 )
 
