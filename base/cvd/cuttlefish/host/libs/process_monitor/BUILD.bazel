@@ -14,11 +14,12 @@ cf_cc_library(
     hdrs = [
         "process_monitor.h",
     ],
-    include_cleaner_enabled = False,
     deps = [
+        "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/transport:channel",
         "//cuttlefish/common/libs/transport:channel_sharedfd",
         "//cuttlefish/common/libs/utils:contains",
+        "//cuttlefish/host/libs/command_util:libcuttlefish_run_cvd_proto",
         "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",

@@ -17,31 +17,42 @@
 #include "cuttlefish/host/libs/process_monitor/process_monitor.h"
 
 #include <signal.h>
+#include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
-#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/types.h>  // IWYU pragma: keep
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
+#include <functional>
 #include <future>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "absl/strings/match.h"
 #include "android-base/file.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/transport/channel.h"
 #include "cuttlefish/common/libs/transport/channel_sharedfd.h"
 #include "cuttlefish/common/libs/utils/contains.h"
+#include "cuttlefish/host/libs/command_util/runner/run_cvd.pb.h"
 #include "cuttlefish/host/libs/command_util/util.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/process/command.h"
@@ -79,6 +90,7 @@ Result<void> SendEmptyResponse(Channel& channel, uint32_t type) {
   return {};
 }
 
+// NOLINTNEXTLINE(misc-include-cleaner): <sys/types.h>
 void LogSubprocessExit(const std::string& name, pid_t pid, int wstatus) {
   LOG(INFO) << "Detected unexpected exit of monitored subprocess " << name;
   if (WIFEXITED(wstatus)) {
@@ -95,11 +107,14 @@ void LogSubprocessExit(const std::string& name, pid_t pid, int wstatus) {
   }
 }
 
+// NOLINTNEXTLINE(misc-include-cleaner): <signal.h>
 void LogSubprocessExit(const std::string& name, const siginfo_t& infop) {
   LOG(INFO) << "Detected unexpected exit of monitored subprocess " << name;
   if (infop.si_code == CLD_EXITED) {
+    // NOLINTBEGIN(misc-include-cleaner): <signal.h>
     LOG(INFO) << "Subprocess " << name << " (" << infop.si_pid
               << ") has exited with exit code " << infop.si_status;
+    // NOLINTEND(misc-include-cleaner)
   } else if (infop.si_code == CLD_KILLED) {
     LOG(ERROR) << "Subprocess " << name << " (" << infop.si_pid
                << ") was interrupted by a signal '"
