@@ -45,8 +45,8 @@ Result<ProtoType> ParseTextProtoFlagHelper(const std::string& flag_value,
                                            const std::string& flag_name) {
   ProtoType proto_result;
   google::protobuf::TextFormat::Parser p;
-  CF_EXPECT(p.ParseFromString(flag_value, &proto_result),
-            "Failed to parse: " << flag_name << ", value: " << flag_value);
+  CF_EXPECTF(p.ParseFromString(flag_value, &proto_result),
+             "Failed to parse: {}, value: {}", flag_name, flag_value);
   return proto_result;
 }
 
@@ -56,9 +56,9 @@ Result<ProtoType> ParseBinProtoFlagHelper(const std::string& flag_value,
   ProtoType proto_result;
   std::vector<uint8_t> output = CF_EXPECT(DecodeBase64(flag_value));
   std::string serialized = std::string(output.begin(), output.end());
-  CF_EXPECT(proto_result.ParseFromString(serialized),
-            "Failed to parse binary proto, flag: " << flag_name << ", value: "
-                                                   << flag_value);
+  CF_EXPECTF(proto_result.ParseFromString(serialized),
+             "Failed to parse binary proto, flag: {}, value: {}", flag_name,
+             flag_value);
   return proto_result;
 }
 
