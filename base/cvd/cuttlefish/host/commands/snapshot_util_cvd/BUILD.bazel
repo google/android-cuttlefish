@@ -15,7 +15,6 @@ cf_cc_binary(
         "snapshot_taker.cc",
         "snapshot_taker.h",
     ],
-    depend_on_what_you_use_enabled = False,
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
@@ -34,15 +33,12 @@ cf_cc_binary(
         ],
         "//conditions:default": [],
     }),
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/common/libs/utils:environment",
         "//cuttlefish/common/libs/utils:files",
-        "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/common/libs/utils:tee_logging",
-        "//cuttlefish/common/libs/utils:users",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/files:recursively_remove_directory",
         "//cuttlefish/flag_parser",
@@ -56,7 +52,5 @@ cf_cc_binary(
         "@abseil-cpp//absl/strings",
         "@android_system_libbase//:file_logging",
         "@fmt",
-        "@gflags",
-        "@protobuf",
     ],
 )

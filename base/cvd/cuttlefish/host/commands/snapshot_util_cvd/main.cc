@@ -14,15 +14,16 @@
  * limitations under the License.
  */
 
-#include <iostream>
+#include <stdlib.h>
+
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/cleanup/cleanup.h"
 #include "absl/log/log.h"
 #include "fmt/core.h"
-#include "google/protobuf/text_format.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
