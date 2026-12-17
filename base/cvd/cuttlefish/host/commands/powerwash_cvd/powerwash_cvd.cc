@@ -57,8 +57,8 @@ Result<void> PowerwashCvdMain() {
   RunnerExitCodes boot_exit_code = CF_EXPECT(ReadExitCode(monitor_socket));
   CF_EXPECT(boot_exit_code != RunnerExitCodes::kVirtualDeviceBootFailed,
             "Boot failed");
-  CF_EXPECT(boot_exit_code == RunnerExitCodes::kSuccess,
-            "Unknown response" << static_cast<int>(boot_exit_code));
+  CF_EXPECTF(boot_exit_code == RunnerExitCodes::kSuccess, "Unknown response{}",
+             static_cast<int>(boot_exit_code));
 
   LOG(INFO) << "Powerwash successful";
   return {};
