@@ -106,8 +106,8 @@ class Av1NvencEncoderProvider : public EncoderProvider {
     if (!available_) {
       return CF_ERR("NVENC AV1 not available");
     }
-    CF_EXPECT(absl::EqualsIgnoreCase(format.name, "AV1"),
-              "Unsupported format: " << format.name);
+    CF_EXPECTF(absl::EqualsIgnoreCase(format.name, "AV1"),
+               "Unsupported format: {}", format.name);
     return std::make_unique<NvencVideoEncoder>(kAv1Config, format);
   }
 
