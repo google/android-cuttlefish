@@ -47,6 +47,7 @@ PrettyStruct Pretty(const OpenDiceConfig&,
 struct GuestConfig {
   std::string android_version_number;
   std::string ti50_emulator;
+  std::string ambient_compute_server_binary;
   std::vector<GpuMode> gpu_mode_candidates;
   std::vector<CuttlefishConfig::DisplayConfig> displays;
   std::vector<CuttlefishConfig::TouchpadConfig> touchpads;
