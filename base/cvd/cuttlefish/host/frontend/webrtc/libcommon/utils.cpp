@@ -82,14 +82,15 @@ ParseIceServersMessage(const Json::Value& message) {
   auto& servers = message["ice_servers"];
   for (const auto& server : servers) {
     webrtc::PeerConnectionInterface::IceServer ice_server;
-    CF_EXPECT(server.isMember("urls") && server["urls"].isArray(),
-              "ICE server specification missing urls field or not an array: "
-                  << server.toStyledString());
+    CF_EXPECTF(
+        server.isMember("urls") && server["urls"].isArray(),
+        "ICE server specification missing urls field or not an array: {}",
+        server.toStyledString());
     auto urls = server["urls"];
     for (int url_idx = 0; url_idx < urls.size(); url_idx++) {
       auto url = urls[url_idx];
-      CF_EXPECT(url.isString(), "Non string 'urls' field in ice server: "
-                                    << url.toStyledString());
+      CF_EXPECTF(url.isString(), "Non string 'urls' field in ice server: {}",
+                 url.toStyledString());
       ice_server.urls.push_back(url.asString());
     }
     if (server.isMember("credential") && server["credential"].isString()) {
