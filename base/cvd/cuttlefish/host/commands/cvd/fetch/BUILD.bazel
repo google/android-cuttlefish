@@ -324,7 +324,6 @@ cf_cc_library(
     name = "host_package",
     srcs = ["host_package.cc"],
     hdrs = ["host_package.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:archive",
         "//cuttlefish/common/libs/utils:files",
@@ -335,7 +334,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/web/android_build_string",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@android_system_libbase//:file_logging",
     ],
 )
 
