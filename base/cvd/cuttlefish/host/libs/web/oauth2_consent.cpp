@@ -47,6 +47,7 @@
 #include "cuttlefish/host/libs/web/http_client/http_json.h"
 #include "cuttlefish/host/libs/web/http_client/url_escape.h"
 #include "cuttlefish/io/write_exact.h"
+#include "cuttlefish/pretty/json.h"
 #include "cuttlefish/process/execute.h"
 #include "cuttlefish/result/result.h"
 
@@ -192,9 +193,10 @@ Result<std::string> GetRefreshToken(HttpClient& http_client,
                                                     exchange.str(), headers))
                                .data;
 
-  CF_EXPECT(!token_json.isMember("error"),
-            "Response had \"error\" but had http success status. Received '"
-                << token_json << "'");
+  CF_EXPECTF(
+      !token_json.isMember("error"),
+      "Response had \"error\" but had http success status. Received '{}'",
+      Pretty(token_json));
 
   CF_EXPECTF(token_json.isMember(kScope), "No '{}'", kScope);
   CF_EXPECT_EQ(token_json[kScope].type(), Json::ValueType::stringValue);
