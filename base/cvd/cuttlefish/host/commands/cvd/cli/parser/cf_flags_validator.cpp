@@ -19,8 +19,9 @@
 #include <sstream>
 #include <string>
 
-#include "google/protobuf/util/json_util.h"
+#include "google/protobuf/json/json.h"
 #include "json/value.h"
+#include "json/writer.h"
 
 #include "cuttlefish/host/commands/cvd/cli/parser/load_config.pb.h"
 #include "cuttlefish/result/result.h"
@@ -31,7 +32,7 @@ namespace {
 using cvd::config::DiskArtifacts;
 using cvd::config::EnvironmentSpecification;
 using cvd::config::Instance;
-using google::protobuf::util::JsonStringToMessage;
+using google::protobuf::json::JsonStringToMessage;
 
 Result<void> ValidateDiskArtifacts(
     const EnvironmentSpecification& launch_config) {

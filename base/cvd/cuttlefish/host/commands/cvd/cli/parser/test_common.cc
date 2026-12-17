@@ -20,6 +20,8 @@
 #include <string>
 #include <vector>
 
+#include "json/reader.h"
+
 #include "cuttlefish/host/commands/cvd/cli/parser/cf_flags_validator.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/launch_cvd_parser.h"
 
