@@ -117,8 +117,8 @@ CreatePeerConnection(
   auto result = peer_connection_factory->CreatePeerConnectionOrError(
       config, std::move(dependencies));
 
-  CF_EXPECT(result.ok(),
-            "Failed to create peer connection: " << result.error().message());
+  CF_EXPECTF(result.ok(), "Failed to create peer connection: {}",
+             result.error().message());
   return result.MoveValue();
 }
 
