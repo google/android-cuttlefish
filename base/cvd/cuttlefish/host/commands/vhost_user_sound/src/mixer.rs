@@ -12,7 +12,15 @@ use crate::virtio_snd::{
 
 #[derive(Clone, Copy, Default)]
 pub struct PcmParams {
+    #[expect(
+        dead_code,
+        reason = "TODO(b/581515645): use when resampling/mixing is implemented"
+    )]
     pub channels: usize,
+    #[expect(
+        dead_code,
+        reason = "TODO(b/581515645): use when PCM format conversion is implemented"
+    )]
     pub format: VirtioSndPcmFormat,
     pub bytes_per_frame: usize,
     pub rate: u64,
