@@ -16,9 +16,13 @@
 
 #include "cuttlefish/host/commands/cvd/instances/status_fetcher.h"
 
+#include <stddef.h>
+
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -26,6 +30,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 #include "fmt/core.h"
+#include "fmt/format.h"
 #include "json/value.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
@@ -34,9 +39,11 @@
 #include "cuttlefish/host/commands/cvd/cli/commands/host_tool_target.h"
 #include "cuttlefish/host/commands/cvd/cli/utils.h"
 #include "cuttlefish/host/commands/cvd/instances/cvd_persistent_data.pb.h"
+#include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
