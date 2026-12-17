@@ -234,7 +234,7 @@ Result<void> CreateDynamicDiskFiles(
       }
       if (FileExists(PstorePath(instance))) {
         CF_EXPECTF(CreateBlankEmptyImage(PstorePath(instance), 2 /* mb */),
-                   "Failed for\"{}\"", PstorePath(instance));
+                   "Failed for '{}'", PstorePath(instance));
       }
     }
 
