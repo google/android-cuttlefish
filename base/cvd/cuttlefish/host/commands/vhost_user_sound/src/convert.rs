@@ -3,6 +3,10 @@ use zerocopy::byteorder::little_endian::{F32 as LeF32, F64 as LeF64, U16 as Le16
 
 use crate::virtio_snd::VirtioSndPcmFormat;
 
+#[expect(
+    dead_code,
+    reason = "TODO(b/581515645): wire up PCM format conversion in AudioPlayer"
+)]
 pub fn convert_to_s16(input_format: VirtioSndPcmFormat, buffer: &[u8]) -> Result<Vec<i16>> {
     Ok(match input_format {
         VirtioSndPcmFormat::ImaAdpcm
