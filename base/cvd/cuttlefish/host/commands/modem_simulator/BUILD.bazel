@@ -49,7 +49,6 @@ cf_cc_library(
 cf_cc_test(
     name = "command_parser_test",
     srcs = ["unittest/command_parser_test.cpp"],
-    include_cleaner_enabled = False,
     deps = ["//cuttlefish/host/commands/modem_simulator:command_parser"],
 )
 
