@@ -188,6 +188,11 @@ message Virtualization {
 message Services {
   // Whether the automotive VHAL proxy server is enabled by default.
   bool vhal_proxy_server_enabled = 1;
+
+  // Optional path to the ambient compute server binary. Relative paths are
+  // resolved against the host artifacts directory; unset or empty disables the
+  // server.
+  string ambient_compute_server_binary = 2;
 }
 
 // Specifies the type of the emulated device

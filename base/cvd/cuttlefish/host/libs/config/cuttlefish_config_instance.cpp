@@ -1168,6 +1168,17 @@ std::string CuttlefishConfig::InstanceSpecific::ti50_emulator() const {
   return (*Dictionary())[kTi50].asString();
 }
 
+static constexpr char kAmbientComputeServerBinary[] =
+    "ambient_compute_server_binary";
+void CuttlefishConfig::MutableInstanceSpecific::
+    set_ambient_compute_server_binary(const std::string& binary_path) {
+  (*Dictionary())[kAmbientComputeServerBinary] = binary_path;
+}
+std::string CuttlefishConfig::InstanceSpecific::ambient_compute_server_binary()
+    const {
+  return (*Dictionary())[kAmbientComputeServerBinary].asString();
+}
+
 // jcardsim
 static constexpr char kEnableJcardSimulator[] = "enable_jcard_simulator";
 void CuttlefishConfig::MutableInstanceSpecific::set_enable_jcard_simulator(

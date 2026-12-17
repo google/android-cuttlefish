@@ -748,6 +748,9 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   std::vector<std::string> vcpu_config_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(vcpu_config_path));
 
+  const std::vector<std::string> ambient_compute_server_binary_vec =
+      CF_EXPECT(GET_FLAG_STR_VALUE(ambient_compute_server_binary));
+
   std::vector<bool> enable_tap_devices_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(enable_tap_devices));
 
@@ -1574,6 +1577,24 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(FileExists(ti50_emulator),
                 "ti50 emulator binary does not exist");
       instance.set_ti50_emulator(ti50_emulator);
+    }
+
+    const std::string ambient_compute_server_binary_arg = FlagOrGuestDefault(
+        "ambient_compute_server_binary",
+        ambient_compute_server_binary_vec[instance_index],
+        guest_configs[instance_index].ambient_compute_server_binary);
+    if (!ambient_compute_server_binary_arg.empty()) {
+      const std::string ambient_compute_server_binary =
+          ambient_compute_server_binary_arg.front() == '/'
+              ? ambient_compute_server_binary_arg
+              : DefaultHostArtifactsPath(ambient_compute_server_binary_arg);
+      CF_EXPECTF(FileExists(ambient_compute_server_binary),
+                 "Ambient compute server binary does not exist: '{}'",
+                 ambient_compute_server_binary);
+      CF_EXPECTF(!DirectoryExists(ambient_compute_server_binary),
+                 "Ambient compute server binary is a directory: '{}'",
+                 ambient_compute_server_binary);
+      instance.set_ambient_compute_server_binary(ambient_compute_server_binary);
     }
 
     instance.set_enable_tap_devices(enable_tap_devices_vec[instance_index]);

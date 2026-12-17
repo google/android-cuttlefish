@@ -497,6 +497,7 @@ class CuttlefishConfig {
     Result<std::set<VhostUserRtcClock>> vhost_user_rtc_available_clocks() const;
     bool vhost_user_rtc_alarm() const;
     std::string ti50_emulator() const;
+    std::string ambient_compute_server_binary() const;
     bool enable_jcard_simulator() const;
 
     // Kernel and bootloader logging
@@ -752,6 +753,7 @@ class CuttlefishConfig {
         const std::set<VhostUserRtcClock>& clocks);
     void set_vhost_user_rtc_alarm(bool vhost_user_rtc_alarm);
     void set_ti50_emulator(const std::string& ti50_emulator);
+    void set_ambient_compute_server_binary(const std::string& binary_path);
     // jcardsimulator
     void set_enable_jcard_simulator(bool enable);
 

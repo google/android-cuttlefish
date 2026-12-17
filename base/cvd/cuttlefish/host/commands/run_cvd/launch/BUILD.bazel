@@ -7,6 +7,20 @@ package(
 cf_build_test(name = "launch_build_test")
 
 cf_cc_library(
+    name = "ambient_compute_server",
+    srcs = ["ambient_compute_server.cc"],
+    hdrs = ["ambient_compute_server.h"],
+    deps = [
+        "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:subprocess",
+        "//cuttlefish/result",
+    ],
+)
+
+cf_cc_library(
     name = "automotive_proxy",
     srcs = ["automotive_proxy.cpp"],
     hdrs = ["automotive_proxy.h"],

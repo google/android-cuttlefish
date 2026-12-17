@@ -489,5 +489,49 @@ TEST(GuestConfigTest, ParseTxtCrossDomainSharableQueryRingDefaultFalse) {
   EXPECT_FALSE(config.cross_domain_sharable_query_ring_supported);
 }
 
+TEST(GuestConfigTest, ParseTextProtoAmbientComputeServerBinary) {
+  const std::string path = WriteTempGuestConfig(R"(
+services {
+  ambient_compute_server_binary: "bin/example_ambient_compute_server"
+}
+)");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_THAT(config.ambient_compute_server_binary,
+              Optional(Eq("bin/example_ambient_compute_server")));
+}
+
+TEST(GuestConfigTest, ParseTextProtoAmbientComputeServerBinaryDefaultUnset) {
+  const std::string path = WriteTempGuestConfig("device_type: Phone\n");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTextProto(path, config), IsOk());
+  EXPECT_EQ(config.ambient_compute_server_binary, std::nullopt);
+}
+
+TEST(GuestConfigTest, ParseTxtAmbientComputeServerBinary) {
+  const std::string path = WriteTempGuestConfig(
+      "ambient_compute_server_binary=bin/example_ambient_compute_server\n",
+      ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_THAT(config.ambient_compute_server_binary,
+              Optional(Eq("bin/example_ambient_compute_server")));
+}
+
+TEST(GuestConfigTest, ParseTxtAmbientComputeServerBinaryEmpty) {
+  const std::string path =
+      WriteTempGuestConfig("ambient_compute_server_binary=\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_THAT(config.ambient_compute_server_binary, Optional(Eq("")));
+}
+
+TEST(GuestConfigTest, ParseTxtAmbientComputeServerBinaryDefaultUnset) {
+  const std::string path = WriteTempGuestConfig("config=phone\n", ".txt");
+  GuestConfig config;
+  ASSERT_THAT(ParseGuestConfigTxt(path, config), IsOk());
+  EXPECT_EQ(config.ambient_compute_server_binary, std::nullopt);
+}
+
 }  // namespace
 }  // namespace cuttlefish
