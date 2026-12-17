@@ -15,17 +15,26 @@
 
 #include "cuttlefish/host/commands/modem_simulator/misc_service.h"
 
+#include <stdint.h>
+
 #include <algorithm>
+#include <ctime>
 #include <fstream>
 #include <iomanip>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "absl/strings/ascii.h"
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/host/commands/modem_simulator/channel_monitor.h"
+#include "cuttlefish/host/commands/modem_simulator/client.h"
+#include "cuttlefish/host/commands/modem_simulator/command_parser.h"
 #include "cuttlefish/host/commands/modem_simulator/device_config.h"
+#include "cuttlefish/host/commands/modem_simulator/modem_service.h"
+#include "cuttlefish/host/commands/modem_simulator/thread_looper.h"
 #include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/posix/realpath.h"
 #include "cuttlefish/result/result_type.h"
