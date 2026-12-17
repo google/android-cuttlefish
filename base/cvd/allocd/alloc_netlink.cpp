@@ -52,7 +52,7 @@ namespace {
 
 Result<unsigned int> Index(absl::string_view ifname) {
   unsigned int index = if_nametoindex(std::string(ifname).c_str());
-  CF_EXPECT(index != 0, "Index: " << ifname);
+  CF_EXPECTF(index != 0, "Index: {}", ifname);
   return index;
 }
 
@@ -81,16 +81,16 @@ Result<void> AddTapIface(absl::string_view name) {
   ifr.ifr_flags = IFF_TAP | IFF_VNET_HDR;
   ifr.ifr_flags |= IFF_TUN_EXCL;
   int r = tunfd.Ioctl(TUNSETIFF, (void*)&ifr);
-  CF_EXPECT(r != -1, "AddTapIface: TUNSETIFF: " << tunfd.StrError());
+  CF_EXPECTF(r != -1, "AddTapIface: TUNSETIFF: {}", tunfd.StrError());
 
   struct group* g = getgrnam(kCvdNetworkGroupName);
-  CF_EXPECT(g != NULL, "AddTapIface: getgrnam: " << tunfd.StrError());
+  CF_EXPECTF(g != NULL, "AddTapIface: getgrnam: {}", tunfd.StrError());
 
   r = tunfd.Ioctl(TUNSETGROUP, (void*)(intptr_t)g->gr_gid);
-  CF_EXPECT(r != -1, "AddTapIface: TUNSETGROUP: " << tunfd.StrError());
+  CF_EXPECTF(r != -1, "AddTapIface: TUNSETGROUP: {}", tunfd.StrError());
 
   r = tunfd.Ioctl(TUNSETPERSIST, (void*)1);
-  CF_EXPECT(r != -1, "AddTapIface: TUNSETPERSIST: " << tunfd.StrError());
+  CF_EXPECTF(r != -1, "AddTapIface: TUNSETPERSIST: {}", tunfd.StrError());
 
   return {};
 }
