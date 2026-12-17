@@ -126,4 +126,7 @@ bool HasCustomHome(const LocalInstanceGroup& group);
 
 std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group);
 
+bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
+                              const std::vector<std::string>& requested_names);
+
 }  // namespace cuttlefish
