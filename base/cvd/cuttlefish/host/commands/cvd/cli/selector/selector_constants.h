@@ -19,19 +19,6 @@
 namespace cuttlefish {
 namespace selector {
 
-/*
- * These are fields in instance database
- *
- */
-constexpr char kGroupNameField[] = "group_name";
-constexpr char kHomeField[] = "home";
-constexpr char kInstanceIdField[] = "instance_id";
-/* per_instance_name
- *
- * by default, to_string(instance_id), and users can override it
- */
-constexpr char kInstanceNameField[] = "instance_name";
-
 /**
  * The authentic collection of selector flags
  *
