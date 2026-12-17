@@ -15,6 +15,8 @@
  */
 #include "cuttlefish/host/commands/cvd/cli/parser/instance/cf_connectivity_configs.h"
 
+#include <stdint.h>
+
 #include <algorithm>
 #include <string>
 #include <vector>

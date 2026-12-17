@@ -33,7 +33,6 @@ cf_cc_library(
     name = "cf_connectivity_configs",
     srcs = ["cf_connectivity_configs.cpp"],
     hdrs = ["cf_connectivity_configs.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
         "//cuttlefish/host/commands/cvd/cli/parser:cf_configs_common",
