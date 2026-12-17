@@ -17,11 +17,9 @@
 #include "StringParse.h"
 
 #include <assert.h>
-#include <locale.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 namespace cuttlefish {
 namespace {
