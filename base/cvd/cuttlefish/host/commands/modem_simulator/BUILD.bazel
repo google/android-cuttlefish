@@ -296,10 +296,7 @@ cf_cc_library(
     name = "thread_looper",
     srcs = ["thread_looper.cpp"],
     hdrs = ["thread_looper.h"],
-    depend_on_what_you_use_enabled = False,
-    include_cleaner_enabled = False,
     deps = [
-        "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
     ],
 )
