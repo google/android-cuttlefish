@@ -23,15 +23,18 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/recv_all.h"
 #include "cuttlefish/common/libs/fs/shared_buf.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
 namespace {
@@ -91,8 +94,11 @@ bool AdbSendMessage(SharedFD sock, const std::string& message) {
 }
 
 bool AdbSendMessage(const std::string& message) {
-  auto sock = SharedFD::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
-  return AdbSendMessage(sock, message);
+  Result<Fd, int> sock = Fd::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
+  if (!sock.has_value()) {
+    return false;
+  }
+  return AdbSendMessage(std::move(*sock), message);
 }
 
 bool AdbConnect(const std::string& address) {
@@ -186,12 +192,13 @@ int RecvGetStatusResult(const SharedFD& sock) {
 // while returns false for all the other error cases because we need to call
 // AdbConnect() again rather than waiting for users' authorization.
 bool WaitForAdbAuthorization(const std::string& address) {
-  auto sock = SharedFD::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
+  Result<Fd, int> sock_res = Fd::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
   // Socket doesn't open, so we should not block at waiting for authorization.
-  if (!sock->IsOpen()) {
-    LOG(WARNING) << "failed to open adb connection: " << sock->StrError();
+  if (!sock_res.has_value()) {
+    LOG(WARNING) << "failed to open adb connection: " << sock_res.error();
     return false;
   }
+  SharedFD sock = std::move(*sock_res);
 
   if (!SendAll(sock, MakeGetStateMessage(address))) {
     LOG(WARNING) << "failed to send get state message to adb daemon";
@@ -241,11 +248,13 @@ void WaitForAdbDisconnection(const std::string& address) {
   VLOG(0) << "Watching for disconnect on " << address;
   while (true) {
     // First try uptime
-    auto sock = SharedFD::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
-    if (!sock->IsOpen()) {
-      LOG(ERROR) << "failed to open adb connection: " << sock->StrError();
+    Result<Fd, int> sock_res =
+        Fd::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
+    if (!sock_res.has_value()) {
+      LOG(ERROR) << "failed to open adb connection: " << sock_res.error();
       break;
     }
+    const SharedFD sock = std::move(*sock_res);
     if (!AdbSendMessage(sock, MakeTransportMessage(address))) {
       LOG(WARNING) << "transport message failed, response body: "
                    << RecvAdbResponse(sock);
@@ -262,7 +271,14 @@ void WaitForAdbDisconnection(const std::string& address) {
     } else {
       // If uptime fails, maybe we are in trade-in mode
       // Try adb shell tradeinmode getstatus
-      auto sock = SharedFD::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
+      Result<Fd, int> tradein_sock_res =
+          Fd::SocketLocalClient(kAdbDaemonPort, SOCK_STREAM);
+      if (!tradein_sock_res.has_value()) {
+        LOG(ERROR) << "failed to open adb connection: "
+                   << tradein_sock_res.error();
+        break;
+      }
+      const SharedFD sock = std::move(*tradein_sock_res);
       if (!AdbSendMessage(sock, MakeTransportMessage(address))) {
         LOG(WARNING) << "transport message failed, response body: "
                      << RecvAdbResponse(sock);

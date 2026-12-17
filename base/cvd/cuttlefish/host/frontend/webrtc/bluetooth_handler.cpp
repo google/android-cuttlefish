@@ -29,10 +29,10 @@ namespace webrtc_streaming {
 
 BluetoothHandler::BluetoothHandler(
     const int rootCanalTestPort,
-    std::function<void(const uint8_t *, size_t)> send_to_client)
+    std::function<void(const uint8_t*, size_t)> send_to_client)
     : send_to_client_(send_to_client),
       rootcanal_socket_(
-          SharedFD::SocketLocalClient(rootCanalTestPort, SOCK_STREAM)),
+          Fd::SocketLocalClient(rootCanalTestPort, SOCK_STREAM).value_or(Fd())),
       shutdown_(Fd::Event(0, 0).value_or(Fd())) {
   std::thread loop([this]() { ReadLoop(); });
   read_thread_.swap(loop);

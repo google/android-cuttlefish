@@ -23,7 +23,6 @@
 #include "gflags/gflags.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
-#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/socket2socket_proxy.h"
 #include "cuttlefish/host/libs/config/logging.h"
 #include "cuttlefish/result/result_type.h"
@@ -31,13 +30,14 @@
 DEFINE_int32(server_port, 8443, "The port for the proxy server");
 DEFINE_int32(operator_port, 1443, "The port of the operator server to proxy");
 
-cuttlefish::SharedFD OpenConnection() {
-  auto conn =
-      cuttlefish::SharedFD::SocketLocalClient(FLAGS_operator_port, SOCK_STREAM);
-  if (!conn->IsOpen()) {
-    LOG(ERROR) << "Failed to connect to operator: " << conn->StrError();
+cuttlefish::Fd OpenConnection() {
+  cuttlefish::Result<cuttlefish::Fd, int> conn =
+      cuttlefish::Fd::SocketLocalClient(FLAGS_operator_port, SOCK_STREAM);
+  if (!conn.has_value()) {
+    LOG(ERROR) << "Failed to connect to operator: " << conn.error();
+    return cuttlefish::Fd();
   }
-  return conn;
+  return std::move(*conn);
 }
 
 int main(int argc, char** argv) {
