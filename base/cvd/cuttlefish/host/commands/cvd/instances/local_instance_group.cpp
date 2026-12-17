@@ -30,6 +30,7 @@
 #include "android-base/file.h"
 #include "json/json.h"
 
+#include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/host/commands/cvd/instances/instance_database_types.h"
 #include "cuttlefish/host/commands/cvd/instances/local_instance.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
@@ -262,6 +263,10 @@ Result<Json::Value> LocalInstanceGroup::FetchStatus(
 
 bool IsDeviceRunning(const LocalInstanceGroup& group) {
   return std::ranges::any_of(group.Instances(), &LocalInstance::IsActive);
+}
+
+bool HasCustomHome(const LocalInstanceGroup& group) {
+  return !DirectoryExists(group.HomeDir(), /*follow_symlinks=*/false);
 }
 
 }  // namespace cuttlefish
