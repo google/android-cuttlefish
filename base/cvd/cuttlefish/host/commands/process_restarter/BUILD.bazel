@@ -18,12 +18,16 @@ cf_cc_binary(
         "//:shared_libs_enabled": [
             "//:absl_shared",
             "//:fmt_shared",
-            "//:grpc_protobuf_shared",
             "//:jsoncpp_shared",
             "//cuttlefish/common/libs/fs:fs_shared",
             "//cuttlefish/common/libs/utils:files_shared",
-            "//cuttlefish/host/libs/config:cuttlefish_config_shared",
             "//cuttlefish/result:result_shared",
+        ],
+        "//conditions:default": [],
+    }) + select({
+        "//:shared_boringssl_enabled": [
+            "//:grpc_protobuf_shared",
+            "//cuttlefish/host/libs/config:cuttlefish_config_shared",
         ],
         "//conditions:default": [],
     }),

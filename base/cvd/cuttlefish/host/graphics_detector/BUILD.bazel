@@ -64,6 +64,10 @@ cf_cc_binary(
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
+        ],
+        "//conditions:default": [],
+    }) + select({
+        "//:shared_boringssl_enabled": [
             "//:grpc_protobuf_shared",
         ],
         "//conditions:default": [],
