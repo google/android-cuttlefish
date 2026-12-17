@@ -70,7 +70,7 @@ Result<bool> InsecureJsonStorage::HasKey(const std::string& key) const {
 Result<ManagedStorageData> InsecureJsonStorage::Read(
     const std::string& key) const {
   auto root = CF_EXPECT(ReadJson(path_));
-  CF_EXPECT(root.isMember(key), "Key: " << key << " not found in " << path_);
+  CF_EXPECTF(root.isMember(key), "Key: {} not found in {}", key, path_);
 
   std::vector<uint8_t> base64_buffer =
       CF_EXPECTF(DecodeBase64(root[key].asString()),
