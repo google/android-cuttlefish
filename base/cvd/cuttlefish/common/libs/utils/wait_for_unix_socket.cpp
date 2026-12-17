@@ -41,7 +41,7 @@
 #include "cuttlefish/process/managed_stdio.h"
 #endif
 
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/wait_for_file.h"
 #include "cuttlefish/files/file_is_socket.h"
 #include "cuttlefish/result/result.h"
@@ -124,10 +124,10 @@ Result<void> WaitForUnixSocket(const std::string& path, int timeoutSec) {
     const auto timeRemain = std::chrono::duration_cast<std::chrono::seconds>(
                                 targetTime - currentTime)
                                 .count();
-    auto testConnect =
-        SharedFD::SocketLocalClient(path, false, SOCK_STREAM, timeRemain);
+    const Result<Fd, int> testConnect =
+        Fd::SocketLocalClient(path, false, SOCK_STREAM, timeRemain);
 
-    if (testConnect->IsOpen()) {
+    if (testConnect.has_value()) {
       return {};
     }
 

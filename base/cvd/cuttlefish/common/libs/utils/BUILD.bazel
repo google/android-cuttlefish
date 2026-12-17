@@ -487,7 +487,7 @@ cf_cc_library(
     srcs = ["wait_for_unix_socket.cpp"],
     hdrs = ["wait_for_unix_socket.h"],
     deps = [
-        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:wait_for_file",
         "//cuttlefish/files:file_is_socket",
         "//cuttlefish/posix:strerror",
