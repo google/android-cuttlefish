@@ -12,12 +12,16 @@ cf_cc_binary(
     dynamic_deps = select({
         "//:shared_libs_enabled": [
             "//:absl_shared",
-            "//:curl_shared",
             "//:fmt_shared",
             "//:jsoncpp_shared",
             "//cuttlefish/common/libs/utils:files_shared",
-            "//cuttlefish/host/libs/web/http_client:http_client_shared",
             "//cuttlefish/result:result_shared",
+        ],
+        "//conditions:default": [],
+    }) + select({
+        "//:shared_boringssl_enabled": [
+            "//:curl_shared",
+            "//cuttlefish/host/libs/web/http_client:http_client_shared",
         ],
         "//conditions:default": [],
     }),

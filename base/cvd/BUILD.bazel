@@ -38,6 +38,20 @@ config_setting(
     },
 )
 
+bool_flag(
+    name = "shared_boringssl",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "shared_boringssl_enabled",
+    constraint_values = ["@platforms//os:linux"],
+    flag_values = {
+        ":shared_boringssl": "True",
+        ":shared_libs": "True",
+    },
+)
+
 exports_files([
     ".clang-format",
     ".clang-tidy",
