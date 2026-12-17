@@ -246,31 +246,6 @@ std::vector<Flag> BuildSelectorFlagsForCreateHelp(
   };
 }
 
-bool InstancesMatch(
-    const LocalInstanceGroup& group, const size_t num_instances,
-    const std::vector<uint32_t>& requested_ids,
-    const std::optional<std::vector<std::string>>& requested_names) {
-  if (group.Instances().size() != num_instances) {
-    return false;
-  }
-  for (size_t i = 0; i < requested_ids.size(); ++i) {
-    if (group.Instances()[i].Id() != requested_ids[i]) {
-      return false;
-    }
-  }
-  if (requested_names.has_value()) {
-    if (requested_names->size() != num_instances) {
-      return false;
-    }
-    for (size_t i = 0; i < num_instances; ++i) {
-      if (group.Instances()[i].Name() != (*requested_names)[i]) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
 Result<bool> MatchPaths(const LocalInstanceGroup& group,
                         const std::string& target_host,
                         const std::vector<std::string>& target_products) {
