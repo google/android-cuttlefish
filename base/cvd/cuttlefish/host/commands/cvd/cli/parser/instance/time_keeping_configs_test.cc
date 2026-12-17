@@ -21,7 +21,6 @@
 #include "gtest/gtest.h"
 #include "json/value.h"
 
-#include "cuttlefish/common/libs/utils/json.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/test_common.h"
 #include "cuttlefish/result/assert.h"
 #include "cuttlefish/result/result_matchers.h"

@@ -157,9 +157,7 @@ cf_cc_test(
 cf_cc_test(
     name = "time_keeping_configs_test",
     srcs = ["time_keeping_configs_test.cc"],
-    include_cleaner_enabled = False,
     deps = [
-        "//cuttlefish/common/libs/utils:json",
         "//cuttlefish/host/commands/cvd/cli/parser:test_common",
         "//cuttlefish/result:assert",
         "//cuttlefish/result:result_matchers",
