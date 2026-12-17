@@ -125,10 +125,10 @@ CrosvmManager::ConfigureGraphics(
         IsGfxstreamGuestAngleMode(instance.gpu_mode()) ? "angle" : "emulation";
 
     const std::string gfxstream_transport = instance.gpu_gfxstream_transport();
-    CF_EXPECT(gfxstream_transport == "virtio-gpu-asg" ||
-                  gfxstream_transport == "virtio-gpu-pipe",
-              "Invalid Gfxstream transport option: \"" << gfxstream_transport
-                                                       << "\"");
+    CF_EXPECTF(gfxstream_transport == "virtio-gpu-asg" ||
+                   gfxstream_transport == "virtio-gpu-pipe",
+               "Invalid Gfxstream transport option: \"{}\"",
+               gfxstream_transport);
 
     bootconfig_args = {
         {"androidboot.cpuvulkan.version", "0"},
@@ -388,10 +388,10 @@ Result<VhostUserDeviceCommands> BuildVhostUserGpu(
   gpu_device_cmd.Cmd().AddParameter("gpu");
 
   const GpuMode gpu_mode = instance.gpu_mode();
-  CF_EXPECT(IsGfxstreamMode(gpu_mode) || IsGuestRenderingMode(gpu_mode) ||
-                gpu_mode == GpuMode::Venus,
-            "GPU mode " << GpuModeString(gpu_mode)
-                        << " not yet supported with vhost user gpu.");
+  CF_EXPECTF(IsGfxstreamMode(gpu_mode) || IsGuestRenderingMode(gpu_mode) ||
+                 gpu_mode == GpuMode::Venus,
+             "GPU mode {} not yet supported with vhost user gpu.",
+             GpuModeString(gpu_mode));
 
   const std::string gpu_pci_address =
       fmt::format("00:{:0>2x}.0", VmManager::kGpuPciSlotNum);
@@ -742,9 +742,9 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
                                instance.mte()));
 
   auto disk_num = instance.virtual_disk_paths().size();
-  CF_EXPECT(VmManager::kMaxDisks >= disk_num,
-            "Provided too many disks (" << disk_num << "), maximum "
-                                        << VmManager::kMaxDisks << "supported");
+  CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
+             "Provided too many disks ({}), maximum {}supported", disk_num,
+             VmManager::kMaxDisks);
   size_t disk_i = 0;
   for (const auto& disk : instance.virtual_disk_paths()) {
     auto pci_addr = pci::Address(0, kBlockPciDeviceNum + disk_i, 0);
@@ -1028,12 +1028,12 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
   for (auto i = 0; i < VmManager::kMaxDisks - disk_num; i++) {
     crosvm_cmd.AddHvcSink();
   }
-  CF_EXPECT(crosvm_cmd.HvcNum() + disk_num ==
-                VmManager::kMaxDisks + VmManager::kDefaultNumHvcs,
-            "HVC count (" << crosvm_cmd.HvcNum() << ") + disk count ("
-                          << disk_num << ") is not the expected total of "
-                          << VmManager::kMaxDisks + VmManager::kDefaultNumHvcs
-                          << " devices");
+  CF_EXPECTF(crosvm_cmd.HvcNum() + disk_num ==
+                 VmManager::kMaxDisks + VmManager::kDefaultNumHvcs,
+             "HVC count ({}) + disk count ({}) is not the expected total of {} "
+             "devices",
+             crosvm_cmd.HvcNum(), disk_num,
+             VmManager::kMaxDisks + VmManager::kDefaultNumHvcs);
 
   if (instance.enable_audio()) {
     crosvm_cmd.Cmd().AddParameter("--sound=", instance.audio_server_path());
