@@ -108,9 +108,10 @@ Result<void> CvdEnvMain(int argc, char** argv) {
         return receiver == instance.instance_name();
       });
 
-  CF_EXPECT(receiver_instance != std::end(instances),
-            "there is no instance of which name is "
-                << receiver << ". please check instance name by cvd fleet");
+  CF_EXPECTF(receiver_instance != std::end(instances),
+             "there is no instance of which name is {}. please check instance "
+             "name by cvd fleet",
+             receiver);
 
   auto command_output =
       CF_EXPECT(HandleCmds(receiver_instance->grpc_socket_path(), cmd, args));
