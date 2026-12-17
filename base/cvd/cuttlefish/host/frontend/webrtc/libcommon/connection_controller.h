@@ -171,12 +171,6 @@ class ConnectionController : public webrtc::PeerConnectionObserver {
   webrtc::scoped_refptr<webrtc::PeerConnectionInterface> peer_connection_;
   std::vector<std::unique_ptr<webrtc::IceCandidateInterface>>
       pending_ice_candidates_;
-
-  // To await for a connection to be established:
-  std::mutex status_mtx_;
-  std::condition_variable status_cond_var_;
-  Result<webrtc::PeerConnectionInterface::PeerConnectionState>
-      connection_status_;
 };
 
 }  // namespace webrtc_streaming
