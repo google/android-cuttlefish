@@ -12,7 +12,6 @@ cf_cc_library(
     name = "config_path",
     srcs = ["config_path.cpp"],
     hdrs = ["config_path.h"],
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/files:directory_exists",
