@@ -28,8 +28,6 @@ cf_cc_library(
     name = "client",
     srcs = ["client.cc"],
     hdrs = ["client.h"],
-    depend_on_what_you_use_enabled = False,
-    include_cleaner_enabled = False,
     deps = [
         "//cuttlefish/common/libs/fs",
         "@abseil-cpp//absl/log",

@@ -16,9 +16,17 @@
 
 #include "cuttlefish/host/commands/modem_simulator/client.h"
 
+#include <stddef.h>
+
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "absl/log/log.h"
 
 #include "cuttlefish/common/libs/fs/shared_buf.h"
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 
 namespace cuttlefish {
 
