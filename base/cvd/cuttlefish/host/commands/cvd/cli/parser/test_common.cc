@@ -21,9 +21,11 @@
 #include <vector>
 
 #include "json/reader.h"
+#include "json/value.h"
 
 #include "cuttlefish/host/commands/cvd/cli/parser/cf_flags_validator.h"
 #include "cuttlefish/host/commands/cvd/cli/parser/launch_cvd_parser.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
