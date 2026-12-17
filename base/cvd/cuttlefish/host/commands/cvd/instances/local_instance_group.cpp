@@ -87,6 +87,26 @@ std::string ProductDirFromBase(const std::string& base_dir,
                      std::to_string(instance_index));
 }
 
+bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
+                              const std::vector<std::string>& requested_names) {
+  for (const std::string& requested_name : requested_names) {
+    if (group.FindByInstanceName(requested_name).empty()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
+                               const std::vector<uint32_t>& requested_ids) {
+  for (const LocalInstance& instance : group.Instances()) {
+    if (Contains(requested_ids, instance.Id())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 Result<LocalInstanceGroup> LocalInstanceGroup::Create(
@@ -291,26 +311,6 @@ std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group) {
                      fmt::format("{}/{}", group.BaseDir(), *link_target));
   }
   return group.HomeDir();
-}
-
-bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
-                              const std::vector<std::string>& requested_names) {
-  for (const std::string& requested_name : requested_names) {
-    if (group.FindByInstanceName(requested_name).empty()) {
-      return false;
-    }
-  }
-  return true;
-}
-
-bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
-                               const std::vector<uint32_t>& requested_ids) {
-  for (const LocalInstance& instance : group.Instances()) {
-    if (Contains(requested_ids, instance.Id())) {
-      return true;
-    }
-  }
-  return false;
 }
 
 bool InstancesMatch(

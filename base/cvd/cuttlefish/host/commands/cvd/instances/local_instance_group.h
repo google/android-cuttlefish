@@ -127,12 +127,6 @@ bool HasCustomHome(const LocalInstanceGroup& group);
 
 std::optional<std::string> GroupCustomHome(const LocalInstanceGroup& group);
 
-bool GroupHasAllInstanceNames(const LocalInstanceGroup& group,
-                              const std::vector<std::string>& requested_names);
-
-bool GroupOverlapsRequestedIds(const LocalInstanceGroup& group,
-                               const std::vector<uint32_t>& requested_ids);
-
 bool InstancesMatch(
     const LocalInstanceGroup& group, size_t num_instances,
     const std::vector<uint32_t>& requested_ids,
