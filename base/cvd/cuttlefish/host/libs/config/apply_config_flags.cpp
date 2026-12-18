@@ -101,7 +101,15 @@ Result<Json::Value> ReadConfigPreset(const std::string& name) {
 // b/554046764
 bool ShouldPadWithUnset(absl::string_view flag) {
   static constexpr std::array kFlags = {
+      "blank_data_image_mb",
+      "dpi",
+      "enable_vhal_proxy_server",
       "gpu_mode",
+      "memory_mb",
+      "refresh_rate_hz",
+      "use_sdcard",
+      "x_res",
+      "y_res",
   };
   return Contains(kFlags, flag);
 }
@@ -206,10 +214,13 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
     std::string default_value = value;
     gflags::CommandLineFlagInfo flag_info;
     if (gflags::GetCommandLineFlagInfo(flag.c_str(), &flag_info)) {
+      const std::vector<absl::string_view> existing_defaults =
+          absl::StrSplit(flag_info.default_value, ',');
       std::vector<std::string> default_values = values;
-      for (std::string& v : default_values) {
-        if (v == "unset" || v == "\"unset\"") {
-          v = flag_info.default_value;
+      for (size_t i = 0; i < default_values.size(); ++i) {
+        if (default_values[i] == "unset" || default_values[i] == "\"unset\"") {
+          const size_t idx = i < existing_defaults.size() ? i : 0;
+          default_values[i] = std::string(existing_defaults[idx]);
         }
       }
       default_value = VectorizedFlagValue(default_values);
