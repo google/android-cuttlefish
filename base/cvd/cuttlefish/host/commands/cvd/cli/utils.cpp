@@ -16,7 +16,6 @@
 
 #include "cuttlefish/host/commands/cvd/cli/utils.h"
 
-#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>  // IWYU pragma: keep: siginfo_t
 #include <stddef.h>
@@ -55,6 +54,7 @@
 #include "cuttlefish/host/commands/cvd/instances/config_path.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
+#include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/process/managed_stdio.h"
 #include "cuttlefish/result/result.h"
@@ -270,7 +270,7 @@ std::string NoGroupMessage(const CommandRequest& request) {
 Result<TerminalSize> GetTerminalSize() {
   struct winsize w;
   CF_EXPECTF(ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != -1,
-             "Failed to get terminal size: {}", strerror(errno));
+             "Failed to get terminal size: {}", StrError());
   return TerminalSize{.rows = w.ws_row, .columns = w.ws_col};
 }
 
