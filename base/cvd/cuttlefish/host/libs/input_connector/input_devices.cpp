@@ -150,8 +150,8 @@ Result<void> MouseDevice::SendButtonEvent(int button, bool down) {
   EventBuffer buffer(2);
   std::vector<int> buttons = {BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_BACK,
                               BTN_FORWARD};
-  CF_EXPECTF(button < (int)buttons.size(), "Unknown mouse event button: {}",
-             button);
+  CF_EXPECTF(button >= 0 && button < (int)buttons.size(),
+             "Unknown mouse event button: {}", button);
   buffer.AddEvent(EV_KEY, buttons[button], down);
   buffer.AddEvent(EV_SYN, SYN_REPORT, 0);
   CF_EXPECT(WriteEvents(buffer));
