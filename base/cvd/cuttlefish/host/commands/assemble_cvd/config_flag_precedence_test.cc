@@ -34,14 +34,20 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/touchpad.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
 #include "cuttlefish/host/libs/config/apply_config_flags.h"
 #include "cuttlefish/host/libs/config/args_with_applied_config.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/config/display.h"
 #include "cuttlefish/result/result.h"
 #include "cuttlefish/result/result_matchers.h"
 
 namespace cuttlefish {
 namespace {
+
+using ::testing::IsEmpty;
+using ::testing::SizeIs;
 
 namespace fs = std::filesystem;
 
@@ -187,6 +193,66 @@ TEST_F(ConfigFlagPrecedenceTest,
   EXPECT_FALSE(sdcard->IsDefaultForIndex(0));
   EXPECT_TRUE(sdcard->ForIndex(1));
   EXPECT_TRUE(sdcard->IsDefaultForIndex(1));
+}
+
+TEST_F(ConfigFlagPrecedenceTest, PerInstancePresetsDoNotLeakAcrossInstances) {
+  Result<ArgsWithAppliedConfig> applied = RunApplyConfigFlags(
+      {"config=phone\n", "config=auto\n", "config=glasses\n"},
+      {"--touchpad=width=800,height=400,type=touch_navigation"});
+  ASSERT_THAT(applied, IsOk());
+
+  Result<std::vector<CuttlefishConfig::DisplayConfig>> cli_displays =
+      ParseDisplayConfigsFromArgs(applied->Args());
+  ASSERT_THAT(cli_displays, IsOk());
+  EXPECT_THAT(*cli_displays, IsEmpty());
+
+  Result<std::vector<CuttlefishConfig::TouchpadConfig>> cli_touchpads =
+      ParseTouchpadConfigsFromArgs(applied->Args());
+  ASSERT_THAT(cli_touchpads, IsOk());
+  ASSERT_THAT(*cli_touchpads, SizeIs(1));
+  EXPECT_EQ((*cli_touchpads)[0].width, 800);
+
+  ASSERT_THAT(applied->PerInstancePresetArgs(), SizeIs(3));
+  std::vector<std::vector<CuttlefishConfig::DisplayConfig>> preset_displays;
+  std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> preset_touchpads;
+  for (const std::vector<std::string>& instance_args :
+       applied->PerInstancePresetArgs()) {
+    std::vector<std::string> copy = instance_args;
+    Result<std::vector<CuttlefishConfig::DisplayConfig>> d =
+        ParseDisplayConfigsFromArgs(copy);
+    ASSERT_THAT(d, IsOk());
+    preset_displays.push_back(std::move(*d));
+    Result<std::vector<CuttlefishConfig::TouchpadConfig>> t =
+        ParseTouchpadConfigsFromArgs(copy);
+    ASSERT_THAT(t, IsOk());
+    preset_touchpads.push_back(std::move(*t));
+    EXPECT_THAT(copy, IsEmpty());
+  }
+
+  EXPECT_THAT(preset_displays[0], IsEmpty());
+  ASSERT_THAT(preset_displays[1], SizeIs(2));
+  EXPECT_EQ(preset_displays[1][0].width, 1920);
+  EXPECT_EQ(preset_displays[1][1].width, 400);
+  EXPECT_THAT(preset_displays[2], IsEmpty());
+
+  EXPECT_THAT(preset_touchpads[0], IsEmpty());
+  EXPECT_THAT(preset_touchpads[1], IsEmpty());
+  ASSERT_THAT(preset_touchpads[2], SizeIs(1));
+  EXPECT_EQ(preset_touchpads[2][0].width, 420);
+}
+
+TEST_F(ConfigFlagPrecedenceTest, SingleExplicitConfigHasSinglePresetEntry) {
+  Result<ArgsWithAppliedConfig> applied = RunApplyConfigFlags(
+      {"config=phone\n", "config=phone\n"}, {"--config=glasses"});
+  ASSERT_THAT(applied, IsOk());
+
+  ASSERT_THAT(applied->PerInstancePresetArgs(), SizeIs(1));
+  std::vector<std::string> copy = applied->PerInstancePresetArgs()[0];
+  Result<std::vector<CuttlefishConfig::TouchpadConfig>> touchpads =
+      ParseTouchpadConfigsFromArgs(copy);
+  ASSERT_THAT(touchpads, IsOk());
+  ASSERT_THAT(*touchpads, SizeIs(1));
+  EXPECT_EQ((*touchpads)[0].width, 420);
 }
 
 }  // namespace

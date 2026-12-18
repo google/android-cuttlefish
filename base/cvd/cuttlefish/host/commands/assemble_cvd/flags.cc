@@ -405,6 +405,17 @@ std::optional<std::string> InstancesUdsDir() {
   return instances_uds_dir;
 }
 
+template <typename T>
+const std::vector<T>& PerInstanceOrEmpty(
+    const std::vector<std::vector<T>>& per_instance, size_t instance_index) {
+  static const std::vector<T> kEmpty;
+  if (per_instance.empty()) {
+    return kEmpty;
+  }
+  const size_t idx = instance_index < per_instance.size() ? instance_index : 0;
+  return per_instance[idx];
+}
+
 template <typename T, typename U>
 T FlagOrGuestDefault(const char* flag_name, const U& flag_value,
                      const std::optional<T>& guest_default) {
@@ -427,9 +438,13 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     const VendorBootImageFlag& vendor_boot_image,
     const VmManagerFlag& vm_manager_flag, const Defaults& defaults,
     const std::vector<CuttlefishConfig::DisplayConfig>& cli_display_configs,
+    const std::vector<std::vector<CuttlefishConfig::DisplayConfig>>&
+        preset_display_configs,
     const std::vector<std::vector<CuttlefishConfig::MediaConfig>>&
         all_media_configs,
-    const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs) {
+    const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
+    const std::vector<std::vector<CuttlefishConfig::TouchpadConfig>>&
+        preset_touchpad_configs) {
   CF_TRACE("InitializeCuttlefishConfiguration");
 
   CuttlefishConfig tmp_config_obj;
@@ -1142,6 +1157,12 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
     if (display_configs.empty() && !cli_display_configs.empty()) {
       display_configs = cli_display_configs;
+    } else if (display_configs.empty()) {
+      const auto& preset_displays =
+          PerInstanceOrEmpty(preset_display_configs, instance_index);
+      if (!preset_displays.empty()) {
+        display_configs = preset_displays;
+      }
     }
 
     const bool explicit_xy_res =
@@ -1166,12 +1187,16 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
     instance.set_display_configs(display_configs);
 
-    const std::vector<CuttlefishConfig::TouchpadConfig>&
-        instance_touchpad_configs =
-            touchpad_configs.empty() &&
-                    !guest_configs[instance_index].touchpads.empty()
-                ? guest_configs[instance_index].touchpads
-                : touchpad_configs;
+    std::vector<CuttlefishConfig::TouchpadConfig> instance_touchpad_configs =
+        touchpad_configs;
+    if (instance_touchpad_configs.empty()) {
+      instance_touchpad_configs =
+          PerInstanceOrEmpty(preset_touchpad_configs, instance_index);
+    }
+    if (instance_touchpad_configs.empty() &&
+        !guest_configs[instance_index].touchpads.empty()) {
+      instance_touchpad_configs = guest_configs[instance_index].touchpads;
+    }
     instance.set_touchpad_configs(instance_touchpad_configs);
 
     const int memory_mb =
