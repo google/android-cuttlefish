@@ -1,8 +1,8 @@
-cuttlefish-integration-gigabyte-arm64 (1.61.0) UNRELEASED; urgency=medium
+cuttlefish-integration-gigabyte-arm64 (1.61.0) unstable; urgency=medium
 
-  * 
+  * Start development on 1.61.0. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3829
 
- -- 3405691582 <dsk@google.com>  Thu, 10 Dec 2026 16:38:27 +0000
+ -- Ram Muthiah <rammuthiah@google.com>  Fri, 18 Dec 2026 20:06:43 +0000
 
 cuttlefish-integration-gigabyte-arm64 (1.60.0) unstable; urgency=medium
 

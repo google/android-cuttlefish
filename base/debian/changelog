@@ -1,8 +1,72 @@
-cuttlefish-common (1.61.0) UNRELEASED; urgency=medium
+cuttlefish-common (1.61.0) unstable; urgency=medium
 
-  * 
+  * Start development on 1.61.0. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3829
+  * Use the BCR llvm as the toolchain. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3784
+  * custom_actions: decouple CustomActionConfig from Fruit by @jemoreira in https://github.com/google/android-cuttlefish/pull/3834
+  * Fix SC2166 shellcheck warnings and re-enable check by @dxapd in https://github.com/google/android-cuttlefish/pull/3843
+  * Add vhost-user virtio-rtc device by @bridadan in https://github.com/google/android-cuttlefish/pull/3797
+  * Add `cf_build_test` rules throughout `base/cvd/cuttlefish` by @Databean in https://github.com/google/android-cuttlefish/pull/3848
+  * Enable the misc-unused-using-decls lint by @Databean in https://github.com/google/android-cuttlefish/pull/3847
+  * config_flag: decouple config flag application from Fruit by @jemoreira in https://github.com/google/android-cuttlefish/pull/3835
+  * Use VSOCK namespacing when available by @jemoreira in https://github.com/google/android-cuttlefish/pull/3787
+  * Apply DWYU and include-cleaner for cvd_send_id_disclosure and cvd_update_security_algorithm by @Databean in https://github.com/google/android-cuttlefish/pull/3849
+  * assemble_cvd: skip missing partitions when regenerating vbmeta.img by @SuperStrongDinosaur in https://github.com/google/android-cuttlefish/pull/3815
+  * modem_simulator: Always send a parseable NITZ with sanitized host zone by @Jx-shii in https://github.com/google/android-cuttlefish/pull/3826
+  * Add perfetto tracing to host tooling by @jmacnak in https://github.com/google/android-cuttlefish/pull/2502
+  * crosvm: backport rutabaga_gfx#131 for 2D blob snapshot/restore by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3853
+  * DWYU and include-cleaner for powerbtn_cvd, powerwash_cvd, mkenvimage_slim, echo_server, health, cvd_env by @Databean in https://github.com/google/android-cuttlefish/pull/3854
+  * Fix SC2154 shellcheck warnings and re-enable check by @dxapd in https://github.com/google/android-cuttlefish/pull/3856
+  * Compile shaders at build time by @Databean in https://github.com/google/android-cuttlefish/pull/2948
+  * assemble_cvd: Use WriteExact with ss.view() in WriteDepsToFile by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3860
+  * base/cvd: security: Wire gatekeeper and keymaster channel libraries by @adelva1984 in https://github.com/google/android-cuttlefish/pull/3820
+  * Pass --leasefile-ro to dnsmasq in cvdalloc by @dxapd in https://github.com/google/android-cuttlefish/pull/3867
+  * screen_connector: use premultiplied alpha for display overlays by @kovmarci86 in https://github.com/google/android-cuttlefish/pull/3842
+  * Remove fruit from assemble_cvd by @jemoreira in https://github.com/google/android-cuttlefish/pull/3850
+  * Uprev the Lavapipe build by @jmacnak in https://github.com/google/android-cuttlefish/pull/3858
+  * DWYU and include-cleaner for cvd_update_location, cvd_import_locations, example_custom_actions, screen_recording, and tcp_connector by @Databean in https://github.com/google/android-cuttlefish/pull/3862
+  * Fix SC2004 shellcheck warnings and re-enable check by @dxapd in https://github.com/google/android-cuttlefish/pull/3863
+  * Extracting ClientInfo from `clientanalytics.proto` by @cjreynol in https://github.com/google/android-cuttlefish/pull/3869
+  * Cache cas_digests.json per build and make CasDownloader thread-safe by @frankfeng579 in https://github.com/google/android-cuttlefish/pull/3757
+  * Split the `cvd/cli:nesting_commands` target by @Databean in https://github.com/google/android-cuttlefish/pull/3725
+  * graphics_detector: add default precision statements to precision-qualified shaders by @Databean in https://github.com/google/android-cuttlefish/pull/3874
+  * build_external/perfetto: pin integrity hash for v55.2 archive by @Databean in https://github.com/google/android-cuttlefish/pull/3877
+  * base/cvd: treat third-party headers as system headers in .bazelrc by @Databean in https://github.com/google/android-cuttlefish/pull/3878
+  * vhost_user_sound: pass Cargo.toml in compile_data by @Databean in https://github.com/google/android-cuttlefish/pull/3872
+  * vhost_user_sound: use #[expect(dead_code)] for unwired conversion code by @Databean in https://github.com/google/android-cuttlefish/pull/3873
+  * vhost_user_sound: drop unused crosvm cargo_config by @Databean in https://github.com/google/android-cuttlefish/pull/3875
+  * cvd: add temporary security.enable_jcard_simulator to load_config.proto by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3864
+  * DWYU and include-cleaner for metrics_transmitter, host/libs/gpu, and secure_env by @Databean in https://github.com/google/android-cuttlefish/pull/3871
+  * Migrate SharedFD::Socket[6]Client, timed SocketLocalClient, and Mkostemp to Fd by @Databean in https://github.com/google/android-cuttlefish/pull/3881
+  * e2etests: Upgrade pinned Bazel version to 8.9.0 by @Databean in https://github.com/google/android-cuttlefish/pull/3882
+  * base/cvd: Upgrade pinned Bazel version to 8.9.0 by @Databean in https://github.com/google/android-cuttlefish/pull/3883
+  * common/libs: Migrate CF_EXPECT(..., x << y) to CF_EXPECTF by @Databean in https://github.com/google/android-cuttlefish/pull/3885
+  * Delete unused code by @jemoreira in https://github.com/google/android-cuttlefish/pull/3880
+  * Adds a Vulkan video based AV1 encoder to the webrtc server by @jmacnak in https://github.com/google/android-cuttlefish/pull/3841
+  * Sync github.com/bazelbuild/rules_go to v0.65.0 in go.mod by @Databean in https://github.com/google/android-cuttlefish/pull/3876
+  * Include-cleaner for host/libs/wayland, screen_connector, and input_connector by @Databean in https://github.com/google/android-cuttlefish/pull/3884
+  * config, assemble_cvd/flags: Migrate CF_EXPECT(..., x << y) to CF_EXPECTF by @Databean in https://github.com/google/android-cuttlefish/pull/3888
+  * Build modules.dep without a stringstream. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3866
+  * Add vhost-user-gpu support for Venus GPU mode and update virglrenderer by @valentineburley in https://github.com/google/android-cuttlefish/pull/3831
+  * Migrate SharedFD::Socket and 2-arg SocketLocalServer to Fd by @Databean in https://github.com/google/android-cuttlefish/pull/3887
+  * assemble_cvd: allow build vvmtruststore.img when flag is unset by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3865
+  * Migrate 2-arg SharedFD::SocketLocalClient to Fd::SocketLocalClient by @Databean in https://github.com/google/android-cuttlefish/pull/3897
+  * Include-cleaner for cvd/cli/parser/instance and cvd/cli/parser libraries by @Databean in https://github.com/google/android-cuttlefish/pull/3896
+  * Minimize casdownloader flag exposure in CasDownloaderFlags by @frankfeng579 in https://github.com/google/android-cuttlefish/pull/3898
+  * Add a flag to share BoringSSL separately. by @3405691582 in https://github.com/google/android-cuttlefish/pull/3891
+  * Include-cleaner for cvd/cli/parser tests and cvd/fetch by @Databean in https://github.com/google/android-cuttlefish/pull/3900
+  * Rename config_instance_derived to cuttlefish_config_paths by @Databean in https://github.com/google/android-cuttlefish/pull/2427
+  * assemble_cvd: Migrate CF_EXPECT(..., x << y) to CF_EXPECTF by @Databean in https://github.com/google/android-cuttlefish/pull/3895
+  * assemble_cvd: Preserve userdata.img on resume/restore and default to always_create by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3762
+  * cuttlefish: Support 32-bit ARM guest boot in assemble_cvd and qemu_manager by @weihsu996 in https://github.com/google/android-cuttlefish/pull/3640
+  * cvd, assemble_cvd: preserve per-instance unset for guest_config fields by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3808
+  * Omit dynamic_deps from cvdalloc so private libraries stay statically linked by @dxapd in https://github.com/google/android-cuttlefish/pull/3907
+  * Update the wayland server to support frame callbacks by @jmacnak in https://github.com/google/android-cuttlefish/pull/3894
+  * host/commands: Migrate CF_EXPECT(..., x << y) to CF_EXPECTF by @Databean in https://github.com/google/android-cuttlefish/pull/3903
+  * Include-cleaner for common/libs/fs by @Databean in https://github.com/google/android-cuttlefish/pull/3904
+  * Remove fruit from run_cvd by @jemoreira in https://github.com/google/android-cuttlefish/pull/3868
+  * assemble_cvd: Gate default Weaver HAL on secure_env support by @rmuthiah in https://github.com/google/android-cuttlefish/pull/3819
 
- -- 3405691582 <dsk@google.com>  Thu, 10 Dec 2026 16:38:27 +0000
+ -- Ram Muthiah <rammuthiah@google.com>  Fri, 18 Dec 2026 20:06:43 +0000
 
 cuttlefish-common (1.60.0) unstable; urgency=medium
 
