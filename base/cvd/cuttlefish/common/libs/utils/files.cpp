@@ -180,8 +180,6 @@ Result<void> EnsureDirectoryExists(const std::string& directory_path,
   return {};
 }
 
-// Link might be a directory. Clean that up and create a link from target to
-// link
 Result<void> EnsureSymlink(const std::string& target, const std::string& link) {
   if (DirectoryExists(link, /* follow_symlinks */ false)) {
     CF_EXPECTF(RecursivelyRemoveDirectory(link),
