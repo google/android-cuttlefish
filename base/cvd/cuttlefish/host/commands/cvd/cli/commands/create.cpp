@@ -225,7 +225,7 @@ CvdCreateCommandHandler::FindReusableGroupByName(
   Fd lock = CF_EXPECT(InstanceManager::AcquireGroupInProgressLock(candidate));
   candidate = CF_EXPECT(instance_manager_.RefreshInstanceGroupState(
       std::move(candidate), /*caller_holds_in_progress_lock=*/true));
-  CF_EXPECT(!IsDeviceRunning(candidate),
+  CF_EXPECT(!candidate.IsDeviceRunning(),
             "Group is already running, try `cvd stop`");
   bool home_matches = (GroupCustomHome(candidate) == target_custom_home);
   bool paths_match =
@@ -290,11 +290,11 @@ CvdCreateCommandHandler::FindReusableGroup(
   }
 
   for (LocalInstanceGroup& group : slot_groups) {
-    if (IsDeviceRunning(group)) {
+    if (group.IsDeviceRunning()) {
       group = CF_EXPECT(
           instance_manager_.RefreshInstanceGroupState(std::move(group)));
     }
-    CF_EXPECT(!IsDeviceRunning(group),
+    CF_EXPECT(!group.IsDeviceRunning(),
               "Group is already running, try `cvd stop`");
   }
 
@@ -303,7 +303,7 @@ CvdCreateCommandHandler::FindReusableGroup(
     Fd lock = CF_EXPECT(InstanceManager::AcquireGroupInProgressLock(candidate));
     candidate = CF_EXPECT(instance_manager_.RefreshInstanceGroupState(
         std::move(candidate), /*caller_holds_in_progress_lock=*/true));
-    CF_EXPECT(!IsDeviceRunning(candidate),
+    CF_EXPECT(!candidate.IsDeviceRunning(),
               "Group is already running, try `cvd stop`");
     bool home_matches = (GroupCustomHome(candidate) == target_custom_home);
     bool paths_match =

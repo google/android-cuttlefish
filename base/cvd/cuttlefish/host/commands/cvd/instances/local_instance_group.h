@@ -102,6 +102,7 @@ class LocalInstanceGroup {
   // respond for at most timeout seconds for each instance.
   Result<Json::Value> FetchStatus(
       std::chrono::seconds timeout = std::chrono::seconds(5));
+  bool IsDeviceRunning() const;
 
  private:
   friend class InstanceDatabase;
@@ -118,7 +119,6 @@ class LocalInstanceGroup {
   std::vector<LocalInstance> instances_;
 };
 
-bool IsDeviceRunning(const LocalInstanceGroup& group);
 
 // `InstanceManager::CreateInstanceGroup` creates `group.HomeDir()` as a real
 // directory for default-HOME groups and as a symlink to the user-provided path

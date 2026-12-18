@@ -287,8 +287,8 @@ Result<Json::Value> LocalInstanceGroup::FetchStatus(
   return BuildStatusJson(std::move(instances_json));
 }
 
-bool IsDeviceRunning(const LocalInstanceGroup& group) {
-  return std::ranges::any_of(group.Instances(), &LocalInstance::IsActive);
+bool LocalInstanceGroup::IsDeviceRunning() const {
+  return std::ranges::any_of(Instances(), &LocalInstance::IsActive);
 }
 
 bool HasCustomHome(const LocalInstanceGroup& group) {
