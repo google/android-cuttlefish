@@ -115,7 +115,7 @@ static Result<std::string> ReadAll(const std::string& file_path) {
   do {
     std::vector<char> buf(buf_size);
     nread = ReadExact(fd, buf.data(), buf_size);
-    CF_EXPECTF(nread >= 0, "ReadExact returns {}", nread);
+    CF_EXPECTF(nread >= 0, "ReadExact failed: {}", fd->StrError());
     output.append(buf.begin(), buf.end());
   } while (nread > 0);
   return output;
