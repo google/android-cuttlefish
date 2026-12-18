@@ -28,7 +28,7 @@ write_files:
     content: |
       # Frozen snapshot: pins the kernel and NVIDIA versions installed by
       # after_install_1.sh; bump the timestamp and those versions together.
-      deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20260315T022902Z/ trixie-backports main contrib non-free non-free-firmware
+      deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20261218T024810Z/ trixie-backports main contrib non-free non-free-firmware
   - path: /root/after_install_1.sh
     permissions: '0755'
     owner: root:root
@@ -62,9 +62,9 @@ write_files:
 
       # Install kernel
       DEBIAN_DISTRIBUTION="$(lsb_release -c -s)"
-      KERNEL_ABI="6.18.15+deb13-arm64"
-      KERNEL_DEB_VERSION="6.18.15-1~bpo13+1"
-      NVIDIA_DEB_VERSION="550.163.01-4~bpo13+1"
+      KERNEL_ABI="7.3.4+deb13-arm64"
+      KERNEL_DEB_VERSION="7.3.4-1~bpo13+1"
+      NVIDIA_VERSION="580.196.07"
       apt-get -o Acquire::Retries=5 update
       apt-get install -y -o Acquire::Retries=5 \
         "linux-image-${KERNEL_ABI}=${KERNEL_DEB_VERSION}" \
@@ -80,14 +80,31 @@ write_files:
         # dpkg-reconfigure -fnoninteractive "grub-efi-${DEBIAN_ARCH}"
         echo "AMD GPU detected — skipping GPU driver installation."
       elif [ x"$nvidia_gpu" != x"" ]; then
-        # Install nvidia driver, pinned to the version validated against the
-        # pinned kernel.
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Acquire::Retries=5 \
-          -t "${DEBIAN_DISTRIBUTION}-backports" \
-          "nvidia-open-kernel-dkms=${NVIDIA_DEB_VERSION}" \
-          "nvidia-driver=${NVIDIA_DEB_VERSION}" || exit 1
+        # Install NVIDIA R580 LTS open kernel module driver validated against
+        # the pinned Linux 7.3 kernel.
+        NVIDIA_INSTALLER_DIR="NVIDIA-Linux-aarch64-${NVIDIA_VERSION}"
+        if [ ! -d /dev/fd ]; then
+          ln -s /proc/self/fd /dev/fd
+        fi
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+          -o Acquire::Retries=5 \
+          wget gcc make dkms libglvnd-dev libc6-dev pkg-config || exit 1
+        wget -q "https://us.download.nvidia.com/tesla/${NVIDIA_VERSION}/${NVIDIA_INSTALLER_DIR}.run" || exit 1
+        chmod a+x "${NVIDIA_INSTALLER_DIR}.run"
+        "./${NVIDIA_INSTALLER_DIR}.run" -x || exit 1
+        (
+          cd "${NVIDIA_INSTALLER_DIR}" && \
+          ./nvidia-installer \
+            --silent \
+            --no-backup \
+            --no-wine-files \
+            --install-libglvnd \
+            --dkms \
+            --kernel-module-type=open \
+            -k "${KERNEL_ABI}"
+        ) || exit 1
+        rm -rf "${NVIDIA_INSTALLER_DIR}" "${NVIDIA_INSTALLER_DIR}.run"
         DEBIAN_FRONTEND=noninteractive apt-get install -y -q firmware-misc-nonfree
-        apt-mark hold nvidia-open-kernel-dkms nvidia-driver
       fi
       rm -f /etc/apt/sources.list.d/debian-snapshot.list
       # End of Install kernel
