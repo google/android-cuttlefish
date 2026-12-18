@@ -279,10 +279,17 @@ StdVideoEncodeAV1PictureInfo StdPictureInfo(
     bool key_frame, uint8_t order_hint, const StdVideoAV1TileInfo* tile_info,
     const StdVideoAV1Quantization* quantization,
     const StdVideoAV1LoopFilter* loop_filter, const StdVideoAV1CDEF* cdef) {
+  const bool padded = config.coded_extent.width != config.width ||
+                      config.coded_extent.height != config.height;
+  // In AV1 (§6.8.4–6.8.5), RenderWidth/RenderHeight is always a display scaling
+  // hint rather than a crop, so only set render_width_minus_1 /
+  // render_height_minus_1 when alignment > 8 forced coded_extent above the
+  // visible dimensions.
   const uint16_t render_width_minus_1 =
-      config.width > 0 ? static_cast<uint16_t>(config.width - 1) : 0;
+      padded && config.width > 0 ? static_cast<uint16_t>(config.width - 1) : 0;
   const uint16_t render_height_minus_1 =
-      config.height > 0 ? static_cast<uint16_t>(config.height - 1) : 0;
+      padded && config.height > 0 ? static_cast<uint16_t>(config.height - 1)
+                                  : 0;
   const int32_t setup_slot = dpb.SetupSlot(key_frame);
   const std::optional<int32_t> reference_slot =
       key_frame ? std::nullopt : dpb.ReferenceSlot();

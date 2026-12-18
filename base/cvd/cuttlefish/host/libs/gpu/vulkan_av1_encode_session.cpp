@@ -602,7 +602,8 @@ Result<std::unique_ptr<VulkanAv1EncodeSession>> VulkanAv1EncodeSession::Create(
   LOG(INFO) << "Vulkan AV1 encoder initialized (" << pipeline.name()
             << "): " << config.width << "x" << config.height << " coded as "
             << config.coded_extent.width << "x" << config.coded_extent.height
-            << ", rate_control="
+            << " (image " << config.image_extent.width << "x"
+            << config.image_extent.height << "), rate_control="
             << RateControlModeName(config.rate_control_mode)
             << ", quality_level=" << config.quality_level
             << ", tiles=" << config.tile_cols << "x" << config.tile_rows

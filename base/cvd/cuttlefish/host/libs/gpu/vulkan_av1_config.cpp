@@ -116,30 +116,73 @@ uint64_t RoundUpToLcm2(uint32_t value, uint32_t alignment) {
   return ((v + step - 1) / step) * step;
 }
 
-Result<VkExtent2D> CodedExtent(const VulkanAv1Capabilities& capabilities,
-                               uint32_t width, uint32_t height) {
-  const uint64_t aligned_width =
+// AV1 codes frames on an 8x8 block grid (MiCols = 2 * ((w + 7) >> 3),
+// MiRows = 2 * ((h + 7) >> 3)), so up to 7 pixels of right/bottom cropping are
+// native without changing the block grid. Round odd visible dimensions up to
+// even so 4:2:0 NV12 codedExtent is always even (which never crosses an 8-pixel
+// boundary). When rounding up to 8 already satisfies `alignment` (true for
+// every dimension whenever alignment <= 8), declare that even visible dimension
+// so decoders do not receive extra alignment rows. When `alignment` is larger
+// (e.g. 16 or 64), pad to lcm(2, alignment) so encoder and decoder block grids
+// match; AV1 has no native crop beyond 8x8, so receivers/decoders will see the
+// padded size in that case.
+uint64_t CodedAxisDimension(uint32_t visible, uint32_t alignment) {
+  const uint64_t align = std::max<uint32_t>(1u, alignment);
+  const uint64_t even_visible =
+      ((static_cast<uint64_t>(visible) + 1u) / 2u) * 2u;
+  const uint64_t av1_block_aligned = ((even_visible + 7u) / 8u) * 8u;
+  if (av1_block_aligned % align == 0) {
+    return even_visible;
+  }
+  return RoundUpToLcm2(visible, alignment);
+}
+
+struct ResolvedExtents {
+  VkExtent2D coded_extent = {};
+  VkExtent2D image_extent = {};
+};
+
+Result<ResolvedExtents> ResolveExtents(
+    const VulkanAv1Capabilities& capabilities, uint32_t width,
+    uint32_t height) {
+  const uint64_t image_width =
       RoundUpToLcm2(width, capabilities.coded_picture_alignment.width);
-  const uint64_t aligned_height =
+  const uint64_t image_height =
       RoundUpToLcm2(height, capabilities.coded_picture_alignment.height);
-  CF_EXPECT_LE(aligned_width, kMaxAv1FrameDimension,
-               "Coded width exceeds AV1 maximum");
-  CF_EXPECT_LE(aligned_height, kMaxAv1FrameDimension,
-               "Coded height exceeds AV1 maximum");
+  CF_EXPECT_LE(image_width, kMaxAv1FrameDimension,
+               "Image width exceeds AV1 maximum");
+  CF_EXPECT_LE(image_height, kMaxAv1FrameDimension,
+               "Image height exceeds AV1 maximum");
+
+  const uint64_t coded_width =
+      CodedAxisDimension(width, capabilities.coded_picture_alignment.width);
+  const uint64_t coded_height =
+      CodedAxisDimension(height, capabilities.coded_picture_alignment.height);
+  CF_EXPECT_LE(coded_width, image_width,
+               "Coded width exceeds backing image width");
+  CF_EXPECT_LE(coded_height, image_height,
+               "Coded height exceeds backing image height");
 
   const VkExtent2D coded_extent = {
-      .width = static_cast<uint32_t>(aligned_width),
-      .height = static_cast<uint32_t>(aligned_height),
+      .width = static_cast<uint32_t>(coded_width),
+      .height = static_cast<uint32_t>(coded_height),
   };
-  CF_EXPECT_LE(coded_extent.width, capabilities.max_coded_extent.width,
-               "Coded width above the maximum coded extent");
-  CF_EXPECT_LE(coded_extent.height, capabilities.max_coded_extent.height,
-               "Coded height above the maximum coded extent");
+  const VkExtent2D image_extent = {
+      .width = static_cast<uint32_t>(image_width),
+      .height = static_cast<uint32_t>(image_height),
+  };
+  CF_EXPECT_LE(image_extent.width, capabilities.max_coded_extent.width,
+               "Image width above the maximum coded extent");
+  CF_EXPECT_LE(image_extent.height, capabilities.max_coded_extent.height,
+               "Image height above the maximum coded extent");
   CF_EXPECT_GE(coded_extent.width, capabilities.min_coded_extent.width,
                "Coded width below the minimum coded extent");
   CF_EXPECT_GE(coded_extent.height, capabilities.min_coded_extent.height,
                "Coded height below the minimum coded extent");
-  return coded_extent;
+  return ResolvedExtents{
+      .coded_extent = coded_extent,
+      .image_extent = image_extent,
+  };
 }
 
 Result<bool> SelectSuperblockSize(
@@ -429,7 +472,7 @@ bool IsPacedRateControlMode(VkVideoEncodeRateControlModeFlagBitsKHR mode) {
          mode == VK_VIDEO_ENCODE_RATE_CONTROL_MODE_VBR_BIT_KHR;
 }
 
-VkExtent2D AlignedCodedExtent(uint32_t width, uint32_t height,
+VkExtent2D AlignedImageExtent(uint32_t width, uint32_t height,
                               VkExtent2D alignment) {
   const uint64_t aligned_width = RoundUpToLcm2(width, alignment.width);
   const uint64_t aligned_height = RoundUpToLcm2(height, alignment.height);
@@ -449,8 +492,10 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
   CF_EXPECT_LE(options.in_flight_slots, kMaxInFlightSlots,
                "in_flight_slots exceeds limit");
 
-  const VkExtent2D coded_extent =
-      CF_EXPECT(CodedExtent(capabilities, width, height));
+  const ResolvedExtents extents =
+      CF_EXPECT(ResolveExtents(capabilities, width, height));
+  const VkExtent2D coded_extent = extents.coded_extent;
+  const VkExtent2D image_extent = extents.image_extent;
   CF_EXPECT_LE(capabilities.min_q_index, capabilities.max_q_index,
                "Driver reports an empty qindex range");
   CF_EXPECT_LE(capabilities.max_q_index, kMaxAv1QIndex,
@@ -506,6 +551,7 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
       .width = width,
       .height = height,
       .coded_extent = coded_extent,
+      .image_extent = image_extent,
       .q_index = std::clamp(kDefaultQIndex, capabilities.min_q_index,
                             capabilities.max_q_index),
       .dpb_slots = dpb_slots,
