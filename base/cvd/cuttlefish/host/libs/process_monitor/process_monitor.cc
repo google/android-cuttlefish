@@ -24,6 +24,7 @@
 #endif
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
@@ -317,7 +318,7 @@ Result<void> ProcessMonitor::ReadMonitorSocketLoop(std::atomic_bool& running) {
       running.store(false);
       // Wake up the wait() loop by giving it an exited child process
       if (fork() == 0) {
-        std::exit(0);
+        _exit(0);
       }
       // will break the for-loop as running is now false
       continue;
@@ -457,7 +458,7 @@ Result<void> ProcessMonitor::StartAndMonitorProcesses() {
       LOG(ERROR) << "Monitoring processes failed:\n" << monitor_result.error();
     }
     pipe_write->Close();
-    std::exit(monitor_result.has_value() ? 0 : 1);
+    _exit(monitor_result.has_value() ? 0 : 1);
   } else {
     pipe_write->Close();
     parent_channel_ = transport::SharedFdChannel(parent_sock, parent_sock);
