@@ -6,6 +6,7 @@ load("@depend_on_what_you_use//dwyu/cc:defs.bzl", "dwyu_cc_aspect_factory")
 
 buildifier = lint_buildifier_aspect(
     binary = Label("@buildifier_prebuilt//:buildifier"),
+    args = ["--mode=check"],
 )
 
 buildifier_test = lint_test(aspect = buildifier)
