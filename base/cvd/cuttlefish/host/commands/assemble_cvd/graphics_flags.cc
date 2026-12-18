@@ -508,6 +508,23 @@ bool HasMultipleGraphicsQueues(
   return false;
 }
 
+bool NeedsMultiQueueEmulation(
+    const GpuMode gpu_mode,
+    const gfxstream::proto::GraphicsAvailability& availability) {
+  if (gpu_mode == GpuMode::GfxstreamGuestAngleHostLavapipe) {
+    // The Lavapipe driver packaged with the Cuttlefish host tools does not
+    // appear in `availability`, and exposes multiple queues per family (since
+    // Mesa 26.3, commit 261d29f247c0).
+    return false;
+  }
+  if (gpu_mode == GpuMode::GfxstreamGuestAngleHostSwiftshader) {
+    // The SwiftShader driver packaged with the Cuttlefish host tools does not
+    // appear in `availability` and does not have multiple queues.
+    return true;
+  }
+  return !HasMultipleGraphicsQueues(availability);
+}
+
 static std::unordered_set<std::string> kSupportedGpuContexts{
     "gfxstream-vulkan", "gfxstream-composer", "cross-domain", "magma"};
 
@@ -780,21 +797,10 @@ Result<std::string> GetGfxstreamFeatures(
     features["GlProgramBinaryLinkStatus"] = true;
   }
 
-  if (hwui_renderer == GuestHwuiRenderer::kSkiaVk) {
+  if (hwui_renderer == GuestHwuiRenderer::kSkiaVk &&
+      NeedsMultiQueueEmulation(gpu_mode, availability)) {
     // SkiaVK requires a second graphics queue for AHB transfers.
-    const bool needs_multi_queue_emulation =
-        (gpu_mode == GpuMode::GfxstreamGuestAngleHostLavapipe ||
-         gpu_mode == GpuMode::GfxstreamGuestAngleHostSwiftshader)
-            ?
-            // The SwiftShader driver packaged with the Cuttlefish host tools
-            // does not appear in `availability` and does not have multiple
-            // queues.
-            true
-            : !HasMultipleGraphicsQueues(availability);
-
-    if (needs_multi_queue_emulation) {
-      features["VulkanVirtualQueue"] = true;
-    }
+    features["VulkanVirtualQueue"] = true;
   }
 
   // Apply feature overrides from --gpu_renderer_features.
