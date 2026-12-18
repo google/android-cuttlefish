@@ -13,6 +13,8 @@ for arg in "$@"; do
 	esac
 done
 
+# The arguments are passed on only so that they show in the daemon's command
+# line, where cvdalloc looks for its --pid-file before trusting a pid file.
 setsid /bin/sh -c '
 	pidfile="$1"
 	# Close descriptors above stderr (e.g. the caller control socket) so the
@@ -34,6 +36,6 @@ setsid /bin/sh -c '
 	child=$!
 	wait "$child"
 	cleanup
-' dnsmasq-shim "$pidfile" </dev/null >/dev/null 2>&1 &
+' dnsmasq-shim "$pidfile" "$@" </dev/null >/dev/null 2>&1 &
 
 exit 0

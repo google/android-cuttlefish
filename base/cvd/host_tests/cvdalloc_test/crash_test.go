@@ -125,6 +125,33 @@ func TestCvdallocRestartsDeadDnsmasqOnReuse(t *testing.T) {
 	checkReleased(t, s, base)
 }
 
+func TestCvdallocIgnoresStaleDnsmasqPidfile(t *testing.T) {
+	const bridge = "cvd-pi-ebr"
+	s := common.NewSandbox(t)
+	c := common.NewCvdalloc(t, s)
+	base := snapshot(t, s)
+
+	if _, err := s.Run("ip", "link", "add", "name", bridge, "type", "bridge"); err != nil {
+		t.Fatalf("creating ethernet bridge: %v", err)
+	}
+	if err := common.PlantCvdallocDnsmasqPid(s, bridge, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	inst, err := c.StartInstance(1)
+	if err != nil {
+		t.Fatalf("start instance 1: %v", err)
+	}
+	if diff := cmp.Diff(instance1State(), observe(t, s), cmpOptions()); diff != "" {
+		t.Errorf("host state after allocation (-want +got):\n%s", diff)
+	}
+
+	if err := c.StopInstance(inst); err != nil {
+		t.Fatalf("stop instance 1: %v", err)
+	}
+	checkReleased(t, s, base)
+}
+
 // SIGTERM must tear down, but exit nonzero so it isn't taken for a clean stop.
 func TestCvdallocTerminatesOnSignal(t *testing.T) {
 	s := common.NewSandbox(t)

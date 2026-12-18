@@ -15,16 +15,23 @@
  */
 #include "allocd/alloc_utils.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <net/if.h>
+#include <signal.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/types.h>
+#include <unistd.h>
 
+#include <algorithm>
+#include <chrono>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <utility>
+#include <vector>
 
 #include "absl/base/no_destructor.h"
 #include "absl/cleanup/cleanup.h"
@@ -38,6 +45,7 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/network.h"
+#include "cuttlefish/files/ensure_owned_directory_exists.h"
 #include "cuttlefish/host/commands/cvd/utils/common.h"
 #include "cuttlefish/process/execute.h"
 #include "cuttlefish/process/proc_file_utils.h"
@@ -60,15 +68,27 @@ Result<std::string> SearchForDnsmasq() {
   return CF_EXPECT(Search({"/usr/sbin", "/sbin"}, "dnsmasq"));
 }
 
-std::string DnsmasqPidFile(absl::string_view bridge_name) {
-  return absl::StrCat(CvdDir(), "/cuttlefish-dnsmasq-", bridge_name, ".pid");
+Result<std::string> DnsmasqPidFile(absl::string_view bridge_name) {
+  CF_EXPECT(EnsureDirectoryExists(CvdDir(), 01777));
+  CF_EXPECT(EnsureOwnedDirectoryExists(PerUserDir(), 0750, getuid()));
+  return absl::StrCat(PerUserDir(), "/cuttlefish-dnsmasq-", bridge_name,
+                      ".pid");
 }
 
 std::optional<pid_t> ReadDnsmasqPid(absl::string_view bridge_name) {
-  const Result<std::string> contents =
-      ReadFileContents(DnsmasqPidFile(bridge_name));
+  const Result<std::string> pid_file = DnsmasqPidFile(bridge_name);
+  if (!pid_file.has_value()) {
+    return std::nullopt;
+  }
+  const Result<std::string> contents = ReadFileContents(*pid_file);
   pid_t pid = 0;
   if (!contents.has_value() || !absl::SimpleAtoi(*contents, &pid) || pid <= 0) {
+    return std::nullopt;
+  }
+  const Result<std::vector<std::string>> args = GetCmdArgs(pid);
+  const std::string flag = absl::StrCat("--pid-file=", *pid_file);
+  if (!args.has_value() ||
+      std::find(args->begin(), args->end(), flag) == args->end()) {
     return std::nullopt;
   }
   return pid;
@@ -270,6 +290,13 @@ bool StartDnsmasq(absl::string_view bridge_name, absl::string_view gateway,
     return false;
   }
 
+  const Result<std::string> pid_file = DnsmasqPidFile(bridge_name);
+  if (!pid_file.has_value()) {
+    LOG(ERROR) << "Could not prepare the dnsmasq pid file: "
+               << pid_file.error().Message();
+    return false;
+  }
+
   auto dns_servers = "8.8.8.8,8.8.4.4";
   auto dns6_servers = "2001:4860:4860::8888,2001:4860:4860::8844";
 
@@ -281,23 +308,24 @@ bool StartDnsmasq(absl::string_view bridge_name, absl::string_view gateway,
               absl::StrCat("--dhcp-range=", dhcp_range),
               absl::StrCat("--dhcp-option=option:dns-server,", dns_servers),
               absl::StrCat("--dhcp-option=option6:dns-server,", dns6_servers),
-              "--conf-file=",
-              absl::StrCat("--pid-file=", DnsmasqPidFile(bridge_name)),
-              "--leasefile-ro", "--dhcp-no-override"}) == 0;
+              "--conf-file=", absl::StrCat("--pid-file=", *pid_file),
+              "--leasefile-ro", "--dhcp-authoritative",
+              "--dhcp-no-override"}) == 0;
 }
 
 bool StopDnsmasq(absl::string_view name) {
   LOG(INFO) << "stopping dnsmasq for interface: " << name;
   const std::optional<pid_t> pid = ReadDnsmasqPid(name);
   if (!pid.has_value()) {
-    LOG(INFO) << "dnsmasq file:" << DnsmasqPidFile(name)
-              << " is missing or empty, assume dnsmasq has already stopped";
+    LOG(INFO) << "no dnsmasq of this user is running for " << name;
     return true;
   }
 
-  // TODO: Let's use kill(2) instead of subjecting ourselves to this.
-  const bool ret = Execute({"kill", std::to_string(*pid)}) == 0;
+  const bool ret = kill(*pid, SIGTERM) == 0 || errno == ESRCH;
   if (ret) {
+    for (int i = 0; i < 50 && ProcessAlive(*pid); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
     LOG(INFO) << "dnsmasq for:" << name << "successfully stopped";
   } else {
     LOG(WARNING) << "Failed to stop dnsmasq for:" << name;
@@ -326,6 +354,8 @@ Result<void> CreateEthernetBridgeIface(absl::string_view name,
 
   CF_EXPECTF(CreateBridge(name), "Failed to create bridge {}", name);
   absl::Cleanup destroy_bridge = [name]() { DestroyBridge(name); };
+
+  StopDnsmasq(name);
 
   // A bridge that is down keeps enslaved ports disabled and forwards nothing.
   CF_EXPECTF(BringUpIface(name), "Failed to bring up bridge {}", name);

@@ -32,6 +32,7 @@ import (
 )
 
 const cvdallocRunDir = "/var/tmp/cvd"
+const cvdallocPidDir = cvdallocRunDir + "/0"
 
 const (
 	cvdallocReadyTimeout    = 30 * time.Second
@@ -252,9 +253,9 @@ func sendByte(c net.Conn, timeout time.Duration) error {
 }
 
 // CvdallocDnsmasqIfaces reports the interfaces for which cvdalloc started a
-// dnsmasq, by inspecting the pidfiles it writes under CvdDir().
+// dnsmasq, by inspecting the pidfiles it writes under PerUserDir().
 func CvdallocDnsmasqIfaces(s *Sandbox) []string {
-	out, err := s.Run("sh", "-c", fmt.Sprintf("ls -1 %s/cuttlefish-dnsmasq-*.pid 2>/dev/null || true", cvdallocRunDir))
+	out, err := s.Run("sh", "-c", fmt.Sprintf("ls -1 %s/cuttlefish-dnsmasq-*.pid 2>/dev/null || true", cvdallocPidDir))
 	if err != nil {
 		return nil
 	}
@@ -268,7 +269,15 @@ func CvdallocDnsmasqIfaces(s *Sandbox) []string {
 }
 
 func cvdallocDnsmasqPidFile(iface string) string {
-	return fmt.Sprintf("%s/cuttlefish-dnsmasq-%s.pid", cvdallocRunDir, iface)
+	return fmt.Sprintf("%s/cuttlefish-dnsmasq-%s.pid", cvdallocPidDir, iface)
+}
+
+func PlantCvdallocDnsmasqPid(s *Sandbox, iface string, pid int) error {
+	_, err := s.Run("sh", "-c", fmt.Sprintf("mkdir -p %s && echo %d > %s", cvdallocPidDir, pid, cvdallocDnsmasqPidFile(iface)))
+	if err != nil {
+		return fmt.Errorf("planting dnsmasq pidfile for %s: %w", iface, err)
+	}
+	return nil
 }
 
 // KillCvdallocDnsmasq SIGKILLs iface's dnsmasq, leaving its pidfile behind.

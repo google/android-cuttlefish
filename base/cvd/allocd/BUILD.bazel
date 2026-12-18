@@ -28,6 +28,7 @@ cf_cc_library(
         "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/common/libs/utils:network",
+        "//cuttlefish/files:ensure_owned_directory_exists",
         "//cuttlefish/host/commands/cvd/utils:common",
         "//cuttlefish/process:execute",
         "//cuttlefish/process:proc_file_utils",
