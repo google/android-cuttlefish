@@ -58,7 +58,7 @@ Result<ParsedFlags> GetBaseParsedFlags() {
       .gpu_mode_requested = CF_EXPECT(GpuModeFlag::FromGlobalGflags()),
       .guest_enforce_security =
           CF_EXPECT(GuestEnforceSecurityFlag::FromGlobalGflags()),
-      .memory_mb = CF_EXPECT(MemoryMbFlag::FromGlobalGflags()),
+      .memory_mb = CF_EXPECT(MemoryMbFlag::FromGlobalGflags({})),
       .qemu_binary_dir = CF_EXPECT(QemuBinaryDirFlag::FromGlobalGflags()),
       .restart_subprocesses =
           CF_EXPECT(RestartSubprocessesFlag::FromGlobalGflags()),
@@ -132,6 +132,8 @@ Result<ParsedFlags> GetParsedFlags() {
     }
 
     if (!guest_configs.empty()) {
+      parsed_flags.memory_mb =
+          CF_EXPECT(MemoryMbFlag::FromGlobalGflags(guest_configs));
       Result<VmManagerFlag> vm_manager_result =
           VmManagerFlag::FromGlobalGflags(guest_configs);
       if (vm_manager_result) {

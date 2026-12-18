@@ -41,8 +41,6 @@ DEFINE_string(display3, CF_DEFAULTS_DISPLAY3, cuttlefish::kDisplayHelp);
 
 // TODO(b/171305898): mark these as deprecated after multi-display is fully
 // enabled.
-DEFINE_string(x_res, "0", "Width of the screen in pixels");
-DEFINE_string(y_res, "0", "Height of the screen in pixels");
 DEFINE_string(dpi, "0", "Pixels per inch for the screen");
 DEFINE_string(refresh_rate_hz, "60", "Screen refresh rate in Hertz");
 DEFINE_string(overlays, "",
@@ -145,10 +143,6 @@ DEFINE_string(netsim_args, CF_DEFAULTS_NETSIM_ARGS,
 
 DEFINE_bool(enable_automotive_proxy, CF_DEFAULTS_ENABLE_AUTOMOTIVE_PROXY,
             "Enable the automotive proxy service on the host.");
-
-DEFINE_vec(enable_vhal_proxy_server,
-           fmt::format("{}", CF_DEFAULTS_ENABLE_VHAL_PROXY_SERVER),
-           "Enable the vhal proxy service on the host.");
 
 DEFINE_vec(enable_car_audiocontrol_proxy,
            CF_DEFAULTS_ENABLE_CAR_AUDIOCONTROL_PROXY,

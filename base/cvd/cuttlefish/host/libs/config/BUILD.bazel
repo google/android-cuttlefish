@@ -40,9 +40,12 @@ cf_cc_library(
 
 cf_cc_library(
     name = "args_with_applied_config",
+    srcs = ["args_with_applied_config.cpp"],
     hdrs = ["args_with_applied_config.h"],
     deps = [
+        "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 

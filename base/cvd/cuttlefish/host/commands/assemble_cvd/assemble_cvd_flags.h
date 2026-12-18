@@ -31,8 +31,6 @@ DECLARE_string(display3);
 
 // TODO(b/171305898): mark these as deprecated after multi-display is fully
 // enabled.
-DECLARE_string(x_res);
-DECLARE_string(y_res);
 DECLARE_string(dpi);
 DECLARE_string(refresh_rate_hz);
 DECLARE_string(overlays);
@@ -72,7 +70,6 @@ DECLARE_string(netsim_args);
 
 DECLARE_bool(enable_automotive_proxy);
 
-DECLARE_vec(enable_vhal_proxy_server);
 DECLARE_vec(enable_car_audiocontrol_proxy);
 DECLARE_int32(vhal_proxy_server_instance_num);
 

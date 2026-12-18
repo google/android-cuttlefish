@@ -23,7 +23,10 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/guest_config_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/result/result.h"
 
 DEFINE_string(use_sdcard, CF_DEFAULTS_USE_SDCARD ? "true" : "false",
@@ -36,10 +39,15 @@ constexpr char kFlagName[] = "use_sdcard";
 
 }  // namespace
 
-Result<UseSdcardFlag> UseSdcardFlag::FromGlobalGflags() {
+Result<UseSdcardFlag> UseSdcardFlag::FromGlobalGflags(
+    const std::vector<GuestConfig>& guest_configs,
+    const ArgsWithAppliedConfig& applied_args) {
   const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
   FromGflags<bool> result =
       CF_EXPECT(BoolFromGlobalGflags(flag_info, kFlagName));
+  CF_EXPECT(ApplyGuestConfigDefaults(
+      result, guest_configs, applied_args, kFlagName,
+      [](const GuestConfig& g) { return g.use_sdcard; }));
   return UseSdcardFlag(std::move(result.values), result.is_default,
                        std::move(result.is_default_values));
 }
