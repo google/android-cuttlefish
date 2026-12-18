@@ -48,6 +48,12 @@ constexpr const char* kRequiredDeviceExtensions[] = {
 // picture, swapping every frame.
 constexpr uint32_t kDpbSlots = 2;
 
+// PCI vendor ID for NVIDIA GPUs, used to scope the Blackwell inter-frame DPB
+// swizzle workaround without penalizing unaffected vendors.
+// TODO: Narrow this by GPU architecture or driverVersion once NVIDIA ships a
+// driver fix for Blackwell VK_KHR_video_encode_av1 inter-frame DPB writes.
+constexpr uint32_t kNvidiaVendorId = 0x10de;
+
 // Bytes per packed 32-bit RGBA/BGRA input pixel for GPU staging size checks.
 constexpr uint64_t kRgbaBytesPerPixel = 4;
 
@@ -325,7 +331,8 @@ Av1EncodeProfile::Av1EncodeProfile()
       } {}
 
 void LogVulkanAv1Capabilities(const VulkanAv1Capabilities& capabilities) {
-  VLOG(1) << "Vulkan AV1 encode: rate control modes 0x" << std::hex
+  VLOG(1) << "Vulkan AV1 encode: vendor 0x" << std::hex
+          << capabilities.vendor_id << ", rate control modes 0x"
           << capabilities.rate_control_modes << std::dec
           << ", coded picture alignment "
           << capabilities.coded_picture_alignment.width << "x"
@@ -486,6 +493,8 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
       capabilities.max_active_reference_pictures >= 1 &&
       capabilities.max_single_reference_count >= 1 &&
       (capabilities.single_reference_name_mask & kLastFrameNameBit) != 0;
+  const bool anchor_dpb_on_keyframe =
+      inter_frames_supported && capabilities.vendor_id == kNvidiaVendorId;
 
   const uint32_t max_quality_level = capabilities.max_quality_levels > 0
                                          ? capabilities.max_quality_levels - 1
@@ -501,6 +510,7 @@ Result<VulkanAv1EncodeConfig> ResolveVulkanAv1EncodeConfig(
                             capabilities.max_q_index),
       .dpb_slots = dpb_slots,
       .inter_frames_supported = inter_frames_supported,
+      .anchor_dpb_on_keyframe = anchor_dpb_on_keyframe,
       .use_128x128_superblock = use_128x128_superblock,
       .level = level,
       .tile_cols = tiles.cols,

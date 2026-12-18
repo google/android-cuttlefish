@@ -126,6 +126,40 @@ TEST(Av1DpbPingPongTest, ClampsSlotCountToAv1ReferenceFrameLimit) {
   }
 }
 
+TEST(Av1DpbPingPongTest, AnchorsInterReferenceOnKeyFrameSlotWhenEnabled) {
+  Av1DpbPingPong dpb(2, /*anchor_on_keyframe=*/true);
+
+  dpb.Commit(true, 7);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_THAT(dpb.RefOrderHints(), Each(7));
+
+  dpb.Commit(false, 8);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_EQ(dpb.RefOrderHints()[0], 7);
+  EXPECT_EQ(dpb.RefOrderHints()[1], 8);
+
+  dpb.Commit(false, 9);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_EQ(dpb.RefOrderHints()[0], 7);
+  EXPECT_EQ(dpb.RefOrderHints()[1], 9);
+
+  EXPECT_EQ(dpb.SetupSlot(true), 0);
+  dpb.Commit(true, 10);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 10);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_THAT(dpb.RefOrderHints(), Each(10));
+}
+
 TEST(VulkanRateControlChainTest, CbrSetsEqualAverageAndPeakBitrate) {
   const VulkanAv1EncodeConfig config = Config1080p();
   const VulkanRateControlChain chain(
@@ -224,6 +258,31 @@ TEST(Av1PictureInfoTest, SlotInfoCarriesFrameTypeAndOrderHint) {
       *picture.reference_slot_info().pStdReferenceInfo;
   EXPECT_EQ(reference.frame_type, STD_VIDEO_AV1_FRAME_TYPE_INTER);
   EXPECT_EQ(reference.OrderHint, 6);
+}
+
+TEST(Av1PictureInfoTest, AnchoredInterFrameReferencesKeyFrameSlotInfo) {
+  Av1DpbPingPong dpb(2, /*anchor_on_keyframe=*/true);
+  dpb.Commit(/*key_frame=*/true, /*order_hint=*/5);
+  dpb.Commit(/*key_frame=*/false, /*order_hint=*/6);
+
+  const Av1PictureInfo picture(Config1080p(), dpb, /*key_frame=*/false,
+                               /*order_hint=*/7);
+
+  const StdVideoEncodeAV1PictureInfo& std_info =
+      *picture.info().pStdPictureInfo;
+  EXPECT_EQ(std_info.refresh_frame_flags, 1u << 1);
+  EXPECT_THAT(std_info.ref_frame_idx, Each(0));
+  EXPECT_EQ(picture.info().referenceNameSlotIndices[0], 0);
+
+  const StdVideoEncodeAV1ReferenceInfo& setup =
+      *picture.setup_slot_info().pStdReferenceInfo;
+  EXPECT_EQ(setup.frame_type, STD_VIDEO_AV1_FRAME_TYPE_INTER);
+  EXPECT_EQ(setup.OrderHint, 7);
+
+  const StdVideoEncodeAV1ReferenceInfo& reference =
+      *picture.reference_slot_info().pStdReferenceInfo;
+  EXPECT_EQ(reference.frame_type, STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(reference.OrderHint, 5);
 }
 
 TEST(Av1PictureInfoTest, SetsConstantQIndexOnlyWhenRateControlDisabled) {

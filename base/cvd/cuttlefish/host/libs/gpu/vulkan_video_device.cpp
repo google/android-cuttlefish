@@ -281,6 +281,7 @@ QueryVulkanAv1Capabilities(const vk::raii::PhysicalDevice& physical_device,
       caps_chain.get<vk::VideoEncodeAV1CapabilitiesKHR>();
 
   VulkanAv1Capabilities result = {
+      .vendor_id = properties.vendorID,
       .min_bitstream_buffer_offset_alignment =
           caps.minBitstreamBufferOffsetAlignment,
       .min_bitstream_buffer_size_alignment =

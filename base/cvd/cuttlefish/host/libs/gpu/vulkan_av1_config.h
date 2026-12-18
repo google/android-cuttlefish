@@ -41,6 +41,11 @@ constexpr VkImageUsageFlags kVulkanAv1InputImageUsage =
 constexpr VkImageUsageFlags kVulkanAv1DpbImageUsage =
     VK_IMAGE_USAGE_VIDEO_ENCODE_DPB_BIT_KHR;
 
+// Maximum consecutive inter frames when DPB slot 0 is anchored to the latest
+// keyframe. Keeps the keyframe reference fresh and bounds the 8-bit signed AV1
+// order_hint relative distance (AV1 §5.9.2) well below 127.
+constexpr uint64_t kVulkanAv1MaxAnchoredInterFrames = 60;
+
 // Synchronization primitive mode used by per-slot frame tracking.
 enum class VulkanFrameSyncMode {
   // Prefer timeline semaphores when the device exposes them; fall back to
@@ -140,6 +145,7 @@ struct VulkanVideoFormatSpec {
 // The AV1 encode capabilities the encoder branches on, read from the physical
 // device and never assumed.
 struct VulkanAv1Capabilities {
+  uint32_t vendor_id = 0;
   VkDeviceSize min_bitstream_buffer_offset_alignment = 1;
   VkDeviceSize min_bitstream_buffer_size_alignment = 1;
   VkExtent2D min_coded_extent = {};
@@ -208,6 +214,12 @@ struct VulkanAv1EncodeConfig {
   // False where the driver offers no single reference prediction with
   // LAST_FRAME, or fewer than two DPB slots. Every frame is then a key frame.
   bool inter_frames_supported = false;
+  // When true, DPB slot 0 stays anchored to the latest keyframe while inter
+  // frames reconstruct into slot 1, and consecutive inter frames are bounded
+  // by kVulkanAv1MaxAnchoredInterFrames. Works around an NVIDIA Blackwell
+  // VK_KHR_video_encode_av1 driver bug where inter-frame DPB reconstructions
+  // are written swizzled while reference reads expect unswizzled layout.
+  bool anchor_dpb_on_keyframe = false;
   bool use_128x128_superblock = false;
   StdVideoAV1Level level = STD_VIDEO_AV1_LEVEL_2_0;
   uint32_t tile_cols = 1;

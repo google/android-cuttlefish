@@ -289,6 +289,7 @@ struct VulkanAv1EncodeSession::Impl {
 
     pipeline_.ResetDpb();
     active_rate_ = initial_rate;
+    frames_since_key_frame_ = 0;
     needs_reset_ = false;
     return {};
   }
@@ -312,15 +313,26 @@ struct VulkanAv1EncodeSession::Impl {
   Av1FramePlan PlanNextFrame(bool key_frame_requested,
                              VulkanRateControlState target_rate) const {
     const FrameSerial serial = next_frame_serial_;
+    const bool anchored = pipeline_.config().anchor_dpb_on_keyframe;
     const bool key_frame = key_frame_requested ||
                            !pipeline_.config().inter_frames_supported ||
-                           !pipeline_.HasReferenceFrame();
+                           !pipeline_.HasReferenceFrame() ||
+                           (anchored && frames_since_key_frame_ >=
+                                            kVulkanAv1MaxAnchoredInterFrames);
     const uint8_t order_hint =
         static_cast<uint8_t>(serial.value() % (1u << kAv1OrderHintBits));
+    const uint32_t gop_remaining_predictive =
+        anchored
+            ? (key_frame
+                   ? static_cast<uint32_t>(kVulkanAv1MaxAnchoredInterFrames)
+                   : static_cast<uint32_t>(kVulkanAv1MaxAnchoredInterFrames -
+                                           frames_since_key_frame_))
+            : kDefaultGopRemainingPredictive;
     return Av1FramePlan{
         .serial = serial,
         .key_frame = key_frame,
         .order_hint = order_hint,
+        .gop_remaining_predictive = gop_remaining_predictive,
         .active_rate = active_rate_,
         .target_rate = target_rate,
     };
@@ -403,6 +415,7 @@ struct VulkanAv1EncodeSession::Impl {
     pipeline_.CommitDpb(plan.key_frame, plan.order_hint);
     active_rate_ = plan.target_rate;
     next_frame_serial_ = plan.serial.Next();
+    frames_since_key_frame_ = plan.key_frame ? 0 : frames_since_key_frame_ + 1;
     return plan;
   }
 
@@ -553,6 +566,7 @@ struct VulkanAv1EncodeSession::Impl {
   FrameSerial next_frame_serial_;
   ControlSerial next_control_serial_;
   VulkanRateControlState active_rate_;
+  uint64_t frames_since_key_frame_ = 0;
   bool needs_reset_ = true;
 
   // Cross-thread slot handoff state.
@@ -597,6 +611,7 @@ Result<std::unique_ptr<VulkanAv1EncodeSession>> VulkanAv1EncodeSession::Create(
             << (config.use_timeline_semaphore ? "timeline" : "binary")
             << ", conversion="
             << (config.use_gpu_image_conversion ? "gpu" : "cpu")
+            << (config.anchor_dpb_on_keyframe ? ", dpb=keyframe_anchored" : "")
             << (config.inter_frames_supported ? "" : ", intra only");
 
   std::unique_ptr<Impl> impl =

@@ -33,6 +33,7 @@
 #include "gtest/gtest.h"
 
 #include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
+#include "cuttlefish/host/libs/gpu/vulkan_video_device.h"
 #include "cuttlefish/result/result.h"
 #include "cuttlefish/result/result_matchers.h"
 
@@ -236,6 +237,73 @@ TEST(VulkanAv1EncodeSessionTest, EncodesPipelinedSequenceCpuConversion) {
   RunPipelinedSequence(640, 480, DRM_FORMAT_ABGR8888,
                        VulkanFrameSyncMode::kAuto,
                        VulkanImageConversionMode::kCpu);
+}
+
+TEST(VulkanAv1EncodeSessionTest, ForcesPeriodicKeyFrameAfterMaxInterFrames) {
+  if (!IsVulkanAv1EncodeSupported()) {
+    GTEST_SKIP() << "No Vulkan AV1 encode device";
+  }
+
+  constexpr uint32_t kWidth = 320;
+  constexpr uint32_t kHeight = 240;
+  constexpr uint32_t kFrameCount =
+      static_cast<uint32_t>(kVulkanAv1MaxAnchoredInterFrames) + 2;
+
+  const Result<std::shared_ptr<VulkanVideoDevice>> device =
+      VulkanVideoDevice::Get();
+  ASSERT_THAT(device, IsOk());
+  const Result<VulkanAv1EncodeConfig> config = ResolveVulkanAv1EncodeConfig(
+      (*device)->av1_capabilities(), kWidth, kHeight, VulkanAv1EncodeOptions{});
+  ASSERT_THAT(config, IsOk());
+  if (!config->inter_frames_supported) {
+    GTEST_SKIP() << "Device only supports intra frames";
+  }
+
+  AsyncFrameCollector collector;
+  Result<std::unique_ptr<VulkanAv1EncodeSession>> session =
+      VulkanAv1EncodeSession::Create(kWidth, kHeight, VulkanAv1EncodeOptions{},
+                                     collector.Callbacks());
+  ASSERT_THAT(session, IsOk());
+
+  const std::vector<uint8_t> pixels =
+      MakeTestRgbaPixels(kWidth, kHeight, kWidth, 0);
+  std::vector<EncodedFrameFuture> futures;
+  futures.reserve(kFrameCount);
+  for (uint32_t i = 0; i < kFrameCount; i++) {
+    const VulkanAv1FrameInput input = {
+        .pixels = pixels,
+        .source_stride_pixels = kWidth,
+        .drm_format = DRM_FORMAT_ABGR8888,
+        .key_frame_requested = false,
+        .bitrate_bps = kTestBitrateBps,
+        .framerate = kTestFramerate,
+        .metadata = {.rtp_timestamp = i * 3000,
+                     .width = kWidth,
+                     .height = kHeight},
+    };
+    const EncodedFrameFuture future = collector.ExpectFrame();
+    const Result<void> submit = (*session)->EncodeFrameAsync(input);
+    if (!submit.has_value()) {
+      collector.CancelLastExpected();
+    }
+    ASSERT_THAT(submit, IsOk()) << "frame " << i;
+    futures.push_back(future);
+  }
+
+  for (uint32_t i = 0; i < kFrameCount; i++) {
+    const Result<VulkanAv1EncodedFrame> encoded = AwaitFrame(futures[i]);
+    ASSERT_THAT(encoded, IsOk()) << "frame " << i;
+    EXPECT_FALSE(encoded->bitstream.empty()) << "frame " << i;
+    if (i == 0) {
+      EXPECT_TRUE(encoded->key_frame) << "frame " << i;
+    } else if (i <= kVulkanAv1MaxAnchoredInterFrames) {
+      EXPECT_FALSE(encoded->key_frame) << "frame " << i;
+    } else {
+      EXPECT_EQ(encoded->key_frame, config->anchor_dpb_on_keyframe)
+          << "frame " << i;
+    }
+  }
+  EXPECT_THAT((*session)->Flush(), IsOk());
 }
 
 TEST(VulkanAv1EncodeSessionTest, RejectsInvalidInputWithoutInvokingCallbacks) {

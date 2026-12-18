@@ -145,6 +145,7 @@ TEST(ResolveVulkanAv1EncodeConfigTest, SettlesAgainstTheCapabilities) {
   EXPECT_EQ(config->q_index, 128u);
   EXPECT_EQ(config->dpb_slots, 2u);
   EXPECT_TRUE(config->inter_frames_supported);
+  EXPECT_FALSE(config->anchor_dpb_on_keyframe);
   EXPECT_FALSE(config->use_128x128_superblock);
   EXPECT_EQ(config->level, STD_VIDEO_AV1_LEVEL_4_0);
   EXPECT_EQ(config->tile_cols, 2u);
@@ -250,6 +251,31 @@ TEST(ResolveVulkanAv1EncodeConfigTest, EncodesKeyFramesOnlyWithoutLastFrame) {
       ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p());
   ASSERT_THAT(config, IsOk());
   EXPECT_FALSE(config->inter_frames_supported);
+  EXPECT_FALSE(config->anchor_dpb_on_keyframe);
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest, AnchorsDpbOnKeyFrameOnlyForNvidia) {
+  VulkanAv1Capabilities nvidia = FilledCapabilities();
+  nvidia.vendor_id = 0x10de;
+  const Result<VulkanAv1EncodeConfig> nvidia_config =
+      ResolveVulkanAv1EncodeConfig(nvidia, 1920, 1080, Options1080p());
+  ASSERT_THAT(nvidia_config, IsOk());
+  EXPECT_TRUE(nvidia_config->anchor_dpb_on_keyframe);
+
+  VulkanAv1Capabilities nvidia_intra_only = nvidia;
+  nvidia_intra_only.single_reference_name_mask = 0;
+  const Result<VulkanAv1EncodeConfig> intra_config =
+      ResolveVulkanAv1EncodeConfig(nvidia_intra_only, 1920, 1080,
+                                   Options1080p());
+  ASSERT_THAT(intra_config, IsOk());
+  EXPECT_FALSE(intra_config->anchor_dpb_on_keyframe);
+
+  VulkanAv1Capabilities amd = FilledCapabilities();
+  amd.vendor_id = 0x1002;
+  const Result<VulkanAv1EncodeConfig> amd_config =
+      ResolveVulkanAv1EncodeConfig(amd, 1920, 1080, Options1080p());
+  ASSERT_THAT(amd_config, IsOk());
+  EXPECT_FALSE(amd_config->anchor_dpb_on_keyframe);
 }
 
 TEST(ResolveVulkanAv1EncodeConfigTest, UsesPortraitLevelDimensionLimits) {

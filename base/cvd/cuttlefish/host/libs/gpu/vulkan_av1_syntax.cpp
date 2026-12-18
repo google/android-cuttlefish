@@ -391,10 +391,10 @@ VkVideoEncodeAV1DpbSlotInfoKHR DpbSlotInfo(
 
 }  // namespace
 
-Av1DpbPingPong::Av1DpbPingPong(uint32_t slot_count)
+Av1DpbPingPong::Av1DpbPingPong(uint32_t slot_count, bool anchor_on_keyframe)
     : slot_count_(std::clamp<uint32_t>(
-          slot_count, 1u,
-          static_cast<uint32_t>(STD_VIDEO_AV1_NUM_REF_FRAMES))) {}
+          slot_count, 1u, static_cast<uint32_t>(STD_VIDEO_AV1_NUM_REF_FRAMES))),
+      anchor_on_keyframe_(anchor_on_keyframe) {}
 
 int32_t Av1DpbPingPong::SetupSlot(bool key_frame) const {
   if (key_frame || !reference_slot_.has_value()) {
@@ -410,10 +410,12 @@ void Av1DpbPingPong::Commit(bool key_frame, uint8_t order_hint) {
   } else {
     ref_order_hints_[slot] = order_hint;
   }
-  reference_slot_ = slot;
-  reference_order_hint_ = order_hint;
-  reference_frame_type_ =
-      key_frame ? STD_VIDEO_AV1_FRAME_TYPE_KEY : STD_VIDEO_AV1_FRAME_TYPE_INTER;
+  if (key_frame || !anchor_on_keyframe_) {
+    reference_slot_ = slot;
+    reference_order_hint_ = order_hint;
+    reference_frame_type_ = key_frame ? STD_VIDEO_AV1_FRAME_TYPE_KEY
+                                      : STD_VIDEO_AV1_FRAME_TYPE_INTER;
+  }
 }
 
 VulkanRateControlChain::VulkanRateControlChain(

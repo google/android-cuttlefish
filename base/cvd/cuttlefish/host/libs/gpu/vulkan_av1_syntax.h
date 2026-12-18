@@ -32,14 +32,19 @@ namespace cuttlefish {
 // Width of the frame order hint the sequence header declares.
 constexpr uint32_t kAv1OrderHintBits = 8;
 
-// Two-slot ping-pong bookkeeping for low-delay P frames: an inter frame
-// references the slot holding the previous reconstructed picture and writes
-// its own into the other slot. A key frame drops the reference and starts
-// again from slot 0. AV1's eight reference buffers are addressed by the same
-// index as the DPB slot, so a frame refreshing slot n also refreshes buffer n.
+// Two-slot DPB bookkeeping for low-delay P frames. By default, inter frames
+// ping-pong between slots so each frame references the previous reconstructed
+// picture and writes its own into the other slot. When `anchor_on_keyframe` is
+// enabled (NVIDIA Blackwell workaround), a key frame anchors slot 0 as the
+// active reference while inter frames predict from slot 0 and write their setup
+// reconstruction into slot 1 (keeping `pSetupReferenceSlot` non-null per
+// VUID-vkCmdEncodeVideoKHR-pEncodeInfo-08377 without ever reading back the
+// swizzled inter surface). AV1's eight reference buffers are addressed by the
+// same index as the DPB slot, so a frame refreshing slot n also refreshes
+// buffer n.
 class Av1DpbPingPong {
  public:
-  explicit Av1DpbPingPong(uint32_t slot_count);
+  explicit Av1DpbPingPong(uint32_t slot_count, bool anchor_on_keyframe = false);
 
   // The slot the next frame reconstructs into.
   int32_t SetupSlot(bool key_frame) const;
@@ -61,6 +66,7 @@ class Av1DpbPingPong {
 
  private:
   uint32_t slot_count_;
+  bool anchor_on_keyframe_ = false;
   std::optional<int32_t> reference_slot_;
   uint8_t reference_order_hint_ = 0;
   StdVideoAV1FrameType reference_frame_type_ = STD_VIDEO_AV1_FRAME_TYPE_KEY;
