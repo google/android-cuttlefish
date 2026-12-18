@@ -743,7 +743,7 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
 
   auto disk_num = instance.virtual_disk_paths().size();
   CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
-             "Provided too many disks ({}), maximum {}supported", disk_num,
+             "Provided too many disks ({}), maximum {} supported", disk_num,
              VmManager::kMaxDisks);
   size_t disk_i = 0;
   for (const auto& disk : instance.virtual_disk_paths()) {
