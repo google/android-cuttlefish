@@ -15,42 +15,34 @@
 
 #include "cuttlefish/host/libs/config/secure_env_weaver.h"
 
-#include <stdlib.h>
-#include <sys/stat.h>
-
-#include <fstream>
 #include <string>
 
-#include "absl/cleanup/cleanup.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
+#include "android-base/file.h"
 #include "gtest/gtest.h"
 
-#include "cuttlefish/files/recursively_remove_directory.h"
+#include "cuttlefish/files/write_new_file.h"
+#include "cuttlefish/result/assert.h"
+#include "cuttlefish/result/expect.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
 namespace {
 
-std::string WriteExecutable(absl::string_view dir, absl::string_view name,
-                            absl::string_view contents) {
+Result<std::string> WriteExecutable(absl::string_view dir,
+                                    absl::string_view name,
+                                    absl::string_view contents) {
   std::string path = absl::StrCat(dir, "/", name);
-  std::ofstream ofs(path);
-  EXPECT_TRUE(ofs.is_open()) << path;
-  ofs << contents;
-  ofs.close();
-  EXPECT_EQ(chmod(path.c_str(), 0755), 0) << path;
+  CF_EXPECT(WriteNewFile(path, contents, 0755));
   return path;
 }
 
 TEST(SecureEnvWeaverTest, DetectsWeaverFlagFromHelpxml) {
-  std::string temp_dir = absl::StrCat(testing::TempDir(), "/se_weaver_XXXXXX");
-  ASSERT_NE(mkdtemp(temp_dir.data()), nullptr);
-  absl::Cleanup cleanup = [&temp_dir] {
-    (void)RecursivelyRemoveDirectory(temp_dir);
-  };
+  const TemporaryDir temp_dir;
 
   std::string with_weaver =
-      WriteExecutable(temp_dir, "with_weaver", R"sh(#!/bin/sh
+      CF_ASSERT(WriteExecutable(temp_dir.path, "with_weaver", R"sh(#!/bin/sh
 [ "$1" = "--helpxml" ] || exit 2
 [ -f "$CUTTLEFISH_CONFIG_FILE" ] || exit 3
 [ "$CUTTLEFISH_INSTANCE" = "1" ] || exit 4
@@ -64,10 +56,10 @@ cat <<'XML'
 </AllFlags>
 XML
 exit 1
-)sh");
+)sh"));
 
   std::string without_weaver =
-      WriteExecutable(temp_dir, "without_weaver", R"sh(#!/bin/sh
+      CF_ASSERT(WriteExecutable(temp_dir.path, "without_weaver", R"sh(#!/bin/sh
 cat <<'XML'
 <?xml version="1.0"?>
 <AllFlags>
@@ -76,10 +68,10 @@ cat <<'XML'
 </AllFlags>
 XML
 exit 1
-)sh");
+)sh"));
 
   std::string with_prefix =
-      WriteExecutable(temp_dir, "with_prefix", R"sh(#!/bin/sh
+      CF_ASSERT(WriteExecutable(temp_dir.path, "with_prefix", R"sh(#!/bin/sh
 echo "some stray startup output"
 cat <<'XML'
 <?xml version="1.0"?>
@@ -88,7 +80,7 @@ cat <<'XML'
 </AllFlags>
 XML
 exit 1
-)sh");
+)sh"));
 
   EXPECT_TRUE(SecureEnvSupportsWeaver(with_weaver));
   EXPECT_FALSE(SecureEnvSupportsWeaver(without_weaver));
@@ -96,32 +88,31 @@ exit 1
 }
 
 TEST(SecureEnvWeaverTest, ReturnsFalseOnProbeFailure) {
-  std::string temp_dir = absl::StrCat(testing::TempDir(), "/se_weaver_XXXXXX");
-  ASSERT_NE(mkdtemp(temp_dir.data()), nullptr);
-  absl::Cleanup cleanup = [&temp_dir] {
-    (void)RecursivelyRemoveDirectory(temp_dir);
-  };
+  const TemporaryDir temp_dir;
 
   std::string invalid_xml =
-      WriteExecutable(temp_dir, "invalid_xml", R"sh(#!/bin/sh
+      CF_ASSERT(WriteExecutable(temp_dir.path, "invalid_xml", R"sh(#!/bin/sh
 echo "<?xml version=\"1.0\"?><AllFlags><flag>"
 exit 1
-)sh");
+)sh"));
 
-  std::string no_xml = WriteExecutable(temp_dir, "no_xml", R"sh(#!/bin/sh
+  std::string no_xml =
+      CF_ASSERT(WriteExecutable(temp_dir.path, "no_xml", R"sh(#!/bin/sh
 echo "not xml"
 exit 1
-)sh");
+)sh"));
 
-  std::string failing = WriteExecutable(temp_dir, "failing", R"sh(#!/bin/sh
+  std::string failing =
+      CF_ASSERT(WriteExecutable(temp_dir.path, "failing", R"sh(#!/bin/sh
 echo "fatal error" >&2
 exit 2
-)sh");
+)sh"));
 
   EXPECT_FALSE(SecureEnvSupportsWeaver(invalid_xml));
   EXPECT_FALSE(SecureEnvSupportsWeaver(no_xml));
   EXPECT_FALSE(SecureEnvSupportsWeaver(failing));
-  EXPECT_FALSE(SecureEnvSupportsWeaver(absl::StrCat(temp_dir, "/missing")));
+  EXPECT_FALSE(
+      SecureEnvSupportsWeaver(absl::StrCat(temp_dir.path, "/missing")));
   EXPECT_FALSE(SecureEnvSupportsWeaver(""));
 }
 

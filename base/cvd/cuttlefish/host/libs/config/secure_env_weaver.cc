@@ -100,10 +100,9 @@ bool SecureEnvSupportsWeaver(absl::string_view secure_env_path) {
 
   std::string stdout_str;
   std::string stderr_str;
-  SubprocessOptions options;
-  options.Verbose(false);
-  int exit_code = RunWithManagedStdio(std::move(command), nullptr, &stdout_str,
-                                      &stderr_str, std::move(options));
+  int exit_code =
+      RunWithManagedStdio(std::move(command), nullptr, &stdout_str, &stderr_str,
+                          SubprocessOptions().Verbose(false));
   // gflags exits with status 1 for --helpxml.
   if (exit_code != 0 && exit_code != 1) {
     LOG(WARNING) << "Failed to probe '" << secure_env_path
@@ -112,6 +111,8 @@ bool SecureEnvSupportsWeaver(absl::string_view secure_env_path) {
     return false;
   }
 
+  // Strip any stray startup output before the XML declaration so tinyxml2 can
+  // parse it, and guard substr() below against npos.
   const size_t xml_start = stdout_str.find("<?xml");
   if (xml_start == std::string::npos) {
     LOG(WARNING) << "No XML found in '" << secure_env_path
