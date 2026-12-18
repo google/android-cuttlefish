@@ -1,3 +1,4 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//build_external/crosvm:transition_opt.bzl", "build_in_opt")
 
 exports_files([
@@ -26,5 +27,16 @@ build_in_opt(
 build_in_opt(
     name = "libminijailpreload.so",
     actual = "@crosvm_bin//:minijail_sys_libminijailpreload_so",
+    visibility = ["//visibility:public"],
+)
+
+# gpu_display's build.rs emits -lwayland-client using host headers, so provide
+# the host multiarch library search path inside the @llvm sysroot.
+cc_library(
+    name = "host_wayland_client",
+    linkopts = select({
+        "@platforms//cpu:aarch64": ["-L/usr/lib/aarch64-linux-gnu"],
+        "//conditions:default": ["-L/usr/lib/x86_64-linux-gnu"],
+    }),
     visibility = ["//visibility:public"],
 )
