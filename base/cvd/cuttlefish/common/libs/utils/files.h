@@ -49,6 +49,8 @@ Result<void> EnsureDirectoryExists(const std::string& directory_path,
                                    mode_t mode = S_IRWXU | S_IRWXG | S_IROTH |
                                                  S_IXOTH,
                                    const std::string& group_name = "");
+// Ensures a symbolic link to the target.  If a directory or file exists with
+// the same name it is removed before the symlink is created.
 Result<void> EnsureSymlink(const std::string& target, const std::string& link);
 Result<void> ChangeGroup(const std::string& path,
                          const std::string& group_name);
