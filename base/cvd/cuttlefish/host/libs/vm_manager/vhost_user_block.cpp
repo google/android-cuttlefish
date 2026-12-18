@@ -82,7 +82,7 @@ Result<VhostUserDeviceCommands> VhostUserBlockDevice(
     const std::string& var_empty_dir = kCrosvmVarEmptyDir;
     const bool var_empty_available = DirectoryExists(var_empty_dir);
     CF_EXPECTF(var_empty_available && seccomp_exists,
-               "{} is not an existing, empty directory.seccomp-policy-dir, {} "
+               "{} is not an existing, empty directory. seccomp-policy-dir, {} "
                "does not exist",
                var_empty_dir, instance.seccomp_policy_dir());
     block_device_cmd.Cmd().AddParameter("--jail");
