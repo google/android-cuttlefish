@@ -49,17 +49,29 @@ class ArgsWithAppliedConfig {
     return applied_configs_;
   }
 
+  // Per-instance `--flag=value` args loaded from cvd_config_<preset>.json for
+  // flags handled per-instance (display, display0..3, touchpad), kept separate
+  // from `Args()` so they do not mix with explicit CLI flags or leak across
+  // sibling instances.
+  const std::vector<std::vector<std::string>>& PerInstancePresetArgs() const {
+    return per_instance_preset_args_;
+  }
+
  private:
   friend Result<ArgsWithAppliedConfig> ApplyConfigFlags(
       const SystemImageDirFlag& system_image_dir,
       std::vector<std::string> args);
 
-  ArgsWithAppliedConfig(std::vector<std::string> args,
-                        std::vector<std::string> applied_configs)
-      : args_(std::move(args)), applied_configs_(std::move(applied_configs)) {}
+  ArgsWithAppliedConfig(
+      std::vector<std::string> args, std::vector<std::string> applied_configs,
+      std::vector<std::vector<std::string>> per_instance_preset_args)
+      : args_(std::move(args)),
+        applied_configs_(std::move(applied_configs)),
+        per_instance_preset_args_(std::move(per_instance_preset_args)) {}
 
   std::vector<std::string> args_;
   std::vector<std::string> applied_configs_;
+  std::vector<std::vector<std::string>> per_instance_preset_args_;
 };
 
 }  // namespace cuttlefish

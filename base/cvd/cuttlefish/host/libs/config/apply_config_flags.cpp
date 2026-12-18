@@ -114,6 +114,16 @@ bool ShouldPadWithUnset(absl::string_view flag) {
   return Contains(kFlags, flag);
 }
 
+// Non-gflag flags consumed per-instance via
+// ArgsWithAppliedConfig::PerInstancePresetArgs(), so they stay separate from
+// explicit CLI flags and do not leak across instances.
+bool IsPerInstancePresetFlag(absl::string_view flag) {
+  static constexpr std::array kFlags = {
+      "display", "display0", "display1", "display2", "display3", "touchpad",
+  };
+  return Contains(kFlags, flag);
+}
+
 Result<std::string> FindAndroidInfoConfig(
     const SystemImageDirFlag& system_image_dir, size_t index,
     const std::set<std::string>& allowed_config_presets) {
@@ -172,6 +182,8 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
   }
 
   std::map<std::string, std::vector<std::string>> flags;
+  std::vector<std::vector<std::string>> per_instance_preset_args(
+      configs.size());
   VLOG(0) << "Launching CVD using --config='" << VectorizedFlagValue(configs)
           << "'";
   for (size_t i = 0; i < configs.size(); ++i) {
@@ -189,6 +201,10 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
         value = Json::writeString(factory, config_values[flag]);
       } else {
         value = config_values[flag].asString();
+      }
+      if (IsPerInstancePresetFlag(flag)) {
+        per_instance_preset_args[i].push_back("--" + flag + "=" + value);
+        continue;
       }
       if (ShouldPadWithUnset(flag)) {
         CF_EXPECTF(
@@ -235,7 +251,8 @@ Result<ArgsWithAppliedConfig> ApplyConfigFlags(
     applied_args.push_back(std::move(arg));
   }
 
-  return ArgsWithAppliedConfig(std::move(applied_args), std::move(configs));
+  return ArgsWithAppliedConfig(std::move(applied_args), std::move(configs),
+                               std::move(per_instance_preset_args));
 }
 
 void WriteConfigFlagHelpXml(const ArgsWithAppliedConfig& args,
