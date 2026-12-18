@@ -685,6 +685,9 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
   add_hvc(instance.PerInstanceInternalPath("sensors_data_fifo_vm"));
 
   auto disk_num = instance.virtual_disk_paths().size();
+  CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
+             "Provided too many disks ({}), maximum {} supported", disk_num,
+             VmManager::kMaxDisks);
 
   for (auto i = 0; i < VmManager::kMaxDisks - disk_num; i++) {
     add_hvc_sink();
@@ -695,10 +698,6 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
       "HVC count ({}) + disk count ({}) is not the expected total of {} "
       "devices",
       hvc_num, disk_num, VmManager::kMaxDisks + VmManager::kDefaultNumHvcs);
-
-  CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
-             "Provided too many disks ({}), maximum {} supported", disk_num,
-             VmManager::kMaxDisks);
   size_t i = 0;
   for (const auto& disk : instance.virtual_disk_paths()) {
     if (instance.vhost_user_block()) {
