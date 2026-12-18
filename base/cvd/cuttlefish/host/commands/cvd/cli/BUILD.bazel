@@ -11,7 +11,6 @@ cf_cc_library(
     srcs = ["command_request.cpp"],
     hdrs = ["command_request.h"],
     deps = [
-        "//cuttlefish/common/libs/utils:contains",
         "//cuttlefish/common/libs/utils:files",
         "//cuttlefish/flag_parser",
         "//cuttlefish/host/commands/cvd/cli/selector:selector_common_parser",
