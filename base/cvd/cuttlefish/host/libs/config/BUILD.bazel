@@ -673,11 +673,14 @@ cf_cc_test(
     name = "secure_env_weaver_test",
     srcs = ["secure_env_weaver_test.cc"],
     deps = [
-        "//cuttlefish/files:recursively_remove_directory",
+        "//cuttlefish/files:write_new_file",
         "//cuttlefish/host/libs/config:secure_env_weaver",
-        "@abseil-cpp//absl/cleanup",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+        "@android_system_libbase//:file_logging",
     ],
 )
 

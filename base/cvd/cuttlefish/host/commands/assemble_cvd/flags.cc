@@ -486,8 +486,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     if (SecureEnvSupportsWeaver(secure_env_path)) {
       default_secure += ",weaver";
     } else {
-      LOG(INFO) << "Disabling default Weaver HAL because '" << secure_env_path
-                << "' does not support --weaver_fd_out";
+      VLOG(0) << "Disabling default Weaver HAL because '" << secure_env_path
+              << "' does not support --weaver_fd_out";
     }
     SetCommandLineOptionWithMode("secure_hals", default_secure.c_str(),
                                  google::FlagSettingMode::SET_FLAGS_DEFAULT);
