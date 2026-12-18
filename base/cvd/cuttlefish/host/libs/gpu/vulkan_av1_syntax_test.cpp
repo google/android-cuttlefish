@@ -39,6 +39,7 @@ VulkanAv1EncodeConfig Config1080p() {
       .width = 1920,
       .height = 1080,
       .coded_extent = {1920, 1088},
+      .image_extent = {1920, 1088},
       .q_index = 128,
       .dpb_slots = 2,
       .inter_frames_supported = true,
@@ -209,6 +210,9 @@ TEST(Av1PictureInfoTest, KeyFrameRefreshesEveryBuffer) {
 
   EXPECT_EQ(std_info.frame_type, STD_VIDEO_AV1_FRAME_TYPE_KEY);
   EXPECT_EQ(std_info.order_hint, 0);
+  EXPECT_EQ(std_info.flags.render_and_frame_size_different, 1u);
+  EXPECT_EQ(std_info.render_width_minus_1, 1919u);
+  EXPECT_EQ(std_info.render_height_minus_1, 1079u);
   EXPECT_EQ(std_info.refresh_frame_flags, 0xff);
   EXPECT_THAT(std_info.ref_frame_idx, Each(-1));
   EXPECT_THAT(std_info.ref_order_hint, Each(0));
@@ -329,6 +333,24 @@ TEST(Av1PictureInfoTest, PopulatesMultiColumnTiles) {
   EXPECT_EQ(tile.pWidthInSbsMinus1[0], 14);
   EXPECT_EQ(tile.pMiColStarts[1], 15 * 16);
   EXPECT_EQ(tile.pWidthInSbsMinus1[1], 14);
+}
+
+TEST(Av1PictureInfoTest,
+     ClearsRenderSizeDifferentWhenCodedMatchesVisibleExtent) {
+  VulkanAv1EncodeConfig config = Config1080p();
+  config.width = 720;
+  config.height = 1348;
+  config.coded_extent = {720, 1348};
+  config.image_extent = {720, 1352};
+
+  const Av1DpbPingPong dpb(2);
+  const Av1PictureInfo picture(config, dpb, /*key_frame=*/true,
+                               /*order_hint=*/0);
+  const StdVideoEncodeAV1PictureInfo& std_info =
+      *picture.info().pStdPictureInfo;
+  EXPECT_EQ(std_info.flags.render_and_frame_size_different, 0u);
+  EXPECT_EQ(std_info.render_width_minus_1, 0u);
+  EXPECT_EQ(std_info.render_height_minus_1, 0u);
 }
 
 TEST(Av1SequenceHeaderInfoTest, FrameSizeFieldsCoverTheCodedExtent) {

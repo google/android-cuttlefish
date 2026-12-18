@@ -211,25 +211,27 @@ class DecodedFrameCollector : public webrtc::DecodedImageCallback {
   std::vector<webrtc::scoped_refptr<webrtc::I420Buffer>> frames_;
 };
 
-webrtc::VideoCodec CodecSettings(int width, int height) {
+webrtc::VideoCodec CodecSettings(int width, int height,
+                                 unsigned int bitrate_kbps) {
   webrtc::VideoCodec codec;
   codec.codecType = webrtc::kVideoCodecAV1;
   codec.width = width;
   codec.height = height;
-  codec.startBitrate = kBitrateKbps;
-  codec.maxBitrate = kBitrateKbps;
+  codec.startBitrate = bitrate_kbps;
+  codec.maxBitrate = bitrate_kbps;
   codec.maxFramerate = kFrameRate;
   return codec;
 }
 
 std::vector<CapturedFrame> EncodeSourceFrames(int width, int height,
-                                              VulkanFrameSyncMode sync_mode) {
+                                              VulkanFrameSyncMode sync_mode,
+                                              unsigned int bitrate_kbps) {
   VulkanVideoEncoder encoder(MakeConfig(sync_mode),
                              webrtc::SdpVideoFormat("AV1", {{"profile", "0"}}));
   EncodedImageCollector collector;
   encoder.RegisterEncodeCompleteCallback(&collector);
 
-  const webrtc::VideoCodec codec = CodecSettings(width, height);
+  const webrtc::VideoCodec codec = CodecSettings(width, height, bitrate_kbps);
   const webrtc::VideoEncoder::Capabilities capabilities(
       /*loss_notification=*/false);
   const webrtc::VideoEncoder::Settings settings(
@@ -277,13 +279,14 @@ std::vector<webrtc::scoped_refptr<webrtc::I420Buffer>> DecodeWithDav1d(
   return collector.frames();
 }
 
-void RunRoundTrip(int width, int height, VulkanFrameSyncMode sync_mode) {
+void RunRoundTrip(int width, int height, VulkanFrameSyncMode sync_mode,
+                  unsigned int bitrate_kbps = kBitrateKbps) {
   if (!IsVulkanAv1EncodeSupported()) {
     GTEST_SKIP() << "No Vulkan AV1 encode device";
   }
 
   const std::vector<CapturedFrame> encoded =
-      EncodeSourceFrames(width, height, sync_mode);
+      EncodeSourceFrames(width, height, sync_mode, bitrate_kbps);
   ASSERT_EQ(encoded.size(), static_cast<size_t>(kFrameCount));
   EXPECT_EQ(encoded[0].image._frameType,
             webrtc::VideoFrameType::kVideoFrameKey);
@@ -334,6 +337,10 @@ TEST(VulkanVideoEncoderRoundTripTest, AutoSyncDecodes640x480CloseToSource) {
 
 TEST(VulkanVideoEncoderRoundTripTest, AutoSyncDecodesPadded640x360) {
   RunRoundTrip(640, 360, VulkanFrameSyncMode::kAuto);
+}
+
+TEST(VulkanVideoEncoderRoundTripTest, AutoSyncDecodesPortrait720x1348) {
+  RunRoundTrip(720, 1348, VulkanFrameSyncMode::kAuto, /*bitrate_kbps=*/6000);
 }
 
 }  // namespace

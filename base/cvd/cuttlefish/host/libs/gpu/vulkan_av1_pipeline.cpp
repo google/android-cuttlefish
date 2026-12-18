@@ -154,8 +154,8 @@ CreateVideoSession(const VulkanVideoDevice& device,
               .queueFamilyIndex = device.encode_queue_family(),
               .pVideoProfile = &cpp_profile,
               .pictureFormat = static_cast<vk::Format>(kVulkanAv1EncodeFormat),
-              .maxCodedExtent = vk::Extent2D{config.coded_extent.width,
-                                             config.coded_extent.height},
+              .maxCodedExtent = vk::Extent2D{config.image_extent.width,
+                                             config.image_extent.height},
               .referencePictureFormat =
                   static_cast<vk::Format>(kVulkanAv1EncodeFormat),
               .maxDpbSlots = config.dpb_slots,
@@ -228,7 +228,7 @@ Result<VulkanImage> CreateDpbImage(
       .pNext = &profile_list,
       .imageType = vk::ImageType::e2D,
       .format = static_cast<vk::Format>(kVulkanAv1EncodeFormat),
-      .extent = {config.coded_extent.width, config.coded_extent.height, 1},
+      .extent = {config.image_extent.width, config.image_extent.height, 1},
       .mipLevels = 1,
       .arrayLayers = config.dpb_slots,
       .samples = vk::SampleCountFlagBits::e1,
@@ -260,7 +260,7 @@ Result<VulkanImage> CreateInputImage(
       .pNext = &profile_list,
       .imageType = vk::ImageType::e2D,
       .format = static_cast<vk::Format>(kVulkanAv1EncodeFormat),
-      .extent = {config.coded_extent.width, config.coded_extent.height, 1},
+      .extent = {config.image_extent.width, config.image_extent.height, 1},
       .mipLevels = 1,
       .arrayLayers = 1,
       .samples = vk::SampleCountFlagBits::e1,
@@ -282,7 +282,7 @@ Result<MappedVulkanBuffer> CreateBitstreamBuffer(
     const vk::VideoProfileListInfoKHR& profile_list, const VkObjectPath& path) {
   const uint32_t queue_family = device->encode_queue_family();
   const vk::DeviceSize raw_size = std::max<vk::DeviceSize>(
-      Nv12FrameSize(config.coded_extent), kMinBitstreamBufferSize);
+      Nv12FrameSize(config.image_extent), kMinBitstreamBufferSize);
   const vk::DeviceSize alignment = std::max<vk::DeviceSize>(
       1, device->av1_capabilities().min_bitstream_buffer_size_alignment);
   const vk::DeviceSize aligned_size =
@@ -326,10 +326,10 @@ Result<VulkanNv12ImageLoader> CreateFrameInputLoader(
   if (compute_pipeline != nullptr) {
     return VulkanNv12ImageLoader(CF_EXPECT(VulkanNv12ImageGpuLoader::Create(
         device, compute_pipeline, VkExtent2D{config.width, config.height},
-        config.coded_extent, slot_path)));
+        config.image_extent, slot_path)));
   }
   return VulkanNv12ImageLoader(CF_EXPECT(VulkanNv12ImageCpuLoader::Create(
-      device, config.coded_extent, slot_path)));
+      device, config.image_extent, slot_path)));
 }
 
 Result<VulkanAv1FrameSlot> CreateFrameSlot(

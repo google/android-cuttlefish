@@ -89,46 +89,46 @@ TEST(SelectRateControlModeTest, UsesTheDriverDefaultWhenNothingIsOffered) {
             VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DEFAULT_KHR);
 }
 
-TEST(AlignedCodedExtentTest, PadsHeightOnSixtyFourBySixtyFour) {
-  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{64, 64});
+TEST(AlignedImageExtentTest, PadsHeightOnSixtyFourBySixtyFour) {
+  const VkExtent2D extent = AlignedImageExtent(1920, 1080, VkExtent2D{64, 64});
   EXPECT_EQ(extent.width, 1920u);
   EXPECT_EQ(extent.height, 1088u);
 }
 
-TEST(AlignedCodedExtentTest, PadsHeightOnSixtyFourBySixteen) {
-  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{64, 16});
+TEST(AlignedImageExtentTest, PadsHeightOnSixtyFourBySixteen) {
+  const VkExtent2D extent = AlignedImageExtent(1920, 1080, VkExtent2D{64, 16});
   EXPECT_EQ(extent.width, 1920u);
   EXPECT_EQ(extent.height, 1088u);
 }
 
-TEST(AlignedCodedExtentTest, PadsBothAxes) {
-  const VkExtent2D extent = AlignedCodedExtent(720, 480, VkExtent2D{64, 64});
+TEST(AlignedImageExtentTest, PadsBothAxes) {
+  const VkExtent2D extent = AlignedImageExtent(720, 480, VkExtent2D{64, 64});
   EXPECT_EQ(extent.width, 768u);
   EXPECT_EQ(extent.height, 512u);
 }
 
-TEST(AlignedCodedExtentTest, PadsHeightOnlyWhenWidthIsAligned) {
-  const VkExtent2D extent = AlignedCodedExtent(1280, 720, VkExtent2D{64, 64});
+TEST(AlignedImageExtentTest, PadsHeightOnlyWhenWidthIsAligned) {
+  const VkExtent2D extent = AlignedImageExtent(1280, 720, VkExtent2D{64, 64});
   EXPECT_EQ(extent.width, 1280u);
   EXPECT_EQ(extent.height, 768u);
 }
 
-TEST(AlignedCodedExtentTest, KeepsAlreadyAlignedSizes) {
-  const VkExtent2D extent = AlignedCodedExtent(1920, 1080, VkExtent2D{8, 2});
+TEST(AlignedImageExtentTest, KeepsAlreadyAlignedSizes) {
+  const VkExtent2D extent = AlignedImageExtent(1920, 1080, VkExtent2D{8, 2});
   EXPECT_EQ(extent.width, 1920u);
   EXPECT_EQ(extent.height, 1080u);
 }
 
 // 4:2:0 needs even dimensions whatever the driver reports.
-TEST(AlignedCodedExtentTest, RoundsOddSizesToEven) {
-  const VkExtent2D extent = AlignedCodedExtent(641, 361, VkExtent2D{1, 1});
+TEST(AlignedImageExtentTest, RoundsOddSizesToEven) {
+  const VkExtent2D extent = AlignedImageExtent(641, 361, VkExtent2D{1, 1});
   EXPECT_EQ(extent.width, 642u);
   EXPECT_EQ(extent.height, 362u);
 }
 
 // An odd driver alignment must still satisfy both the alignment and even 4:2:0.
-TEST(AlignedCodedExtentTest, PreservesOddDriverAlignmentWithLcm) {
-  const VkExtent2D extent = AlignedCodedExtent(10, 10, VkExtent2D{3, 5});
+TEST(AlignedImageExtentTest, PreservesOddDriverAlignmentWithLcm) {
+  const VkExtent2D extent = AlignedImageExtent(10, 10, VkExtent2D{3, 5});
   EXPECT_EQ(extent.width, 12u);
   EXPECT_EQ(extent.height, 10u);
 }
@@ -142,6 +142,8 @@ TEST(ResolveVulkanAv1EncodeConfigTest, SettlesAgainstTheCapabilities) {
   EXPECT_EQ(config->height, 1080u);
   EXPECT_EQ(config->coded_extent.width, 1920u);
   EXPECT_EQ(config->coded_extent.height, 1088u);
+  EXPECT_EQ(config->image_extent.width, 1920u);
+  EXPECT_EQ(config->image_extent.height, 1088u);
   EXPECT_EQ(config->q_index, 128u);
   EXPECT_EQ(config->dpb_slots, 2u);
   EXPECT_TRUE(config->inter_frames_supported);
@@ -376,6 +378,55 @@ TEST(ResolveVulkanAv1EncodeConfigTest, RejectsOutOfRangeQIndex) {
   EXPECT_THAT(
       ResolveVulkanAv1EncodeConfig(capabilities, 1920, 1080, Options1080p()),
       IsError());
+}
+
+TEST(ResolveVulkanAv1EncodeConfigTest,
+     KeepsVisibleCodedExtentWhenAv1BlockRoundingSatisfiesAlignment) {
+  // With 8x8 alignment, ceil_8(1348) == 1352 is already 8-aligned, so the AV1
+  // coded frame size stays at the exact visible 720x1348 while the backing
+  // NV12 image is allocated at 720x1352.
+  VulkanAv1Capabilities align8 = FilledCapabilities();
+  align8.coded_picture_alignment = {8, 8};
+  const Result<VulkanAv1EncodeConfig> config_8x8 =
+      ResolveVulkanAv1EncodeConfig(align8, 720, 1348, Options1080p());
+  ASSERT_THAT(config_8x8, IsOk());
+  EXPECT_EQ(config_8x8->coded_extent.width, 720u);
+  EXPECT_EQ(config_8x8->coded_extent.height, 1348u);
+  EXPECT_EQ(config_8x8->image_extent.width, 720u);
+  EXPECT_EQ(config_8x8->image_extent.height, 1352u);
+
+  // With 64x16 alignment, ceil_8(720) == 720 is not 64-aligned and
+  // ceil_8(1348) == 1352 is not 16-aligned, so both coded and image extents
+  // pad to 768x1360 to keep encoder and decoder block grids identical.
+  VulkanAv1Capabilities align64x16 = FilledCapabilities();
+  align64x16.coded_picture_alignment = {64, 16};
+  const Result<VulkanAv1EncodeConfig> config_64x16 =
+      ResolveVulkanAv1EncodeConfig(align64x16, 720, 1348, Options1080p());
+  ASSERT_THAT(config_64x16, IsOk());
+  EXPECT_EQ(config_64x16->coded_extent.width, 768u);
+  EXPECT_EQ(config_64x16->coded_extent.height, 1360u);
+  EXPECT_EQ(config_64x16->image_extent.width, 768u);
+  EXPECT_EQ(config_64x16->image_extent.height, 1360u);
+
+  // Odd visible dimensions round up to even for 4:2:0 NV12 without crossing an
+  // 8-pixel AV1 block boundary.
+  VulkanAv1Capabilities align1 = FilledCapabilities();
+  align1.coded_picture_alignment = {1, 1};
+  const Result<VulkanAv1EncodeConfig> config_odd_1x1 =
+      ResolveVulkanAv1EncodeConfig(align1, 641, 361, Options1080p());
+  ASSERT_THAT(config_odd_1x1, IsOk());
+  EXPECT_EQ(config_odd_1x1->coded_extent.width, 642u);
+  EXPECT_EQ(config_odd_1x1->coded_extent.height, 362u);
+  EXPECT_EQ(config_odd_1x1->image_extent.width, 642u);
+  EXPECT_EQ(config_odd_1x1->image_extent.height, 362u);
+
+  const Result<VulkanAv1EncodeConfig> config_odd_8x8 =
+      ResolveVulkanAv1EncodeConfig(align8, 641, 361, Options1080p());
+  ASSERT_THAT(config_odd_8x8, IsOk());
+  EXPECT_EQ(config_odd_8x8->coded_extent.width, 642u);
+  EXPECT_EQ(config_odd_8x8->coded_extent.height, 362u);
+  EXPECT_EQ(config_odd_8x8->image_extent.width, 648u);
+  EXPECT_EQ(config_odd_8x8->image_extent.height, 368u);
 }
 
 TEST(ResolveVulkanAv1EncodeConfigTest, RejectsZeroDimensions) {

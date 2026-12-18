@@ -233,6 +233,11 @@ TEST(VulkanAv1EncodeSessionTest, EncodesPaddedAndBgraFrames) {
                        /*extra_stride_pixels=*/64);
 }
 
+TEST(VulkanAv1EncodeSessionTest, EncodesOddDimensionFrames) {
+  RunPipelinedSequence(641, 361, DRM_FORMAT_ABGR8888,
+                       VulkanFrameSyncMode::kAuto);
+}
+
 TEST(VulkanAv1EncodeSessionTest, EncodesPipelinedSequenceCpuConversion) {
   RunPipelinedSequence(640, 480, DRM_FORMAT_ABGR8888,
                        VulkanFrameSyncMode::kAuto,

@@ -198,8 +198,9 @@ VkVideoEncodeRateControlModeFlagBitsKHR SelectRateControlMode(
 bool IsPacedRateControlMode(VkVideoEncodeRateControlModeFlagBitsKHR mode);
 
 // Rounds a frame size up to a common multiple of 2 (required for 4:2:0) and
-// the alignment the driver reports as codedPictureAlignment.
-VkExtent2D AlignedCodedExtent(uint32_t width, uint32_t height,
+// the alignment the driver reports as codedPictureAlignment to size backing
+// NV12 images.
+VkExtent2D AlignedImageExtent(uint32_t width, uint32_t height,
                               VkExtent2D alignment);
 
 // Settled encode plan produced by resolving caller options against hardware
@@ -208,7 +209,18 @@ VkExtent2D AlignedCodedExtent(uint32_t width, uint32_t height,
 struct VulkanAv1EncodeConfig {
   uint32_t width = 0;
   uint32_t height = 0;
+  // AV1 coded frame extent passed consistently to the sequence header,
+  // srcPictureResource, DPB picture resources, tile layout, and level check
+  // (satisfying VUID-vkCmdEncodeVideoKHR-flags-10323/10324/10325 without
+  // requiring FRAME_SIZE_OVERRIDE_BIT_KHR). Always even for 4:2:0 NV12; equals
+  // {width, height} (rounded up to even) whenever AV1's native 8-pixel block
+  // rounding already satisfies coded_picture_alignment, and padded to
+  // lcm(2, alignment) otherwise (in which case AV1 has no native crop, so
+  // receivers/decoders must handle the padded size).
   VkExtent2D coded_extent = {};
+  // Padded even extent allocated for backing NV12 input/DPB VkImages, the NV12
+  // loader, and VkVideoSessionCreateInfoKHR::maxCodedExtent.
+  VkExtent2D image_extent = {};
   uint32_t q_index = 0;
   uint32_t dpb_slots = 0;
   // False where the driver offers no single reference prediction with
