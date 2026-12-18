@@ -697,7 +697,7 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
       hvc_num, disk_num, VmManager::kMaxDisks + VmManager::kDefaultNumHvcs);
 
   CF_EXPECTF(VmManager::kMaxDisks >= disk_num,
-             "Provided too many disks ({}), maximum {}supported", disk_num,
+             "Provided too many disks ({}), maximum {} supported", disk_num,
              VmManager::kMaxDisks);
   size_t i = 0;
   for (const auto& disk : instance.virtual_disk_paths()) {
