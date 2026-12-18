@@ -17,17 +17,16 @@
 #pragma once
 
 #include <atomic>
+#include <memory>
 #include <ostream>
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-#include "fruit/fruit.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
 #include "cuttlefish/host/commands/run_cvd/server_loop.h"
 #include "cuttlefish/host/libs/command_util/runner/defs.h"
@@ -35,30 +34,22 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/inject.h"
 #include "cuttlefish/host/libs/process_monitor/process_monitor.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace run_cvd_impl {
 
-class ServerLoopImpl : public ServerLoop,
-                       public SetupFeature,
-                       public LateInjected {
+class ServerLoopImpl : public ServerLoop {
  public:
-  INJECT(ServerLoopImpl(const CuttlefishConfig& config,
-                        const CuttlefishConfig::InstanceSpecific& instance,
-                        AutoSnapshotControlFiles::Type& snapshot_control_files,
-                        WebRtcController& webrtc_controller));
-
-  Result<void> LateInject(fruit::Injector<>& injector) override;
+  static Result<std::unique_ptr<ServerLoopImpl>> Create(
+      const CuttlefishConfig& config,
+      const CuttlefishConfig::InstanceSpecific& instance,
+      const SnapshotControlFiles& snapshot_control_files,
+      WebRtcController& webrtc_controller);
 
   // ServerLoop
-  Result<void> Run() override;
-
-  // SetupFeature
-  std::string Name() const override { return "ServerLoop"; }
+  Result<void> Run(std::vector<MonitorCommand> commands) override;
 
   enum class DeviceStatus : int {
     kUnknown = 0,
@@ -68,10 +59,11 @@ class ServerLoopImpl : public ServerLoop,
   };
 
  private:
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {&snapshot_control_files_};
-  }
-  Result<void> ResultSetup() override;
+  ServerLoopImpl(const CuttlefishConfig& config,
+                 const CuttlefishConfig::InstanceSpecific& instance,
+                 const SnapshotControlFiles& snapshot_control_files,
+                 WebRtcController& webrtc_controller, SharedFD server);
+
   Result<void> HandleExtended(const LauncherActionInfo& action_info,
                               ProcessMonitor& process_monitor);
   Result<void> HandleSuspend(ProcessMonitor& process_monitor);
@@ -105,9 +97,8 @@ class ServerLoopImpl : public ServerLoop,
    * secure_env. The socket pairs are used to send suspend/resume to
    * secure_env, and get the responses.
    */
-  AutoSnapshotControlFiles::Type& snapshot_control_files_;
+  const SnapshotControlFiles& snapshot_control_files_;
   WebRtcController& webrtc_controller_;
-  std::vector<CommandSource*> command_sources_;
   SharedFD server_;
   // mapping from the name of vm_manager to control_sock path
   std::unordered_map<std::string, std::string> vm_name_to_control_sock_;

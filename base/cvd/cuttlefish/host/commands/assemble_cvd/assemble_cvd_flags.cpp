@@ -457,6 +457,11 @@ DEFINE_vec(enable_tap_devices, "true",
 DEFINE_vec(vcpu_config_path, CF_DEFAULTS_VCPU_CONFIG_PATH,
            "configuration file for Virtual Cpufreq");
 
+DEFINE_vec(
+    ambient_compute_server_binary, CF_DEFAULTS_AMBIENT_COMPUTE_SERVER_BINARY,
+    "Path to the ambient compute server binary. Relative paths are resolved "
+    "against the host artifacts directory. Empty disables the server.");
+
 DEFINE_string(kvm_path, "",
               "Device node file used to create VMs. Uses a default if empty.");
 

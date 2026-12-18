@@ -18,15 +18,14 @@
 #include <sys/socket.h>
 
 #include <string>
+#include <utility>
 
 #include "absl/log/log.h"
-#include "fruit/component.h"
 #include "google/rpc/code.pb.h"
 #include "google/rpc/status.pb.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/frontend/webrtc/webrtc_commands.pb.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -45,15 +44,20 @@ Result<void> IsSuccess(const webrtc::WebrtcCommandResponse& response) {
 using webrtc::WebrtcCommandRequest;
 using webrtc::WebrtcCommandResponse;
 
-Result<void> WebRtcController::ResultSetup() {
-  VLOG(0) << "Initializing the WebRTC command sockets.";
-  SharedFD host_socket;
-  CF_EXPECT(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0, &client_socket_,
-                                 &host_socket),
-            client_socket_->StrError());
+WebRtcController::WebRtcController(SharedFD client_socket, SharedFD host_socket)
+    : client_socket_(std::move(client_socket)) {
+  command_channel_.emplace(std::move(host_socket));
+}
 
-  command_channel_.emplace(host_socket);
-  return {};
+Result<WebRtcController> WebRtcController::Create() {
+  VLOG(0) << "Initializing the WebRTC command sockets.";
+  SharedFD client_socket;
+  SharedFD host_socket;
+  CF_EXPECT(SharedFD::SocketPair(AF_LOCAL, SOCK_STREAM, 0, &client_socket,
+                                 &host_socket),
+            client_socket->StrError());
+
+  return WebRtcController(std::move(client_socket), std::move(host_socket));
 }
 
 SharedFD WebRtcController::GetClientSocket() const { return client_socket_; }
@@ -89,11 +93,6 @@ Result<void> WebRtcController::SendScreenshotDisplayCommand(
       CF_EXPECT(command_channel_->SendCommand(request));
   CF_EXPECT(IsSuccess(response), "Failed to screenshot display.");
   return {};
-}
-
-fruit::Component<WebRtcController> WebRtcControllerComponent() {
-  return fruit::createComponent()
-      .addMultibinding<SetupFeature, WebRtcController>();
 }
 
 }  // namespace cuttlefish

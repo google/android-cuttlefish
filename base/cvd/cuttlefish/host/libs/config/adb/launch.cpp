@@ -13,24 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "cuttlefish/host/libs/config/adb/launch.h"
+
+#include <functional>
 #include <set>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
-
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/commands/kernel_log_monitor/kernel_log_server.h"
-#include "cuttlefish/host/libs/config/adb/adb.h"
 #include "cuttlefish/host/libs/config/adb/adb_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/metrics/host/invoker.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
@@ -40,8 +36,8 @@ namespace {
 
 class AdbHelper {
  public:
-  INJECT(AdbHelper(const CuttlefishConfig::InstanceSpecific& instance,
-                   const AdbConfig& config))
+  AdbHelper(const CuttlefishConfig::InstanceSpecific& instance,
+            const AdbConfig& config)
       : instance_(instance), config_(config) {}
 
   bool ModeEnabled(const AdbMode& mode) const {
@@ -70,9 +66,9 @@ class AdbHelper {
   }
 
   bool TcpConnectorEnabled() const {
-    bool vsock_tunnel = VsockTunnelEnabled();
-    bool vsock_half_tunnel = VsockHalfTunnelEnabled();
-    bool tcp = ModeEnabled(AdbMode::Tcp);
+    const bool vsock_tunnel = VsockTunnelEnabled();
+    const bool vsock_half_tunnel = VsockHalfTunnelEnabled();
+    const bool tcp = ModeEnabled(AdbMode::Tcp);
     return config_.RunConnector() && (vsock_tunnel || vsock_half_tunnel || tcp);
   }
 
@@ -85,93 +81,65 @@ class AdbHelper {
   const AdbConfig& config_;
 };
 
-class AdbConnector : public CommandSource {
- public:
-  INJECT(AdbConnector(const AdbHelper& helper)) : helper_(helper) {}
+}  // namespace
 
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    Command adb_connector(AdbConnectorBinary());
+Result<std::vector<MonitorCommand>> AdbCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const AdbConfig& adb_config,
+    const std::function<Result<SharedFD>()>& create_kernel_log_pipe) {
+  std::vector<MonitorCommand> commands;
+  const AdbHelper helper(instance, adb_config);
+
+  if (helper.TcpConnectorEnabled() || helper.VsockConnectorEnabled()) {
     std::set<std::string> addresses;
 
-    if (helper_.TcpConnectorEnabled()) {
-      addresses.insert(helper_.ConnectorTcpArg());
+    if (helper.TcpConnectorEnabled()) {
+      addresses.insert(helper.ConnectorTcpArg());
       // TODO(b/556848408): Downstream infra expects serial 0.0.0.0:port
       // connected.
       if (GetInvoker() == Invoker::HostOrchestrator) {
-        addresses.insert(helper_.LegacyConnectorTcpArg());
+        addresses.insert(helper.LegacyConnectorTcpArg());
       }
     }
 
-    if (helper_.VsockConnectorEnabled()) {
-      addresses.insert(helper_.ConnectorVsockArg());
+    if (helper.VsockConnectorEnabled()) {
+      addresses.insert(helper.ConnectorVsockArg());
     }
 
-    if (addresses.empty()) {
-      return {};
+    if (!addresses.empty()) {
+      Command adb_connector(AdbConnectorBinary());
+      std::string address_arg = "--addresses=";
+      for (const std::string& arg : addresses) {
+        address_arg += arg + ",";
+      }
+      address_arg.pop_back();
+      adb_connector.AddParameter(address_arg);
+      commands.emplace_back(std::move(adb_connector));
     }
-    std::string address_arg = "--addresses=";
-    for (auto& arg : addresses) {
-      address_arg += arg + ",";
-    }
-    address_arg.pop_back();
-    adb_connector.AddParameter(address_arg);
-
-    std::vector<MonitorCommand> commands;
-    commands.emplace_back(std::move(adb_connector));
-    return commands;
   }
 
-  // SetupFeature
-  std::string Name() const override { return "AdbConnector"; }
-  bool Enabled() const override {
-    return helper_.TcpConnectorEnabled() || helper_.VsockConnectorEnabled();
-  }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override { return {}; }
-
-  const AdbHelper& helper_;
-};
-
-class SocketVsockProxy : public CommandSource, public KernelLogPipeConsumer {
- public:
-  INJECT(SocketVsockProxy(const AdbHelper& helper,
-                          const CuttlefishConfig& cuttlefish_config,
-                          const CuttlefishConfig::InstanceSpecific& instance,
-                          KernelLogPipeProvider& log_pipe_provider))
-      : helper_(helper),
-        cuttlefish_config_(cuttlefish_config),
-        instance_(instance),
-        log_pipe_provider_(log_pipe_provider) {}
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    std::vector<MonitorCommand> commands;
-    const auto vsock_tunnel_enabled = helper_.VsockTunnelEnabled();
-    const auto vsock_half_tunnel_enabled = helper_.VsockHalfTunnelEnabled();
-    CF_EXPECT(!vsock_half_tunnel_enabled || !vsock_tunnel_enabled,
-              "Up to one of vsock_tunnel or vsock_half_tunnel is allowed.");
-    if (!vsock_half_tunnel_enabled && !vsock_tunnel_enabled) {
-      return commands;
-    }
+  const bool vsock_tunnel_enabled = helper.VsockTunnelEnabled();
+  const bool vsock_half_tunnel_enabled = helper.VsockHalfTunnelEnabled();
+  CF_EXPECT(!vsock_half_tunnel_enabled || !vsock_tunnel_enabled,
+            "Up to one of vsock_tunnel or vsock_half_tunnel is allowed.");
+  if (vsock_tunnel_enabled || vsock_half_tunnel_enabled) {
+    const SharedFD kernel_log_pipe = CF_EXPECT(create_kernel_log_pipe());
 
     Command adb_tunnel(SocketVsockProxyBinary());
-    adb_tunnel.AddParameter("--vhost_user_vsock=",
-                            instance_.vhost_user_vsock());
-    adb_tunnel.AddParameter("--events_fd=", kernel_log_pipe_);
+    adb_tunnel.AddParameter("--vhost_user_vsock=", instance.vhost_user_vsock());
+    adb_tunnel.AddParameter("--events_fd=", kernel_log_pipe);
     adb_tunnel.AddParameter("--start_event_id=", monitor::Event::AdbdStarted);
     adb_tunnel.AddParameter("--stop_event_id=",
                             monitor::Event::FastbootStarted);
     // We assume that snapshots are always taken after ADBD has started. That
     // means the start event will never come for a restored device, so we pass
     // a flag to the proxy to allow it to alter its behavior.
-    if (IsRestoring(cuttlefish_config_)) {
+    if (IsRestoring(config)) {
       adb_tunnel.AddParameter("--restore=true");
     }
     adb_tunnel.AddParameter("--server_type=tcp");
-    adb_tunnel.AddParameter("--server_tcp_port=", instance_.adb_host_port());
+    adb_tunnel.AddParameter("--server_tcp_port=", instance.adb_host_port());
 
     if (vsock_tunnel_enabled) {
       /**
@@ -205,47 +173,12 @@ class SocketVsockProxy : public CommandSource, public KernelLogPipeConsumer {
       adb_tunnel.AddParameter("--client_vsock_port=", 5555);
     }
 
-    adb_tunnel.AddParameter("--client_vsock_id=", instance_.vsock_guest_cid());
+    adb_tunnel.AddParameter("--client_vsock_id=", instance.vsock_guest_cid());
     adb_tunnel.AddParameter("--label=", "adb");
     commands.emplace_back(std::move(adb_tunnel));
-    return commands;
   }
 
-  // SetupFeature
-  std::string Name() const override { return "SocketVsockProxy"; }
-  bool Enabled() const override {
-    return helper_.VsockTunnelEnabled() || helper_.VsockHalfTunnelEnabled();
-  }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override {
-    return {static_cast<SetupFeature*>(&log_pipe_provider_)};
-  }
-
-  Result<void> ResultSetup() override {
-    kernel_log_pipe_ = log_pipe_provider_.KernelLogPipe();
-    return {};
-  }
-
-  const AdbHelper& helper_;
-  const CuttlefishConfig& cuttlefish_config_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  KernelLogPipeProvider& log_pipe_provider_;
-  SharedFD kernel_log_pipe_;
-};
-
-}  // namespace
-
-fruit::Component<fruit::Required<KernelLogPipeProvider, const AdbConfig,
-                                 const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific>>
-LaunchAdbComponent() {
-  return fruit::createComponent()
-      .addMultibinding<CommandSource, AdbConnector>()
-      .addMultibinding<CommandSource, SocketVsockProxy>()
-      .addMultibinding<SetupFeature, AdbConnector>()
-      .addMultibinding<KernelLogPipeConsumer, SocketVsockProxy>()
-      .addMultibinding<SetupFeature, SocketVsockProxy>();
+  return commands;
 }
 
 }  // namespace cuttlefish

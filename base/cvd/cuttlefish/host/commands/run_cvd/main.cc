@@ -20,19 +20,20 @@
 #include <unistd.h>
 
 #include <fstream>
+#include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
-#include "fruit/component.h"
-#include "fruit/injector.h"
-#include "fruit/macro.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/commands/run_cvd/boot_state_machine.h"
-#include "cuttlefish/host/commands/run_cvd/launch/auto_cmd.h"
+#include "cuttlefish/host/commands/run_cvd/launch/ambient_compute_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/automotive_proxy.h"
 #include "cuttlefish/host/commands/run_cvd/launch/bluetooth_connector.h"
 #include "cuttlefish/host/commands/run_cvd/launch/car_audiocontrol_proxy.h"
@@ -43,8 +44,10 @@
 #include "cuttlefish/host/commands/run_cvd/launch/cvdalloc.h"
 #include "cuttlefish/host/commands/run_cvd/launch/echo_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/gnss_grpc_proxy.h"
+#include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/input_paths_provider.h"
 #include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
+#include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/logcat_receiver.h"
 #include "cuttlefish/host/commands/run_cvd/launch/mcu.h"
 #include "cuttlefish/host/commands/run_cvd/launch/modem.h"
@@ -73,157 +76,189 @@
 #include "cuttlefish/host/commands/run_cvd/reporting.h"
 #include "cuttlefish/host/commands/run_cvd/server_loop.h"
 #include "cuttlefish/host/commands/run_cvd/validate.h"
-#include "cuttlefish/host/libs/config/adb/adb.h"
-#include "cuttlefish/host/libs/config/config_flag.h"
-#include "cuttlefish/host/libs/config/config_fragment.h"
-#include "cuttlefish/host/libs/config/custom_actions.h"
+#include "cuttlefish/host/libs/config/adb/adb_config.h"
+#include "cuttlefish/host/libs/config/adb/adb_config_fragment.h"
+#include "cuttlefish/host/libs/config/adb/launch.h"
+#include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/config/fastboot/fastboot.h"
-#include "cuttlefish/host/libs/feature/feature.h"
-#include "cuttlefish/host/libs/feature/inject.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config.h"
+#include "cuttlefish/host/libs/config/fastboot/fastboot_config_fragment.h"
+#include "cuttlefish/host/libs/config/fastboot/launch.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/host/libs/version/version.h"
 #include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
+#include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
 
-class CuttlefishEnvironment : public DiagnosticInformation {
- public:
-  INJECT(CuttlefishEnvironment()) {}
+void AppendCommands(std::vector<MonitorCommand>& dest, MonitorCommand command) {
+  dest.push_back(std::move(command));
+}
 
-  // DiagnosticInformation
-  std::vector<std::string> Diagnostics() const override {
-    return {
-        // TODO(rammuthiah)  replace this with a more thorough cvd host package
-        // version scheme. Currently this only reports the Build Number of
-        // run_cvd and it is possible for other host binaries to be from
-        // different versions.
-        "Launcher Build ID: " + GetVcsId(),
-    };
+void AppendCommands(std::vector<MonitorCommand>& dest,
+                    std::optional<MonitorCommand> command) {
+  if (command.has_value()) {
+    dest.push_back(std::move(*command));
   }
+}
 
- private:
+void AppendCommands(std::vector<MonitorCommand>& dest,
+                    std::vector<MonitorCommand> commands) {
+  for (MonitorCommand& command : commands) {
+    dest.push_back(std::move(command));
+  }
+}
+
+// Owns all services that the VMM depends on at startup (via
+// WaitForAvailability()) and must stop before on shutdown. Kept alive for the
+// lifetime of ServerLoop::Run() because VMM prerequisite callbacks reference
+// both `all` and the dependency objects it points to.
+struct VmmDependencies {
+#ifdef __linux__
+  std::unique_ptr<Mcu> mcu;
+  std::unique_ptr<VhostDeviceRtc> vhost_device_rtc;
+  std::unique_ptr<VhostDeviceVsock> vhost_device_vsock;
+  std::unique_ptr<WmediumdServer> wmediumd_server;
+  std::unique_ptr<vm_manager::VmmDependencyCommand> ti50_emulator;
+#endif
+  std::unique_ptr<Cvdalloc> cvdalloc;
+  std::vector<vm_manager::VmmDependencyCommand*> all;
+
+  Result<std::vector<MonitorCommand>> Commands() const {
+    std::vector<MonitorCommand> commands;
+    for (vm_manager::VmmDependencyCommand* dep : all) {
+      if (dep->Enabled()) {
+        AppendCommands(commands, CF_EXPECT(dep->Commands()));
+      }
+    }
+    return commands;
+  }
 };
 
-class InstanceLifecycle : public LateInjected {
- public:
-  INJECT(InstanceLifecycle(const CuttlefishConfig& config,
-                           ServerLoop& server_loop))
-      : config_(config), server_loop_(server_loop) {}
+Result<VmmDependencies> CreateVmmDependencies(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee,
+    GrpcSocketCreator& grpc_socket) {
+  VmmDependencies deps;
 
-  Result<void> LateInject(fruit::Injector<>& injector) override {
-    config_fragments_ = injector.getMultibindings<ConfigFragment>();
-    setup_features_ = injector.getMultibindings<SetupFeature>();
-    diagnostics_ = injector.getMultibindings<DiagnosticInformation>();
-    return {};
-  }
-
-  Result<void> Run() {
-    for (auto& fragment : config_fragments_) {
-      CF_EXPECT(config_.LoadFragment(*fragment));
-    }
-
-    // One of the setup features can consume most output, so print this early.
-    DiagnosticInformation::PrintAll(diagnostics_);
-
-    {
-      CF_TRACE("RunFeatureSetup");
-      CF_EXPECT(SetupFeature::RunSetup(setup_features_));
-    }
-
-    {
-      CF_TRACE("RunServerLoop");
-      CF_EXPECT(server_loop_.Run());
-    }
-
-    return {};
-  }
-
- private:
-  const CuttlefishConfig& config_;
-  ServerLoop& server_loop_;
-  std::vector<ConfigFragment*> config_fragments_;
-  std::vector<SetupFeature*> setup_features_;
-  std::vector<DiagnosticInformation*> diagnostics_;
-};
-
-fruit::Component<> runCvdComponent(
-    const CuttlefishConfig* config,
-    const CuttlefishConfig::EnvironmentSpecific* environment,
-    const CuttlefishConfig::InstanceSpecific* instance) {
-  // WARNING: The install order indirectly controls the order that processes
-  // are started and stopped. The start order shouldn't matter, but if the stop
-  // order is inccorect, then some processes may crash on shutdown. For
-  // example, vhost-user processes must be stopped *after* VMM processes (so,
-  // sort vhost-user before VMM in this list).
-  return fruit::createComponent()
-      .addMultibinding<DiagnosticInformation, CuttlefishEnvironment>()
-      .addMultibinding<InstanceLifecycle, InstanceLifecycle>()
-      .addMultibinding<LateInjected, InstanceLifecycle>()
-      .bindInstance(*config)
-      .bindInstance(*instance)
-      .bindInstance(*environment)
 #ifdef __linux__
-      .install(AutoCmd<AutomotiveProxyService>::Component)
-      .install(AutoCmd<ModemSimulator>::Component)
-      .install(AutoCmd<TombstoneReceiver>::Component)
-      .install(McuComponent)
-      .install(VhostDeviceRtcComponent)
-      .install(VhostDeviceVsockComponent)
-      .install(VhostInputDevicesComponent)
-      .install(WmediumdServerComponent)
-      .install(launchStreamerComponent)
-      .install(AutoCmd<VhalProxyServer>::Component)
-      .install(AutoCmd<CarAudioControlProxy>::Component)
-      .install(AutoCmd<VirtualTunerServer>::Component)
-      .install(Ti50EmulatorComponent, instance)
-      .install(VhostUserMediaDevicesComponent)
+  deps.mcu = CF_EXPECT(Mcu::Create(instance, log_tee));
+  deps.all.push_back(deps.mcu.get());
+
+  deps.vhost_device_rtc = std::make_unique<VhostDeviceRtc>(log_tee, instance);
+  deps.all.push_back(deps.vhost_device_rtc.get());
+
+  deps.vhost_device_vsock =
+      std::make_unique<VhostDeviceVsock>(log_tee, instance, config);
+  deps.all.push_back(deps.vhost_device_vsock.get());
+
+  CF_EXPECT(WaitForExternalWmediumd(config, environment, instance));
+  deps.wmediumd_server = CF_EXPECT(
+      WmediumdServer::Create(environment, instance, log_tee, grpc_socket));
+  deps.all.push_back(deps.wmediumd_server.get());
+
+  deps.ti50_emulator = CF_EXPECT(CreateTi50Emulator(instance, log_tee));
+  deps.all.push_back(deps.ti50_emulator.get());
+#else
+  (void)config;
+  (void)environment;
+  (void)log_tee;
+  (void)grpc_socket;
 #endif
-      .install(CvdallocComponent)
-      .install(AdbConfigComponent)
-      .install(AdbConfigFragmentComponent)
-      .install(FastbootConfigComponent)
-      .install(FastbootConfigFragmentComponent)
-      .install(bootStateMachineComponent)
-      .install(AutoCmd<CasimirControlServer>::Component)
-      .install(AutoCmd<ScreenRecordingServer>::Component)
-      .install(ConfigFlagPlaceholder)
-      .install(CustomActionsComponent)
-      .install(LaunchAdbComponent)
-      .install(LaunchFastbootComponent)
-      .install(AutoCmd<BluetoothConnector>::Component)
-      .install(AutoCmd<NfcConnector>::Component)
-      .install(AutoCmd<UwbConnector>::Component)
-      .install(AutoCmd<ConsoleForwarder>::Component)
-      .install(AutoDiagnostic<ConsoleInfo>::Component)
-      .install(ControlEnvProxyServerComponent)
-      .install(AutoCmd<EchoServer>::Component)
-      .install(AutoCmd<GnssGrpcProxyServer>::Component)
-      .install(AutoCmd<LogcatReceiver>::Component)
-      .install(KernelLogMonitorComponent)
-      .install(OpenwrtControlServerComponent)
-      .install(AutoCmd<Pica>::Component)
-      .install(RootCanalComponent)
-      .install(AutoCmd<Casimir>::Component)
-      .install(NetsimServerComponent)
-      .install(AutoSnapshotControlFiles::Component)
-      .install(AutoCmd<SecureEnv>::Component)
-      .install(AutoSensorsSocketPair::Component)
-      .install(AutoCmd<SensorsSimulator>::Component)
-      .install(serverLoopComponent)
-      .install(WebRtcControllerComponent)
-      .install(AutoSetup<ValidateTapDevices>::Component)
-      .install(AutoSetup<ValidateHostConfiguration>::Component)
-      .install(AutoSetup<ValidateHostKernel>::Component)
+
+  deps.cvdalloc = CF_EXPECT(Cvdalloc::Create(instance));
+  deps.all.push_back(deps.cvdalloc.get());
+
+  return deps;
+}
+
+// Builds commands for host support services that do not need to be ready before
+// the VMM starts.
+Result<std::vector<MonitorCommand>> HostSupportCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const AdbConfig& adb_config, const FastbootConfig& fastboot_config,
+    LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket,
+    const SnapshotControlFiles& snapshot_control_files,
+    const SensorsSocketPair& sensors_socket_pair,
+    KernelLogMonitor& kernel_log_monitor) {
+  std::vector<MonitorCommand> commands;
+  const auto create_kernel_log_pipe = [&kernel_log_monitor]() {
+    return kernel_log_monitor.CreateSubscriberPipe();
+  };
 #ifdef __linux__
-      // OpenWrtComponent spawns a VMM and so has similar install order
-      // requirements to VmManagerComponent.
-      .install(OpenWrtComponent)
+  AppendCommands(commands, AutomotiveProxyService(config));
+  AppendCommands(commands, CF_EXPECT(ModemSimulator(instance)));
+  AppendCommands(commands, CF_EXPECT(TombstoneReceiver(instance)));
+  AppendCommands(commands, VhalProxyServer(instance));
+  AppendCommands(commands,
+                 CF_EXPECT(CarAudioControlProxy(instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
 #endif
-      .install(vm_manager::VmManagerComponent);
+  AppendCommands(commands, CF_EXPECT(AmbientComputeServer(instance, log_tee)));
+  AppendCommands(commands, CF_EXPECT(CasimirControlServer(
+                               config, environment, instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(ScreenRecordingServer(grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(AdbCommands(config, instance, adb_config,
+                                                 create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(FastbootCommands(instance, fastboot_config,
+                                                      create_kernel_log_pipe)));
+  AppendCommands(commands, CF_EXPECT(BluetoothConnector(config, instance)));
+  AppendCommands(commands,
+                 CF_EXPECT(NfcConnector(config, environment, instance)));
+  AppendCommands(commands, CF_EXPECT(UwbConnector(config, instance)));
+  AppendCommands(commands, CF_EXPECT(ConsoleForwarder(instance)));
+  AppendCommands(commands, ControlEnvProxyServerCommand(instance, grpc_socket));
+  AppendCommands(commands, EchoServer(grpc_socket));
+  AppendCommands(commands,
+                 CF_EXPECT(GnssGrpcProxyServer(instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(LogcatReceiver(instance)));
+  AppendCommands(commands,
+                 OpenwrtControlServerCommand(config, environment, grpc_socket));
+  AppendCommands(commands, CF_EXPECT(Pica(config, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(RootCanalCommands(config, instance, log_tee)));
+  AppendCommands(commands,
+                 CF_EXPECT(Casimir(config, environment, instance, log_tee)));
+  AppendCommands(
+      commands, CF_EXPECT(NetsimServerCommands(config, instance, grpc_socket)));
+  AppendCommands(commands,
+                 CF_EXPECT(SecureEnv(config, instance, snapshot_control_files,
+                                     kernel_log_monitor)));
+  AppendCommands(commands,
+                 CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
+                                            kernel_log_monitor)));
+  return commands;
+}
+
+// Builds VMM commands (OpenWrt and main guest VMM). Must be appended last so
+// ProcessMonitor stops VMMs before their backends and dependencies.
+Result<std::vector<MonitorCommand>> VmmCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    const AdbConfig& adb_config, LogTeeCreator& log_tee,
+    vm_manager::VmManager& vmm, VmmDependencies& vmm_deps) {
+  std::vector<MonitorCommand> commands;
+#ifdef __linux__
+  AppendCommands(commands, CF_EXPECT(OpenWrtCommands(
+                               config, environment, instance, log_tee,
+                               *vmm_deps.wmediumd_server, *vmm_deps.cvdalloc)));
+#else
+  (void)environment;
+  (void)instance;
+  (void)log_tee;
+#endif
+  AppendCommands(
+      commands, CF_EXPECT(vmm.StartCommands(config, adb_config, vmm_deps.all)));
+  return commands;
 }
 
 Result<void> StdinValid() {
@@ -268,15 +303,107 @@ Result<void> RunCvdMain(int argc, char** argv) {
   auto instance = config->ForDefaultInstance();
   ConfigureLogs(*config, instance);
 
-  fruit::Injector<> injector(runCvdComponent, config, &environment, &instance);
+  AdbConfig adb_config;
+  AdbConfigFragment adb_fragment(adb_config);
+  CF_EXPECT(config->LoadFragment(adb_fragment));
 
-  for (auto& late_injected : injector.getMultibindings<LateInjected>()) {
-    CF_EXPECT(late_injected->LateInject(injector));
+  FastbootConfig fastboot_config;
+  FastbootConfigFragment fastboot_fragment(fastboot_config);
+  CF_EXPECT(config->LoadFragment(fastboot_fragment));
+
+  CustomActionConfig custom_action_config;
+  CF_EXPECT(config->LoadFragment(custom_action_config));
+
+  // ProcessLeader can redirect output when daemonizing, so print diagnostics
+  // early.
+  std::vector<std::string> diagnostics = {
+      // TODO(rammuthiah) replace this with a more thorough cvd host package
+      // version scheme. Currently this only reports the Build Number of
+      // run_cvd and it is possible for other host binaries to be from
+      // different versions.
+      "Launcher Build ID: " + GetVcsId(),
+      ConsoleInfo(instance),
+  };
+#ifdef __linux__
+  for (std::string& line : WebRtcDiagnostics(*config, instance)) {
+    diagnostics.push_back(std::move(line));
   }
+#endif
+  PrintDiagnostics(diagnostics);
 
-  auto instance_bindings = injector.getMultibindings<InstanceLifecycle>();
-  CF_EXPECT(instance_bindings.size() == 1);
-  CF_EXPECT(instance_bindings[0]->Run());  // Should not return
+  // Run host validations before ProcessLeader daemonizes (and redirects
+  // output) and before VMMs open the TAP devices.
+  CF_EXPECT(ValidateTapDevices(instance));
+  CF_EXPECT(ValidateHostConfiguration());
+  CF_EXPECT(ValidateHostKernel());
+
+  const SharedFD fg_launcher_pipe = CF_EXPECT(ProcessLeader(*config, instance));
+
+  LogTeeCreator log_tee(instance);
+  GrpcSocketCreator grpc_socket(instance);
+  const SnapshotControlFiles snapshot_control_files =
+      CF_EXPECT(SnapshotControlFiles::Create(instance));
+  const SensorsSocketPair sensors_socket_pair =
+      CF_EXPECT(SensorsSocketPair::Create());
+  KernelLogMonitor kernel_log_monitor =
+      CF_EXPECT(KernelLogMonitor::Create(instance));
+  WebRtcController webrtc_controller = CF_EXPECT(WebRtcController::Create());
+
+  std::vector<MonitorCommand> commands;
+
+  VmmDependencies vmm_deps = CF_EXPECT(CreateVmmDependencies(
+      *config, environment, instance, log_tee, grpc_socket));
+  AppendCommands(commands, CF_EXPECT(vmm_deps.Commands()));
+
+#ifdef __linux__
+  VhostInputDevicesResult vhost_input_devices =
+      CF_EXPECT(VhostInputDevicesCommands(instance, log_tee));
+  AppendCommands(commands, std::move(vhost_input_devices.commands));
+  // Kept alive for the lifetime of ServerLoop::Run() so the listening frame,
+  // display, and audio sockets remain open even when WebRTC is disabled.
+  const std::optional<StreamerSockets> streamer_sockets =
+      CF_EXPECT(StreamerSockets::Create(*config, instance,
+                                        std::move(vhost_input_devices.paths)));
+  if (streamer_sockets.has_value()) {
+    AppendCommands(commands, CF_EXPECT(WebRtcServerCommands(
+                                 *config, instance, *streamer_sockets,
+                                 kernel_log_monitor, custom_action_config,
+                                 webrtc_controller, sensors_socket_pair)));
+  }
+  AppendCommands(commands,
+                 CF_EXPECT(VhostUserMediaDevicesCommands(instance, log_tee)));
+#endif
+
+  AppendCommands(
+      commands, CF_EXPECT(HostSupportCommands(
+                    *config, environment, instance, adb_config, fastboot_config,
+                    log_tee, grpc_socket, snapshot_control_files,
+                    sensors_socket_pair, kernel_log_monitor)));
+
+  const std::unique_ptr<vm_manager::VmManager> vmm =
+      vm_manager::GetVmManager(config->vm_manager(), instance.target_arch());
+  CF_EXPECTF(vmm && vmm->IsSupported(),
+             "Invalid or unsupported VMM/Arch: \"{}\" \"{}\"",
+             config->vm_manager(), static_cast<int>(instance.target_arch()));
+
+  const std::unique_ptr<CvdBootStateMachine> boot_state_machine =
+      CF_EXPECT(CvdBootStateMachine::Start(
+          *config, instance, fg_launcher_pipe,
+          CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe()), *vmm));
+
+  // All kernel log subscribers have now registered their pipes.
+  AppendCommands(commands, std::move(kernel_log_monitor).BuildCommand());
+
+  AppendCommands(commands,
+                 CF_EXPECT(VmmCommands(*config, environment, instance,
+                                       adb_config, log_tee, *vmm, vmm_deps)));
+
+  const std::unique_ptr<ServerLoop> server_loop = CF_EXPECT(ServerLoop::Create(
+      *config, instance, snapshot_control_files, webrtc_controller));
+  {
+    CF_TRACE("RunServerLoop");
+    CF_EXPECT(server_loop->Run(std::move(commands)));  // Should not return
+  }
 
   return CF_ERR("The server loop returned, it should never happen!!");
 }

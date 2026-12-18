@@ -19,16 +19,12 @@
 
 #include <regex>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "android-base/file.h"
 #include "fmt/core.h"
 #include "fmt/format.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
@@ -38,8 +34,6 @@
 #include "cuttlefish/host/libs/config/config_instance_derived.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -52,12 +46,12 @@ struct DeviceSockets {
   std::string capture_server_path;
   // Path to the events server socket.
   std::string events_server_path;
-  // The events server fd. It's created and held at the CommandSource level to
+  // The events server fd. It's created and held at the launcher level to
   // ensure it already exists by the time the streamer attempts to connect.
   SharedFD events_server;
   // Unix socket for the server to which the VMM connects to. It's created and
-  // held at the CommandSource level to ensure it already exists by the time the
-  // VMM runs and attempts to connect.
+  // held at the launcher level to ensure it already exists by the time the VMM
+  // runs and attempts to connect.
   SharedFD vhu_server;
 };
 
@@ -110,7 +104,7 @@ std::string BuildTouchSpec(const std::string& spec_template,
       properties = "";
       break;
   }
-  std::pair<std::string, std::string> replacements[] = {
+  const std::pair<std::string, std::string> replacements[] = {
       {"%INDEX%", std::to_string(vars.index)},
       {"%WIDTH%", std::to_string(vars.width)},
       {"%HEIGHT%", std::to_string(vars.height)},
@@ -123,240 +117,187 @@ std::string BuildTouchSpec(const std::string& spec_template,
   return spec;
 }
 
-// Creates the commands for the vhost user input devices.
-class VhostInputDevices : public CommandSource, public InputPathsProvider {
- public:
-  INJECT(VhostInputDevices(const CuttlefishConfig::InstanceSpecific& instance,
-                           LogTeeCreator& log_tee))
-      : instance_(instance), log_tee_(log_tee) {}
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    std::vector<MonitorCommand> commands;
-    Command rotary_cmd =
-        NewVhostUserInputCommand(rotary_sockets_, DefaultRotaryDeviceSpec());
-    Command rotary_log_tee =
-        CF_EXPECT(log_tee_.CreateLogTee(rotary_cmd, "vhost_user_rotary",
-                                        Command::StdIoChannel::kStdErr),
-                  "Failed to create log tee command for rotary device");
-    commands.emplace_back(std::move(rotary_cmd));
-    commands.emplace_back(std::move(rotary_log_tee));
-
-    if (instance_.enable_mouse()) {
-      Command mouse_cmd =
-          NewVhostUserInputCommand(mouse_sockets_, DefaultMouseSpec());
-      Command mouse_log_tee =
-          CF_EXPECT(log_tee_.CreateLogTee(mouse_cmd, "vhost_user_mouse",
-                                          Command::StdIoChannel::kStdErr),
-                    "Failed to create log tee command for mouse device");
-      commands.emplace_back(std::move(mouse_cmd));
-      commands.emplace_back(std::move(mouse_log_tee));
-    }
-
-    if (instance_.enable_gamepad()) {
-      Command gamepad_cmd =
-          NewVhostUserInputCommand(gamepad_sockets_, DefaultGamepadSpec());
-      Command gamepad_log_tee =
-          CF_EXPECT(log_tee_.CreateLogTee(gamepad_cmd, "vhost_user_gamepad",
-                                          Command::StdIoChannel::kStdErr),
-                    "Failed to create log tee command for gamepad device");
-      commands.emplace_back(std::move(gamepad_cmd));
-      commands.emplace_back(std::move(gamepad_log_tee));
-    }
-
-    std::string keyboard_spec =
-        instance_.custom_keyboard_config().value_or(DefaultKeyboardSpec());
-    Command keyboard_cmd =
-        NewVhostUserInputCommand(keyboard_sockets_, keyboard_spec);
-    Command keyboard_log_tee =
-        CF_EXPECT(log_tee_.CreateLogTee(keyboard_cmd, "vhost_user_keyboard",
-                                        Command::StdIoChannel::kStdErr),
-                  "Failed to create log tee command for keyboard device");
-    commands.emplace_back(std::move(keyboard_cmd));
-    commands.emplace_back(std::move(keyboard_log_tee));
-
-    Command switches_cmd =
-        NewVhostUserInputCommand(switches_sockets_, DefaultSwitchesSpec());
-    Command switches_log_tee =
-        CF_EXPECT(log_tee_.CreateLogTee(switches_cmd, "vhost_user_switches",
-                                        Command::StdIoChannel::kStdErr),
-                  "Failed to create log tee command for switches device");
-    commands.emplace_back(std::move(switches_cmd));
-    commands.emplace_back(std::move(switches_log_tee));
-
-    const bool use_multi_touch = ShouldEnableMultitouch(instance_);
-
-    std::string touchscreen_template_path =
-        use_multi_touch ? DefaultMultiTouchscreenSpecTemplate()
-                        : DefaultSingleTouchscreenSpecTemplate();
-    const std::string touchscreen_template = CF_EXPECTF(
-        ReadFileContents(touchscreen_template_path),
-        "Failed to load touchscreen template: {}", touchscreen_template_path);
-    for (int i = 0; i < instance_.display_configs().size(); ++i) {
-      const int width = instance_.display_configs()[i].width;
-      const int height = instance_.display_configs()[i].height;
-      const std::string spec = BuildTouchSpec(
-          touchscreen_template, {.index = i, .width = width, .height = height});
-      const std::string spec_path = instance_.PerInstanceInternalPath(
-          fmt::format("touchscreen_spec_{}", i));
-      CF_EXPECTF(android::base::WriteStringToFile(spec, spec_path,
-                                                  true /*follow symlinks*/),
-                 "Failed to write touchscreen spec to file: {}", spec_path);
-      Command touchscreen_cmd =
-          NewVhostUserInputCommand(touchscreen_sockets_[i], spec_path);
-      Command touchscreen_log_tee = CF_EXPECTF(
-          log_tee_.CreateLogTee(touchscreen_cmd,
-                                fmt::format("vhost_user_touchscreen_{}", i),
-                                Command::StdIoChannel::kStdErr),
-          "Failed to create log tee for touchscreen device", i);
-      commands.emplace_back(std::move(touchscreen_cmd));
-      commands.emplace_back(std::move(touchscreen_log_tee));
-    }
-
-    std::string touchpad_template_path =
-        use_multi_touch ? DefaultMultiTouchpadSpecTemplate()
-                        : DefaultSingleTouchpadSpecTemplate();
-    const std::string touchpad_template = CF_EXPECTF(
-        ReadFileContents(touchpad_template_path),
-        "Failed to load touchpad template: {}", touchpad_template_path);
-    for (int i = 0; i < instance_.touchpad_configs().size(); ++i) {
-      const int width = instance_.touchpad_configs()[i].width;
-      const int height = instance_.touchpad_configs()[i].height;
-      const CuttlefishConfig::TouchpadConfig::Type type =
-          instance_.touchpad_configs()[i].type;
-      const std::string spec = BuildTouchSpec(
-          touchpad_template,
-          {.index = i, .width = width, .height = height, .type = type});
-      const std::string spec_path =
-          instance_.PerInstanceInternalPath(fmt::format("touchpad_spec_{}", i));
-      CF_EXPECTF(android::base::WriteStringToFile(spec, spec_path,
-                                                  true /*follow symlinks*/),
-                 "Failed to write touchpad spec to file: {}", spec_path);
-      Command touchpad_cmd =
-          NewVhostUserInputCommand(touchpad_sockets_[i], spec_path);
-      Command touchpad_log_tee =
-          CF_EXPECTF(log_tee_.CreateLogTee(
-                         touchpad_cmd, fmt::format("vhost_user_touchpad_{}", i),
-                         Command::StdIoChannel::kStdErr),
-                     "Failed to create log tee for touchpad {}", i);
-      commands.emplace_back(std::move(touchpad_cmd));
-      commands.emplace_back(std::move(touchpad_log_tee));
-    }
-    return commands;
-  }
-
-  // InputPathsProvider
-  std::string RotaryDevicePath() const override {
-    return rotary_sockets_.events_server_path;
-  }
-
-  std::string MousePath() const override {
-    return mouse_sockets_.events_server_path;
-  }
-
-  std::string GamepadPath() const override {
-    return gamepad_sockets_.events_server_path;
-  }
-
-  std::string KeyboardPath() const override {
-    return keyboard_sockets_.events_server_path;
-  }
-
-  std::string SwitchesPath() const override {
-    return switches_sockets_.events_server_path;
-  }
-
-  std::vector<std::string> TouchscreenPaths() const override {
-    std::vector<std::string> conns;
-    conns.reserve(touchscreen_sockets_.size());
-    for (const DeviceSockets& sockets : touchscreen_sockets_) {
-      conns.emplace_back(sockets.events_server_path);
-    }
-    return conns;
-  }
-
-  std::vector<std::string> TouchpadPaths() const override {
-    std::vector<std::string> conns;
-    conns.reserve(touchpad_sockets_.size());
-    for (const DeviceSockets& sockets : touchpad_sockets_) {
-      conns.emplace_back(sockets.events_server_path);
-    }
-    return conns;
-  }
-
- private:
-  // SetupFeature
-  std::string Name() const override { return "VhostInputDevices"; }
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override {
-    rotary_sockets_ =
-        CF_EXPECT(NewDeviceSockets(RotaryCaptureServerPath(instance_),
-                                   RotaryEventsServerPath(instance_),
-                                   RotarySocketPath(instance_)),
-                  "Failed to setup sockets for rotary device");
-    if (instance_.enable_mouse()) {
-      mouse_sockets_ =
-          CF_EXPECT(NewDeviceSockets(MouseCaptureServerPath(instance_),
-                                     MouseEventsServerPath(instance_),
-                                     MouseSocketPath(instance_)),
-                    "Failed to setup sockets for mouse device");
-    }
-    if (instance_.enable_gamepad()) {
-      gamepad_sockets_ =
-          CF_EXPECT(NewDeviceSockets(GamepadCaptureServerPath(instance_),
-                                     GamepadEventsServerPath(instance_),
-                                     GamepadSocketPath(instance_)),
-                    "Failed to setup sockets for gamepad device");
-    }
-    keyboard_sockets_ =
-        CF_EXPECT(NewDeviceSockets(KeyboardCaptureServerPath(instance_),
-                                   KeyboardEventsServerPath(instance_),
-                                   KeyboardSocketPath(instance_)),
-                  "Failed to setup sockets for keyboard device");
-    switches_sockets_ =
-        CF_EXPECT(NewDeviceSockets(SwitchesCaptureServerPath(instance_),
-                                   SwitchesEventsServerPath(instance_),
-                                   SwitchesSocketPath(instance_)),
-                  "Failed to setup sockets for switches device");
-    touchscreen_sockets_.reserve(instance_.display_configs().size());
-    for (int i = 0; i < instance_.display_configs().size(); ++i) {
-      touchscreen_sockets_.emplace_back(
-          CF_EXPECTF(NewDeviceSockets(instance_.touch_capture_server_path(i),
-                                      instance_.touch_events_server_path(i),
-                                      instance_.touch_socket_path(i)),
-                     "Failed to setup sockets for touchscreen {}", i));
-    }
-    touchpad_sockets_.reserve(instance_.touchpad_configs().size());
-    for (int i = 0; i < instance_.touchpad_configs().size(); ++i) {
-      const int idx = touchscreen_sockets_.size() + i;
-      touchpad_sockets_.emplace_back(
-          CF_EXPECTF(NewDeviceSockets(instance_.touch_capture_server_path(idx),
-                                      instance_.touch_events_server_path(idx),
-                                      instance_.touch_socket_path(idx)),
-                     "Failed to setup sockets for touchpad {}", i));
-    }
-    return {};
-  }
-
-  const CuttlefishConfig::InstanceSpecific instance_;
-  LogTeeCreator& log_tee_;
-  DeviceSockets rotary_sockets_;
-  DeviceSockets mouse_sockets_;
-  DeviceSockets gamepad_sockets_;
-  DeviceSockets keyboard_sockets_;
-  DeviceSockets switches_sockets_;
-  std::vector<DeviceSockets> touchscreen_sockets_;
-  std::vector<DeviceSockets> touchpad_sockets_;
-};
-
 }  // namespace
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>,
-                 InputPathsProvider, LogTeeCreator>
-VhostInputDevicesComponent() {
-  return fruit::createComponent()
-      .bind<InputPathsProvider, VhostInputDevices>()
-      .addMultibinding<CommandSource, VhostInputDevices>()
-      .addMultibinding<SetupFeature, VhostInputDevices>();
+
+Result<VhostInputDevicesResult> VhostInputDevicesCommands(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    LogTeeCreator& log_tee) {
+  const DeviceSockets rotary_sockets =
+      CF_EXPECT(NewDeviceSockets(RotaryCaptureServerPath(instance),
+                                 RotaryEventsServerPath(instance),
+                                 RotarySocketPath(instance)),
+                "Failed to setup sockets for rotary device");
+  DeviceSockets mouse_sockets;
+  if (instance.enable_mouse()) {
+    mouse_sockets = CF_EXPECT(NewDeviceSockets(MouseCaptureServerPath(instance),
+                                               MouseEventsServerPath(instance),
+                                               MouseSocketPath(instance)),
+                              "Failed to setup sockets for mouse device");
+  }
+  DeviceSockets gamepad_sockets;
+  if (instance.enable_gamepad()) {
+    gamepad_sockets =
+        CF_EXPECT(NewDeviceSockets(GamepadCaptureServerPath(instance),
+                                   GamepadEventsServerPath(instance),
+                                   GamepadSocketPath(instance)),
+                  "Failed to setup sockets for gamepad device");
+  }
+  const DeviceSockets keyboard_sockets =
+      CF_EXPECT(NewDeviceSockets(KeyboardCaptureServerPath(instance),
+                                 KeyboardEventsServerPath(instance),
+                                 KeyboardSocketPath(instance)),
+                "Failed to setup sockets for keyboard device");
+  const DeviceSockets switches_sockets =
+      CF_EXPECT(NewDeviceSockets(SwitchesCaptureServerPath(instance),
+                                 SwitchesEventsServerPath(instance),
+                                 SwitchesSocketPath(instance)),
+                "Failed to setup sockets for switches device");
+  std::vector<DeviceSockets> touchscreen_sockets;
+  touchscreen_sockets.reserve(instance.display_configs().size());
+  for (int i = 0; i < instance.display_configs().size(); ++i) {
+    touchscreen_sockets.emplace_back(
+        CF_EXPECTF(NewDeviceSockets(instance.touch_capture_server_path(i),
+                                    instance.touch_events_server_path(i),
+                                    instance.touch_socket_path(i)),
+                   "Failed to setup sockets for touchscreen {}", i));
+  }
+  std::vector<DeviceSockets> touchpad_sockets;
+  touchpad_sockets.reserve(instance.touchpad_configs().size());
+  for (int i = 0; i < instance.touchpad_configs().size(); ++i) {
+    const int idx = touchscreen_sockets.size() + i;
+    touchpad_sockets.emplace_back(
+        CF_EXPECTF(NewDeviceSockets(instance.touch_capture_server_path(idx),
+                                    instance.touch_events_server_path(idx),
+                                    instance.touch_socket_path(idx)),
+                   "Failed to setup sockets for touchpad {}", i));
+  }
+
+  VhostInputDevicesResult result;
+  result.paths.rotary_device_path = rotary_sockets.events_server_path;
+  result.paths.mouse_path = mouse_sockets.events_server_path;
+  result.paths.gamepad_path = gamepad_sockets.events_server_path;
+  result.paths.keyboard_path = keyboard_sockets.events_server_path;
+  result.paths.switches_path = switches_sockets.events_server_path;
+  result.paths.touchscreen_paths.reserve(touchscreen_sockets.size());
+  for (const DeviceSockets& sockets : touchscreen_sockets) {
+    result.paths.touchscreen_paths.emplace_back(sockets.events_server_path);
+  }
+  result.paths.touchpad_paths.reserve(touchpad_sockets.size());
+  for (const DeviceSockets& sockets : touchpad_sockets) {
+    result.paths.touchpad_paths.emplace_back(sockets.events_server_path);
+  }
+
+  Command rotary_cmd =
+      NewVhostUserInputCommand(rotary_sockets, DefaultRotaryDeviceSpec());
+  Command rotary_log_tee =
+      CF_EXPECT(log_tee.CreateLogTee(rotary_cmd, "vhost_user_rotary",
+                                     Command::StdIoChannel::kStdErr),
+                "Failed to create log tee command for rotary device");
+  result.commands.emplace_back(std::move(rotary_cmd));
+  result.commands.emplace_back(std::move(rotary_log_tee));
+
+  if (instance.enable_mouse()) {
+    Command mouse_cmd =
+        NewVhostUserInputCommand(mouse_sockets, DefaultMouseSpec());
+    Command mouse_log_tee =
+        CF_EXPECT(log_tee.CreateLogTee(mouse_cmd, "vhost_user_mouse",
+                                       Command::StdIoChannel::kStdErr),
+                  "Failed to create log tee command for mouse device");
+    result.commands.emplace_back(std::move(mouse_cmd));
+    result.commands.emplace_back(std::move(mouse_log_tee));
+  }
+
+  if (instance.enable_gamepad()) {
+    Command gamepad_cmd =
+        NewVhostUserInputCommand(gamepad_sockets, DefaultGamepadSpec());
+    Command gamepad_log_tee =
+        CF_EXPECT(log_tee.CreateLogTee(gamepad_cmd, "vhost_user_gamepad",
+                                       Command::StdIoChannel::kStdErr),
+                  "Failed to create log tee command for gamepad device");
+    result.commands.emplace_back(std::move(gamepad_cmd));
+    result.commands.emplace_back(std::move(gamepad_log_tee));
+  }
+
+  const std::string keyboard_spec =
+      instance.custom_keyboard_config().value_or(DefaultKeyboardSpec());
+  Command keyboard_cmd =
+      NewVhostUserInputCommand(keyboard_sockets, keyboard_spec);
+  Command keyboard_log_tee =
+      CF_EXPECT(log_tee.CreateLogTee(keyboard_cmd, "vhost_user_keyboard",
+                                     Command::StdIoChannel::kStdErr),
+                "Failed to create log tee command for keyboard device");
+  result.commands.emplace_back(std::move(keyboard_cmd));
+  result.commands.emplace_back(std::move(keyboard_log_tee));
+
+  Command switches_cmd =
+      NewVhostUserInputCommand(switches_sockets, DefaultSwitchesSpec());
+  Command switches_log_tee =
+      CF_EXPECT(log_tee.CreateLogTee(switches_cmd, "vhost_user_switches",
+                                     Command::StdIoChannel::kStdErr),
+                "Failed to create log tee command for switches device");
+  result.commands.emplace_back(std::move(switches_cmd));
+  result.commands.emplace_back(std::move(switches_log_tee));
+
+  const bool use_multi_touch = ShouldEnableMultitouch(instance);
+
+  const std::string touchscreen_template_path =
+      use_multi_touch ? DefaultMultiTouchscreenSpecTemplate()
+                      : DefaultSingleTouchscreenSpecTemplate();
+  const std::string touchscreen_template = CF_EXPECTF(
+      ReadFileContents(touchscreen_template_path),
+      "Failed to load touchscreen template: {}", touchscreen_template_path);
+  for (int i = 0; i < instance.display_configs().size(); ++i) {
+    const int width = instance.display_configs()[i].width;
+    const int height = instance.display_configs()[i].height;
+    const std::string spec = BuildTouchSpec(
+        touchscreen_template, {.index = i, .width = width, .height = height});
+    const std::string spec_path =
+        instance.PerInstanceInternalPath(fmt::format("touchscreen_spec_{}", i));
+    CF_EXPECTF(android::base::WriteStringToFile(spec, spec_path,
+                                                true /*follow symlinks*/),
+               "Failed to write touchscreen spec to file: {}", spec_path);
+    Command touchscreen_cmd =
+        NewVhostUserInputCommand(touchscreen_sockets[i], spec_path);
+    Command touchscreen_log_tee = CF_EXPECTF(
+        log_tee.CreateLogTee(touchscreen_cmd,
+                             fmt::format("vhost_user_touchscreen_{}", i),
+                             Command::StdIoChannel::kStdErr),
+        "Failed to create log tee for touchscreen device", i);
+    result.commands.emplace_back(std::move(touchscreen_cmd));
+    result.commands.emplace_back(std::move(touchscreen_log_tee));
+  }
+
+  const std::string touchpad_template_path =
+      use_multi_touch ? DefaultMultiTouchpadSpecTemplate()
+                      : DefaultSingleTouchpadSpecTemplate();
+  const std::string touchpad_template = CF_EXPECTF(
+      ReadFileContents(touchpad_template_path),
+      "Failed to load touchpad template: {}", touchpad_template_path);
+  for (int i = 0; i < instance.touchpad_configs().size(); ++i) {
+    const int width = instance.touchpad_configs()[i].width;
+    const int height = instance.touchpad_configs()[i].height;
+    const CuttlefishConfig::TouchpadConfig::Type type =
+        instance.touchpad_configs()[i].type;
+    const std::string spec = BuildTouchSpec(
+        touchpad_template,
+        {.index = i, .width = width, .height = height, .type = type});
+    const std::string spec_path =
+        instance.PerInstanceInternalPath(fmt::format("touchpad_spec_{}", i));
+    CF_EXPECTF(android::base::WriteStringToFile(spec, spec_path,
+                                                true /*follow symlinks*/),
+               "Failed to write touchpad spec to file: {}", spec_path);
+    Command touchpad_cmd =
+        NewVhostUserInputCommand(touchpad_sockets[i], spec_path);
+    Command touchpad_log_tee =
+        CF_EXPECTF(log_tee.CreateLogTee(
+                       touchpad_cmd, fmt::format("vhost_user_touchpad_{}", i),
+                       Command::StdIoChannel::kStdErr),
+                   "Failed to create log tee for touchpad {}", i);
+    result.commands.emplace_back(std::move(touchpad_cmd));
+    result.commands.emplace_back(std::move(touchpad_log_tee));
+  }
+
+  return result;
 }
 
 }  // namespace cuttlefish

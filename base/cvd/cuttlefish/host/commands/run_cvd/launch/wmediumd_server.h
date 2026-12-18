@@ -15,27 +15,34 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 #include <unordered_set>
 #include <vector>
-
-#include "fruit/fruit.h"
 
 #include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
+// Waits for an externally-started wmediumd server to be ready when this
+// instance does not start wmediumd itself.
+Result<void> WaitForExternalWmediumd(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance);
+
 class WmediumdServer : public vm_manager::VmmDependencyCommand {
  public:
-  INJECT(
-      WmediumdServer(const CuttlefishConfig::EnvironmentSpecific& environment,
-                     const CuttlefishConfig::InstanceSpecific& instance,
-                     LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket));
+  static Result<std::unique_ptr<WmediumdServer>> Create(
+      const CuttlefishConfig::EnvironmentSpecific& environment,
+      const CuttlefishConfig::InstanceSpecific& instance,
+      LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket);
 
   // CommandSource
   Result<std::vector<MonitorCommand>> Commands() override;
@@ -47,6 +54,11 @@ class WmediumdServer : public vm_manager::VmmDependencyCommand {
   Result<void> WaitForAvailability() override;
 
  private:
+  WmediumdServer(const CuttlefishConfig::EnvironmentSpecific& environment,
+                 const CuttlefishConfig::InstanceSpecific& instance,
+                 LogTeeCreator& log_tee, GrpcSocketCreator& grpc_socket,
+                 std::string config_path);
+
   std::unordered_set<SetupFeature*> Dependencies() const override;
   Result<void> ResultSetup() override;
 
@@ -56,10 +68,5 @@ class WmediumdServer : public vm_manager::VmmDependencyCommand {
   GrpcSocketCreator& grpc_socket_;
   std::string config_path_;
 };
-
-fruit::Component<fruit::Required<
-    const CuttlefishConfig, const CuttlefishConfig::EnvironmentSpecific,
-    const CuttlefishConfig::InstanceSpecific, LogTeeCreator, GrpcSocketCreator>>
-WmediumdServerComponent();
 
 }  // namespace cuttlefish

@@ -7,13 +7,16 @@ package(
 cf_build_test(name = "launch_build_test")
 
 cf_cc_library(
-    name = "auto_cmd",
-    hdrs = ["auto_cmd.h"],
+    name = "ambient_compute_server",
+    srcs = ["ambient_compute_server.cc"],
+    hdrs = ["ambient_compute_server.h"],
     deps = [
-        "//cuttlefish/common/libs/utils:type_name",
+        "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/feature",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:subprocess",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -122,8 +125,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
-        "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -145,7 +146,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings:string_view",
-        "@fruit",
     ],
 )
 
@@ -182,7 +182,6 @@ cf_cc_library(
     hdrs = ["grpc_socket_creator.h"],
     deps = [
         "//cuttlefish/host/libs/config:cuttlefish_config",
-        "@fruit",
     ],
 )
 
@@ -204,7 +203,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@android_system_libbase//:file_logging",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -219,12 +217,9 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/feature",
-        "//cuttlefish/host/libs/feature:inject",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@abseil-cpp//absl/log:check",
-        "@fruit",
     ],
 )
 
@@ -239,7 +234,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -273,7 +267,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
-        "@fruit",
         "@jsoncpp",
     ],
 )
@@ -312,7 +305,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
-        "@fruit",
     ],
 )
 
@@ -350,7 +342,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/vm_manager:crosvm_builder",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
     ],
 )
 
@@ -366,8 +357,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/log_names",
         "//cuttlefish/process:command",
-        "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -396,7 +385,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -420,6 +408,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/files:create_or_reuse_and_drain_fifo",
+        "//cuttlefish/host/commands/run_cvd/launch:kernel_log_monitor",
         "//cuttlefish/host/commands/run_cvd/launch:snapshot_control_files",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
@@ -437,6 +426,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/fs:fd",
         "//cuttlefish/files:create_or_reuse_and_drain_fifo",
+        "//cuttlefish/host/commands/run_cvd/launch:kernel_log_monitor",
         "//cuttlefish/host/commands/run_cvd/launch:sensors_socket_pair",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
@@ -452,7 +442,6 @@ cf_cc_library(
     hdrs = ["sensors_socket_pair.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
     ],
 )
@@ -464,9 +453,7 @@ cf_cc_library(
     deps = [
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/libs/config:cuttlefish_config",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -476,15 +463,14 @@ cf_cc_library(
     hdrs = ["streamer.h"],
     deps = [
         "//cuttlefish/common/libs/fs",
-        "//cuttlefish/host/commands/run_cvd:reporting",
         "//cuttlefish/host/commands/run_cvd/launch:enable_multitouch",
         "//cuttlefish/host/commands/run_cvd/launch:input_paths_provider",
+        "//cuttlefish/host/commands/run_cvd/launch:kernel_log_monitor",
         "//cuttlefish/host/commands/run_cvd/launch:sensors_socket_pair",
         "//cuttlefish/host/commands/run_cvd/launch:virtual_tuner_server",
         "//cuttlefish/host/commands/run_cvd/launch:webrtc_controller",
         "//cuttlefish/host/libs/config:config_utils",
         "//cuttlefish/host/libs/config:custom_action_config",
-        "//cuttlefish/host/libs/config:custom_actions",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:gpu_mode",
         "//cuttlefish/host/libs/config:known_paths",
@@ -497,7 +483,6 @@ cf_cc_library(
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -517,14 +502,13 @@ cf_cc_library(
         "//cuttlefish/process:subprocess",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
         "@jsoncpp",
     ],
 )
 
 cf_cc_library(
     name = "ti50_emulator",
-    srcs = ["ti50_module.cc"],
+    srcs = ["ti50_emulator.cc"],
     hdrs = ["ti50_emulator.h"],
     deps = [
         "//cuttlefish/host/commands/run_cvd/launch:log_tee_creator",
@@ -532,10 +516,9 @@ cf_cc_library(
         "//cuttlefish/host/commands/run_cvd/launch:ti50_emulator_legacy",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:ti50_emulator",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/io:native_filesystem",
-        "@fruit",
+        "//cuttlefish/result",
     ],
 )
 
@@ -557,7 +540,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings:string_view",
-        "@fruit",
     ],
 )
 
@@ -626,7 +608,6 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
     ],
 )
 
@@ -649,7 +630,6 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@fmt",
-        "@fruit",
     ],
 )
 
@@ -665,7 +645,6 @@ cf_cc_library(
         "//cuttlefish/host/libs/feature",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )
 
@@ -695,10 +674,8 @@ cf_cc_library(
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_command_channel",
         "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_commands_proto",
-        "//cuttlefish/host/libs/feature",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
-        "@fruit",
         "@googleapis//google/rpc:code_cc_proto",
         "@googleapis//google/rpc:status_cc_proto",
     ],
@@ -718,6 +695,5 @@ cf_cc_library(
         "//cuttlefish/host/libs/vm_manager",
         "//cuttlefish/process:command",
         "//cuttlefish/result",
-        "@fruit",
     ],
 )

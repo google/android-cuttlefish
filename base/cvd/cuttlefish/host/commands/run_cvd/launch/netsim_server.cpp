@@ -18,15 +18,11 @@
 #include <cstddef>
 #include <optional>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_split.h"
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
@@ -37,7 +33,6 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -56,9 +51,6 @@ namespace {
 //   "device_kind": {
 //     "name":"0.0.0.0:5010", "kind":"CUTTLEFISH"}}]}
 
-// Chip and Device classes pass SharedFD fifos between ResultSetup and Commands
-// and format the netsim json command line.
-
 class Chip {
  public:
   SharedFD fd_in;
@@ -66,7 +58,7 @@ class Chip {
   SharedFD vsock_fd;
   int sim_type = 1;
 
-  Chip(std::string kind) : kind_(kind) {}
+  explicit Chip(std::string kind) : kind_(std::move(kind)) {}
 
   // Append the chip information as Json to the command.
   void Append(Command& c) const {
@@ -89,11 +81,11 @@ class Chip {
 
 class Device {
  public:
-  Device(std::string name) : name_(name) {}
+  explicit Device(std::string name) : name_(std::move(name)) {}
 
   void Append(Command& c) const {
     c.AppendToLastParameter(R"({"name":")", name_, R"(","chips":[)");
-    for (int i = 0; i < chips.size(); ++i) {
+    for (size_t i = 0; i < chips.size(); ++i) {
       chips[i].Append(c);
       if (chips.size() - i > 1) {
         c.AppendToLastParameter(",");
@@ -109,199 +101,163 @@ class Device {
   std::string name_;
 };
 
-class NetsimServer : public CommandSource {
- public:
-  INJECT(NetsimServer(const CuttlefishConfig& config,
-                      const CuttlefishConfig::InstanceSpecific& instance,
-                      GrpcSocketCreator& grpc_socket))
-      : config_(config), instance_(instance), grpc_socket_(grpc_socket) {}
+Result<SharedFD> MakeFifo(const CuttlefishConfig::InstanceSpecific& instance,
+                          const char* relative_path) {
+  const std::string path = instance.PerInstanceInternalPath(relative_path);
+  return CF_EXPECT(CreateOrReuseAndDrainFifo(path, 0660));
+}
 
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    Command netsimd(NetsimdBinary());
-    netsimd.AddParameter("-s");
-    AddDevicesParameter(netsimd);
-    // Release SharedFDs, they've been duped by Command
-    devices_.clear();
-    // Port configuration. Only take over rootcanal's HCI port when netsim
-    // emulates Bluetooth, otherwise rootcanal may be listening on it.
-    if (has_bluetooth_chip_) {
-      netsimd.AddParameter("--hci_port=", config_.rootcanal_hci_port());
+void AddDevicesParameter(Command& c, const std::vector<Device>& devices) {
+  c.AddParameter(R"({"devices":[)");
+  for (size_t i = 0; i < devices.size(); ++i) {
+    devices[i].Append(c);
+    if (devices.size() - i > 1) {
+      c.AppendToLastParameter(",");
     }
-
-    if (EnableNetsimNfc(config_)) {
-      netsimd.AddParameter("--grpc_uds_path=", grpc_socket_.CreateGrpcSocket(
-                                                   "NetsimControlServer"));
-    }
-
-    // When no connector is requested, add the instance number
-    if (config_.netsim_connector_instance_num() ==
-        config_.netsim_instance_num()) {
-      // external instance numbers start at 1 not 0
-      netsimd.AddParameter("--instance_num=",
-                           config_.netsim_instance_num() + 1);
-    } else {
-      // If instance_num is not the target, then inform netsim to forward
-      // packets to another netsim daemon that was launched from cuttlefish with
-      // a different instance_num.
-      netsimd.AddParameter("--connector_instance_num=",
-                           config_.netsim_connector_instance_num() + 1);
-    }
-
-    // Add parameters from passthrough option --netsim-args.
-    for (auto const& arg : config_.netsim_args()) {
-      netsimd.AddParameter(arg);
-    }
-
-    // Add command for forwarding the HCI port to a vsock server.
-    Command hci_vsock_proxy(SocketVsockProxyBinary());
-    hci_vsock_proxy.AddParameter("--server_type=vsock");
-    hci_vsock_proxy.AddParameter("--server_vsock_port=",
-                                 config_.rootcanal_hci_port());
-    hci_vsock_proxy.AddParameter("--server_vsock_id=",
-                                 instance_.vsock_guest_cid());
-    hci_vsock_proxy.AddParameter("--client_type=tcp");
-    hci_vsock_proxy.AddParameter("--client_tcp_host=127.0.0.1");
-    hci_vsock_proxy.AddParameter("--client_tcp_port=",
-                                 config_.rootcanal_hci_port());
-    if (instance_.vhost_user_vsock()) {
-      hci_vsock_proxy.AddParameter("--vhost_user_vsock=true");
-    }
-
-    // Add command for forwarding the test port to a vsock server.
-    Command test_vsock_proxy(SocketVsockProxyBinary());
-    test_vsock_proxy.AddParameter("--server_type=vsock");
-    test_vsock_proxy.AddParameter("--server_vsock_port=",
-                                  config_.rootcanal_test_port());
-    test_vsock_proxy.AddParameter("--server_vsock_id=",
-                                  instance_.vsock_guest_cid());
-    test_vsock_proxy.AddParameter("--client_type=tcp");
-    test_vsock_proxy.AddParameter("--client_tcp_host=127.0.0.1");
-    test_vsock_proxy.AddParameter("--client_tcp_port=",
-                                  config_.rootcanal_test_port());
-    if (instance_.vhost_user_vsock()) {
-      test_vsock_proxy.AddParameter("--vhost_user_vsock=true");
-    }
-
-    std::vector<MonitorCommand> commands;
-    commands.emplace_back(std::move(netsimd));
-    commands.emplace_back(std::move(hci_vsock_proxy));
-    commands.emplace_back(std::move(test_vsock_proxy));
-    return commands;
   }
-
-  // Convert devices_ to json for netsimd -s <arg>. The devices_, created and
-  // validated during ResultSetup, contains all the SharedFDs and meta-data.
-
-  void AddDevicesParameter(Command& c) {
-    c.AddParameter(R"({"devices":[)");
-    for (int i = 0; i < devices_.size(); ++i) {
-      devices_[i].Append(c);
-      if (devices_.size() - i > 1) {
-        c.AppendToLastParameter(",");
-      }
-    }
-    c.AppendToLastParameter("]}");
-  }
-
-  // SetupFeature
-  std::string Name() const override { return "Netsim"; }
-  bool Enabled() const override { return instance_.start_netsim(); }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-
-  Result<void> ResultSetup() override {
-    auto netsimd = HostBinaryPath("netsimd");
-    CF_EXPECT(FileExists(netsimd),
-              "Failed to find netsimd binary: " << netsimd);
-
-    for (const auto& instance : config_.Instances()) {
-      Device device(instance.adb_ip_and_port());
-      // Add bluetooth chip if enabled
-      if (instance.has_bluetooth() &&
-          !instance.enable_host_bluetooth_connector()) {
-        Chip chip("BLUETOOTH");
-        chip.fd_in = CF_EXPECT(MakeFifo(instance, "bt_fifo_vm.in"));
-        chip.fd_out = CF_EXPECT(MakeFifo(instance, "bt_fifo_vm.out"));
-        device.chips.emplace_back(chip);
-        has_bluetooth_chip_ = true;
-      }
-      // Add uwb chip if enabled
-      if (config_.enable_host_uwb() && !instance.enable_host_uwb_connector()) {
-        Chip chip("UWB");
-        chip.fd_in = CF_EXPECT(MakeFifo(instance, "uwb_fifo_vm.in"));
-        chip.fd_out = CF_EXPECT(MakeFifo(instance, "uwb_fifo_vm.out"));
-        device.chips.emplace_back(chip);
-      }
-      // Add nfc chip if enabled
-      if (EnableNetsimNfc(config_)) {
-        Chip chip("NFC");
-        chip.fd_in = CF_EXPECT(MakeFifo(instance, "nfc_fifo_vm.in"));
-        chip.fd_out = CF_EXPECT(MakeFifo(instance, "nfc_fifo_vm.out"));
-        device.chips.emplace_back(chip);
-      }
-      // Add modem chip if enabled
-      if (instance.enable_modem_netsim()) {
-        // modem_count is the number of modems configured for this VM instance
-        int modem_count = instance.modem_simulator_instance_number();
-        CF_EXPECT(
-            modem_count >= 0 && modem_count < 4,
-            "Modem simulator instance number should range between 0 and 3");
-        std::vector<std::string> port_strings =
-            absl::StrSplit(instance.modem_simulator_ports(), ",");
-        for (size_t i = 0;
-             i < static_cast<size_t>(modem_count) && i < port_strings.size();
-             ++i) {
-          int port = 0;
-          CF_EXPECT(
-              absl::SimpleAtoi(port_strings[i], &port),
-              "Failed to parse modem simulator port: " << port_strings[i]);
-
-          Fd vsock =
-              CF_EXPECT(Fd::VsockServer(
-                            port, SOCK_STREAM,
-                            instance.vhost_user_vsock()
-                                ? std::make_optional(instance.vsock_guest_cid())
-                                : std::nullopt),
-                        " (try `cvd reset`, or `pkill "
-                        "run_cvd` and `pkill crosvm`)");
-
-          Chip chip("CELLULAR");
-          chip.vsock_fd = std::move(vsock);
-          chip.sim_type = instance.modem_simulator_sim_type();
-          device.chips.emplace_back(chip);
-        }
-      }
-      // Add other chips if enabled
-      devices_.emplace_back(device);
-    }
-    return {};
-  }
-
-  Result<SharedFD> MakeFifo(const CuttlefishConfig::InstanceSpecific& instance,
-                            const char* relative_path) {
-    auto path = instance.PerInstanceInternalPath(relative_path);
-    return CF_EXPECT(CreateOrReuseAndDrainFifo(path, 0660));
-  }
-
- private:
-  std::vector<Device> devices_;
-  bool has_bluetooth_chip_ = false;
-  const CuttlefishConfig& config_;
-  const CuttlefishConfig::InstanceSpecific instance_;
-  GrpcSocketCreator& grpc_socket_;
-};
+  c.AppendToLastParameter("]}");
+}
 
 }  // namespace
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 GrpcSocketCreator>>
-NetsimServerComponent() {
-  return fruit::createComponent()
-      .addMultibinding<CommandSource, NetsimServer>()
-      .addMultibinding<SetupFeature, NetsimServer>();
+Result<std::vector<MonitorCommand>> NetsimServerCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    GrpcSocketCreator& grpc_socket) {
+  std::vector<MonitorCommand> commands;
+  if (!instance.start_netsim()) {
+    return commands;
+  }
+
+  const std::string netsimd_path = HostBinaryPath("netsimd");
+  CF_EXPECT(FileExists(netsimd_path),
+            "Failed to find netsimd binary: " << netsimd_path);
+
+  std::vector<Device> devices;
+  bool has_bluetooth_chip = false;
+  for (const CuttlefishConfig::InstanceSpecific& inst : config.Instances()) {
+    Device device(inst.adb_ip_and_port());
+    // Add bluetooth chip if enabled
+    if (inst.has_bluetooth() && !inst.enable_host_bluetooth_connector()) {
+      Chip chip("BLUETOOTH");
+      chip.fd_in = CF_EXPECT(MakeFifo(inst, "bt_fifo_vm.in"));
+      chip.fd_out = CF_EXPECT(MakeFifo(inst, "bt_fifo_vm.out"));
+      device.chips.emplace_back(std::move(chip));
+      has_bluetooth_chip = true;
+    }
+    // Add uwb chip if enabled
+    if (config.enable_host_uwb() && !inst.enable_host_uwb_connector()) {
+      Chip chip("UWB");
+      chip.fd_in = CF_EXPECT(MakeFifo(inst, "uwb_fifo_vm.in"));
+      chip.fd_out = CF_EXPECT(MakeFifo(inst, "uwb_fifo_vm.out"));
+      device.chips.emplace_back(std::move(chip));
+    }
+    // Add nfc chip if enabled
+    if (EnableNetsimNfc(config)) {
+      Chip chip("NFC");
+      chip.fd_in = CF_EXPECT(MakeFifo(inst, "nfc_fifo_vm.in"));
+      chip.fd_out = CF_EXPECT(MakeFifo(inst, "nfc_fifo_vm.out"));
+      device.chips.emplace_back(std::move(chip));
+    }
+    // Add modem chip if enabled
+    if (inst.enable_modem_netsim()) {
+      // modem_count is the number of modems configured for this VM instance
+      const int modem_count = inst.modem_simulator_instance_number();
+      CF_EXPECT(modem_count >= 0 && modem_count < 4,
+                "Modem simulator instance number should range between 0 and 3");
+      const std::vector<std::string> port_strings =
+          absl::StrSplit(inst.modem_simulator_ports(), ",");
+      for (size_t i = 0;
+           i < static_cast<size_t>(modem_count) && i < port_strings.size();
+           ++i) {
+        int port = 0;
+        CF_EXPECT(absl::SimpleAtoi(port_strings[i], &port),
+                  "Failed to parse modem simulator port: " << port_strings[i]);
+
+        Fd vsock = CF_EXPECT(
+            Fd::VsockServer(port, SOCK_STREAM,
+                            inst.vhost_user_vsock()
+                                ? std::make_optional(inst.vsock_guest_cid())
+                                : std::nullopt),
+            " (try `cvd reset`, or `pkill "
+            "run_cvd` and `pkill crosvm`)");
+
+        Chip chip("CELLULAR");
+        chip.vsock_fd = std::move(vsock);
+        chip.sim_type = inst.modem_simulator_sim_type();
+        device.chips.emplace_back(std::move(chip));
+      }
+    }
+    devices.emplace_back(std::move(device));
+  }
+
+  Command netsimd(NetsimdBinary());
+  netsimd.AddParameter("-s");
+  AddDevicesParameter(netsimd, devices);
+  // Release SharedFDs, they've been duped by Command
+  devices.clear();
+  // Port configuration. Only take over rootcanal's HCI port when netsim
+  // emulates Bluetooth, otherwise rootcanal may be listening on it.
+  if (has_bluetooth_chip) {
+    netsimd.AddParameter("--hci_port=", config.rootcanal_hci_port());
+  }
+
+  if (EnableNetsimNfc(config)) {
+    netsimd.AddParameter("--grpc_uds_path=",
+                         grpc_socket.CreateGrpcSocket("NetsimControlServer"));
+  }
+
+  // When no connector is requested, add the instance number
+  if (config.netsim_connector_instance_num() == config.netsim_instance_num()) {
+    // external instance numbers start at 1 not 0
+    netsimd.AddParameter("--instance_num=", config.netsim_instance_num() + 1);
+  } else {
+    // If instance_num is not the target, then inform netsim to forward
+    // packets to another netsim daemon that was launched from cuttlefish with
+    // a different instance_num.
+    netsimd.AddParameter("--connector_instance_num=",
+                         config.netsim_connector_instance_num() + 1);
+  }
+
+  // Add parameters from passthrough option --netsim-args.
+  for (const std::string& arg : config.netsim_args()) {
+    netsimd.AddParameter(arg);
+  }
+
+  // Add command for forwarding the HCI port to a vsock server.
+  Command hci_vsock_proxy(SocketVsockProxyBinary());
+  hci_vsock_proxy.AddParameter("--server_type=vsock");
+  hci_vsock_proxy.AddParameter("--server_vsock_port=",
+                               config.rootcanal_hci_port());
+  hci_vsock_proxy.AddParameter("--server_vsock_id=",
+                               instance.vsock_guest_cid());
+  hci_vsock_proxy.AddParameter("--client_type=tcp");
+  hci_vsock_proxy.AddParameter("--client_tcp_host=127.0.0.1");
+  hci_vsock_proxy.AddParameter("--client_tcp_port=",
+                               config.rootcanal_hci_port());
+  if (instance.vhost_user_vsock()) {
+    hci_vsock_proxy.AddParameter("--vhost_user_vsock=true");
+  }
+
+  // Add command for forwarding the test port to a vsock server.
+  Command test_vsock_proxy(SocketVsockProxyBinary());
+  test_vsock_proxy.AddParameter("--server_type=vsock");
+  test_vsock_proxy.AddParameter("--server_vsock_port=",
+                                config.rootcanal_test_port());
+  test_vsock_proxy.AddParameter("--server_vsock_id=",
+                                instance.vsock_guest_cid());
+  test_vsock_proxy.AddParameter("--client_type=tcp");
+  test_vsock_proxy.AddParameter("--client_tcp_host=127.0.0.1");
+  test_vsock_proxy.AddParameter("--client_tcp_port=",
+                                config.rootcanal_test_port());
+  if (instance.vhost_user_vsock()) {
+    test_vsock_proxy.AddParameter("--vhost_user_vsock=true");
+  }
+
+  commands.emplace_back(std::move(netsimd));
+  commands.emplace_back(std::move(hci_vsock_proxy));
+  commands.emplace_back(std::move(test_vsock_proxy));
+  return commands;
 }
 
 }  // namespace cuttlefish

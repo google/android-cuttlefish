@@ -15,19 +15,21 @@
 
 #pragma once
 
-#include <fruit/fruit.h>
+#include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/cvdalloc.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/wmediumd_server.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig,
-                                 const CuttlefishConfig::EnvironmentSpecific,
-                                 const CuttlefishConfig::InstanceSpecific,
-                                 LogTeeCreator, WmediumdServer, Cvdalloc>>
-OpenWrtComponent();
+Result<std::vector<MonitorCommand>> OpenWrtCommands(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee,
+    WmediumdServer& wmediumd_server, Cvdalloc& cvdalloc);
 
 }  // namespace cuttlefish

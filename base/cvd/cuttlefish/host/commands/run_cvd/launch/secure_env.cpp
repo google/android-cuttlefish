@@ -20,12 +20,12 @@
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/files/create_or_reuse_and_drain_fifo.h"
+#include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/kernel_log_pipe_provider.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
@@ -34,16 +34,16 @@ namespace cuttlefish {
 Result<MonitorCommand> SecureEnv(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
-    AutoSnapshotControlFiles::Type& snapshot_control_files,
-    KernelLogPipeProvider& kernel_log_pipe_provider) {
+    const SnapshotControlFiles& snapshot_control_files,
+    KernelLogMonitor& kernel_log_monitor) {
   Command command(SecureEnvBinary());
   // Nothing serves confirmation UI anymore, but secure_env from Android builds
   // is not substituted from the host package and still CHECK-fails without
   // this socket.
   command.AddParameter("-confui_server_fd=",
-                       snapshot_control_files->confui_server_fd);
+                       snapshot_control_files.confui_server_fd);
   command.AddParameter("-snapshot_control_fd=",
-                       snapshot_control_files->secure_env_snapshot_control_fd);
+                       snapshot_control_files.secure_env_snapshot_control_fd);
   // Weaver and Strongbox/JCardSimulator flags are not understood by older
   // Android images.
   command.AddParameter(
@@ -96,7 +96,7 @@ Result<MonitorCommand> SecureEnv(
   command.AddParameter("-oemlock_impl=", oemlock_impl);
 
   command.AddParameter("-kernel_events_fd=",
-                       kernel_log_pipe_provider.KernelLogPipe());
+                       CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe()));
 
   bool enable_jcard_simulator =
       secure_hals.count(SecureHal::kGuestStrongboxInsecure) > 0;

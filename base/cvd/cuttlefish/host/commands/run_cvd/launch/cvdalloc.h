@@ -15,16 +15,20 @@
 
 #pragma once
 
+#include <memory>
 #include <mutex>
+#include <string>
+#include <unordered_set>
+#include <vector>
 
 #include "absl/strings/string_view.h"
-#include "fruit/fruit.h"
 
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
 #include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
+#include "cuttlefish/process/subprocess.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -33,7 +37,8 @@ enum class CvdallocStatus;
 
 class Cvdalloc : public vm_manager::VmmDependencyCommand {
  public:
-  INJECT(Cvdalloc(const CuttlefishConfig::InstanceSpecific& instance));
+  static Result<std::unique_ptr<Cvdalloc>> Create(
+      const CuttlefishConfig::InstanceSpecific& instance);
 
   // CommandSource
   Result<std::vector<MonitorCommand>> Commands() override;
@@ -45,6 +50,9 @@ class Cvdalloc : public vm_manager::VmmDependencyCommand {
   Result<void> WaitForAvailability() override;
 
  private:
+  Cvdalloc(const CuttlefishConfig::InstanceSpecific& instance, SharedFD socket,
+           SharedFD their_socket);
+
   Result<void> ResultSetup() override;
   Result<void> BinaryIsValid(absl::string_view path);
   StopperResult Stop();
@@ -54,8 +62,5 @@ class Cvdalloc : public vm_manager::VmmDependencyCommand {
   std::mutex availability_mutex_;
   CvdallocStatus status_;
 };
-
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>>
-CvdallocComponent();
 
 }  // namespace cuttlefish

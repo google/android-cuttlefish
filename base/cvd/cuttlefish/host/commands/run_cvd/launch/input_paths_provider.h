@@ -15,32 +15,34 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/feature.h"
+#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-// Feature that provides access to the connections to the input devices.
-// Such connections are file descriptors over which (virtio_) input events can
-// be written to inject them to the VM and (virtio_) status updates can be read.
-class InputPathsProvider : public virtual SetupFeature {
- public:
-  virtual ~InputPathsProvider() = default;
-
-  virtual std::string RotaryDevicePath() const = 0;
-  virtual std::string MousePath() const = 0;
-  virtual std::string GamepadPath() const = 0;
-  virtual std::string KeyboardPath() const = 0;
-  virtual std::string SwitchesPath() const = 0;
-  virtual std::vector<std::string> TouchscreenPaths() const = 0;
-  virtual std::vector<std::string> TouchpadPaths() const = 0;
+// Paths to the unix domain sockets over which (virtio_) input events can be
+// written to inject them into the VM and (virtio_) status updates can be read.
+struct InputPaths {
+  std::string rotary_device_path;
+  std::string mouse_path;
+  std::string gamepad_path;
+  std::string keyboard_path;
+  std::string switches_path;
+  std::vector<std::string> touchscreen_paths;
+  std::vector<std::string> touchpad_paths;
 };
 
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific>,
-                 InputPathsProvider, LogTeeCreator>
-VhostInputDevicesComponent();
+struct VhostInputDevicesResult {
+  InputPaths paths;
+  std::vector<MonitorCommand> commands;
+};
+
+Result<VhostInputDevicesResult> VhostInputDevicesCommands(
+    const CuttlefishConfig::InstanceSpecific& instance, LogTeeCreator& log_tee);
 
 }  // namespace cuttlefish

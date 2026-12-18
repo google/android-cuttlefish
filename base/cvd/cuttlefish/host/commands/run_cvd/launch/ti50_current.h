@@ -19,8 +19,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "fruit/macro.h"
-
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
@@ -32,8 +30,8 @@ namespace cuttlefish {
 
 class Ti50Emulator : public vm_manager::VmmDependencyCommand {
  public:
-  INJECT(Ti50Emulator(const CuttlefishConfig::InstanceSpecific& instance,
-                      LogTeeCreator& log_tee));
+  Ti50Emulator(const CuttlefishConfig::InstanceSpecific& instance,
+               LogTeeCreator& log_tee);
 
   // CommandSource
   Result<std::vector<MonitorCommand>> Commands() override;

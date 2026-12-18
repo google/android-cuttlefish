@@ -77,6 +77,7 @@ struct GuestConfig {
   std::optional<bool> enforce_mac80211_hwsim;
   std::optional<bool> use_sdcard;
   std::optional<bool> vhal_proxy_server_enabled;
+  std::optional<std::string> ambient_compute_server_binary;
   std::optional<OpenDiceConfig> open_dice;
 };
 

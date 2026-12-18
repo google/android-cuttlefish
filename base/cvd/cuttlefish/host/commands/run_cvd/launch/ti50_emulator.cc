@@ -13,38 +13,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
+#include "cuttlefish/host/commands/run_cvd/launch/ti50_emulator.h"
+
+#include <memory>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/ti50_current.h"
-#include "cuttlefish/host/commands/run_cvd/launch/ti50_emulator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/ti50_emulator_legacy.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"
 #include "cuttlefish/io/native_filesystem.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
-fruit::Component<fruit::Required<const CuttlefishConfig, LogTeeCreator,
-                                 const CuttlefishConfig::InstanceSpecific>>
-Ti50EmulatorComponent(const CuttlefishConfig::InstanceSpecific* instance) {
+Result<std::unique_ptr<vm_manager::VmmDependencyCommand>> CreateTi50Emulator(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    LogTeeCreator& log_tee) {
   NativeFilesystem fs;
-  if (instance != nullptr &&
-      IsLegacyTi50Emulator(instance->ti50_emulator(), fs)) {
-    return fruit::createComponent()
-        .addMultibinding<vm_manager::VmmDependencyCommand, LegacyTi50Emulator>()
-        .addMultibinding<CommandSource, LegacyTi50Emulator>()
-        .addMultibinding<SetupFeature, LegacyTi50Emulator>();
-  } else {
-    return fruit::createComponent()
-        .addMultibinding<vm_manager::VmmDependencyCommand, Ti50Emulator>()
-        .addMultibinding<CommandSource, Ti50Emulator>()
-        .addMultibinding<SetupFeature, Ti50Emulator>();
+  if (IsLegacyTi50Emulator(instance.ti50_emulator(), fs)) {
+    return CF_EXPECT(LegacyTi50Emulator::Create(instance, log_tee));
   }
+  return std::make_unique<Ti50Emulator>(instance, log_tee);
 }
 
 }  // namespace cuttlefish

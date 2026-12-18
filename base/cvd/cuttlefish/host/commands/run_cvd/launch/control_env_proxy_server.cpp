@@ -15,63 +15,24 @@
 
 #include "cuttlefish/host/commands/run_cvd/launch/control_env_proxy_server.h"
 
-#include <string>
-#include <unordered_set>
 #include <utility>
-#include <vector>
-
-#include "fruit/component.h"
-#include "fruit/fruit_forward_decls.h"
-#include "fruit/macro.h"
 
 #include "cuttlefish/host/commands/run_cvd/launch/grpc_socket_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/feature/command_source.h"
-#include "cuttlefish/host/libs/feature/feature.h"
 #include "cuttlefish/process/command.h"
-#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
-namespace {
 
-class ControlEnvProxyServer : public CommandSource {
- public:
-  INJECT(
-      ControlEnvProxyServer(const CuttlefishConfig::InstanceSpecific& instance,
-                            GrpcSocketCreator& grpc_socket))
-      : instance_(instance), grpc_socket_(grpc_socket) {}
-
-  // CommandSource
-  Result<std::vector<MonitorCommand>> Commands() override {
-    Command command(ControlEnvProxyServerBinary());
-    command.AddParameter("--grpc_uds_path=",
-                         grpc_socket_.CreateGrpcSocket(Name()));
-    command.AddParameter("--grpc_socket_path=", instance_.grpc_socket_path());
-    std::vector<MonitorCommand> commands;
-    commands.emplace_back(std::move(command));
-    return commands;
-  }
-
-  // SetupFeature
-  std::string Name() const override { return "ControlEnvProxyServer"; }
-
- private:
-  std::unordered_set<SetupFeature*> Dependencies() const override { return {}; }
-  Result<void> ResultSetup() override { return {}; }
-
-  const CuttlefishConfig::InstanceSpecific instance_;
-  GrpcSocketCreator& grpc_socket_;
-};
-
-}  // namespace
-
-fruit::Component<fruit::Required<const CuttlefishConfig::InstanceSpecific,
-                                 GrpcSocketCreator>>
-ControlEnvProxyServerComponent() {
-  return fruit::createComponent()
-      .addMultibinding<CommandSource, ControlEnvProxyServer>()
-      .addMultibinding<SetupFeature, ControlEnvProxyServer>();
+MonitorCommand ControlEnvProxyServerCommand(
+    const CuttlefishConfig::InstanceSpecific& instance,
+    GrpcSocketCreator& grpc_socket) {
+  Command command(ControlEnvProxyServerBinary());
+  command.AddParameter("--grpc_uds_path=",
+                       grpc_socket.CreateGrpcSocket("ControlEnvProxyServer"));
+  command.AddParameter("--grpc_socket_path=", instance.grpc_socket_path());
+  return MonitorCommand(std::move(command));
 }
 
 }  // namespace cuttlefish
