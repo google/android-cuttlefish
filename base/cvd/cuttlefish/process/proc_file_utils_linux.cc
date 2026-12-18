@@ -212,7 +212,7 @@ Result<uid_t> OwnerUid(const pid_t pid) {
 Result<std::unordered_map<std::string, std::string>> GetEnvs(const pid_t pid) {
   std::string environ_file_path = PidDirPath(pid) + "/environ";
   auto owner = CF_EXPECT(FileOwnerUid(environ_file_path));
-  CF_EXPECTF(getuid() == owner, "Owned by another user of uid{}", owner);
+  CF_EXPECTF(getuid() == owner, "Owned by another user of uid {}", owner);
   std::string environ = CF_EXPECT(ReadAll(environ_file_path));
   // now, each line looks like:  HOME=/home/user
   std::unordered_map<std::string, std::string> envs;
