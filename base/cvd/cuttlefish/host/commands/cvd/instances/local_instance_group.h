@@ -119,7 +119,6 @@ class LocalInstanceGroup {
   std::vector<LocalInstance> instances_;
 };
 
-
 // `InstanceManager::CreateInstanceGroup` creates `group.HomeDir()` as a real
 // directory for default-HOME groups and as a symlink to the user-provided path
 // when a custom `HOME` was requested.
@@ -136,6 +135,8 @@ Result<bool> MatchPaths(const LocalInstanceGroup& group,
                         const std::string& target_host,
                         const std::vector<std::string>& target_products);
 
+// Returns groups that match the custom home, any of the requested instance IDs,
+// or all of the requested instance names
 std::vector<LocalInstanceGroup> FindSlotGroups(
     const std::vector<LocalInstanceGroup>& groups,
     const std::optional<std::string>& target_custom_home,
