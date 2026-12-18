@@ -45,7 +45,11 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:parser",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
         "//cuttlefish/result",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
         "@gflags",
     ],
 )
@@ -56,6 +60,10 @@ cf_cc_test(
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:apply_config_flags",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
         "//cuttlefish/result:assert",
         "@gflags",
     ],

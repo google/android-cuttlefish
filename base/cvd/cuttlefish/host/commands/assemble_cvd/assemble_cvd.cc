@@ -393,7 +393,7 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
     const std::vector<std::vector<CuttlefishConfig::TouchpadConfig>>&
         preset_touchpad_configs,
-    AndroidBuilds& android_builds) {
+    const ArgsWithAppliedConfig& applied_args, AndroidBuilds& android_builds) {
   {
     // The config object is created here, but only exists in memory until the
     // SaveConfig line below. Don't launch cuttlefish subprocesses between these
@@ -405,7 +405,7 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
             boot_image, initramfs_path, kernel_path, super_image,
             system_image_dir, vendor_boot_image, vm_manager_flag, defaults,
             display_configs, preset_display_configs, media_configs,
-            touchpad_configs, preset_touchpad_configs),
+            touchpad_configs, preset_touchpad_configs, applied_args),
         "cuttlefish configuration initialization failed");
 
     const std::string snapshot_path = FLAGS_snapshot_path;
@@ -634,7 +634,8 @@ Result<AssembleCvdNonGflags> ParseNonGflags(
       CF_EXPECT(ParseMediaConfigsFromArgs(args, instance_nums.size()));
   result.touchpads = CF_EXPECT(ParseTouchpadConfigsFromArgs(args));
 
-  const auto& per_instance_preset_args = applied_args.PerInstancePresetArgs();
+  const std::vector<std::vector<std::string>> per_instance_preset_args =
+      applied_args.PerInstancePresetArgs();
   result.preset_displays.reserve(per_instance_preset_args.size());
   result.preset_touchpads.reserve(per_instance_preset_args.size());
   for (const std::vector<std::string>& instance_args :
@@ -811,7 +812,7 @@ Result<int> AssembleCvdMain(int argc, char** argv) {
           initramfs_path, kernel_path, super_image, system_image_dir,
           vendor_boot_image, vm_manager_flag, *defaults, non_gflags.displays,
           non_gflags.preset_displays, non_gflags.media, non_gflags.touchpads,
-          non_gflags.preset_touchpads, android_builds),
+          non_gflags.preset_touchpads, applied_args, android_builds),
       "Failed to create config");
 
   std::cout << GetConfigFilePath(*config) << "\n";

@@ -31,11 +31,14 @@
 #include "gtest/gtest.h"
 
 #include "cuttlefish/host/commands/assemble_cvd/assemble_cvd_flags.h"
+#include "cuttlefish/host/commands/assemble_cvd/display.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/blank_data_image_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/touchpad.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/libs/config/apply_config_flags.h"
 #include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -212,11 +215,12 @@ TEST_F(ConfigFlagPrecedenceTest, PerInstancePresetsDoNotLeakAcrossInstances) {
   ASSERT_THAT(*cli_touchpads, SizeIs(1));
   EXPECT_EQ((*cli_touchpads)[0].width, 800);
 
-  ASSERT_THAT(applied->PerInstancePresetArgs(), SizeIs(3));
+  const std::vector<std::vector<std::string>> preset_args =
+      applied->PerInstancePresetArgs();
+  ASSERT_THAT(preset_args, SizeIs(3));
   std::vector<std::vector<CuttlefishConfig::DisplayConfig>> preset_displays;
   std::vector<std::vector<CuttlefishConfig::TouchpadConfig>> preset_touchpads;
-  for (const std::vector<std::string>& instance_args :
-       applied->PerInstancePresetArgs()) {
+  for (const std::vector<std::string>& instance_args : preset_args) {
     std::vector<std::string> copy = instance_args;
     Result<std::vector<CuttlefishConfig::DisplayConfig>> d =
         ParseDisplayConfigsFromArgs(copy);
@@ -246,13 +250,197 @@ TEST_F(ConfigFlagPrecedenceTest, SingleExplicitConfigHasSinglePresetEntry) {
       {"config=phone\n", "config=phone\n"}, {"--config=glasses"});
   ASSERT_THAT(applied, IsOk());
 
-  ASSERT_THAT(applied->PerInstancePresetArgs(), SizeIs(1));
-  std::vector<std::string> copy = applied->PerInstancePresetArgs()[0];
+  EXPECT_TRUE(applied->HasExplicitConfigFlag());
+  EXPECT_TRUE(applied->HasExplicitPresetFlag(0, "memory_mb"));
+  EXPECT_TRUE(applied->HasExplicitPresetFlag(1, "touchpad"));
+  EXPECT_FALSE(applied->HasExplicitPresetFlag(1, "enable_vhal_proxy_server"));
+
+  const std::vector<std::vector<std::string>> preset_args =
+      applied->PerInstancePresetArgs();
+  ASSERT_THAT(preset_args, SizeIs(1));
+  std::vector<std::string> copy = preset_args[0];
   Result<std::vector<CuttlefishConfig::TouchpadConfig>> touchpads =
       ParseTouchpadConfigsFromArgs(copy);
   ASSERT_THAT(touchpads, IsOk());
   ASSERT_THAT(*touchpads, SizeIs(1));
   EXPECT_EQ((*touchpads)[0].width, 420);
+}
+
+TEST_F(ConfigFlagPrecedenceTest, ExplicitPresetFlagTrackingPerInstance) {
+  {
+    gflags::FlagSaver scoped_saver;
+    auto implicit_cfg =
+        RunApplyConfigFlags({"config=phone\n", "config=glasses\n"});
+    ASSERT_THAT(implicit_cfg, IsOk());
+    EXPECT_FALSE(implicit_cfg->HasExplicitConfigFlag());
+    EXPECT_FALSE(implicit_cfg->HasExplicitPresetFlag(0, "memory_mb"));
+    EXPECT_FALSE(implicit_cfg->HasExplicitPresetFlag(1, "touchpad"));
+  }
+  {
+    gflags::FlagSaver scoped_saver;
+    auto explicit_cfg = RunApplyConfigFlags(
+        {"config=phone\n", "config=phone\n"}, {"--config=auto,glasses"});
+    ASSERT_THAT(explicit_cfg, IsOk());
+    EXPECT_TRUE(explicit_cfg->HasExplicitConfigFlag());
+    EXPECT_TRUE(
+        explicit_cfg->HasExplicitPresetFlag(0, "enable_vhal_proxy_server"));
+    EXPECT_FALSE(explicit_cfg->HasExplicitPresetFlag(0, "use_sdcard"));
+    EXPECT_TRUE(explicit_cfg->HasExplicitPresetFlag(1, "x_res"));
+    EXPECT_TRUE(explicit_cfg->HasExplicitPresetFlag(1, "use_sdcard"));
+    EXPECT_FALSE(
+        explicit_cfg->HasExplicitPresetFlag(1, "enable_vhal_proxy_server"));
+  }
+}
+
+TEST_F(ConfigFlagPrecedenceTest, PerInstanceUnsetPreservesSiblingDefaults) {
+  ASSERT_FALSE(gflags::SetCommandLineOption("x_res", "800,unset").empty());
+  ASSERT_FALSE(gflags::SetCommandLineOption("y_res", "600,unset").empty());
+  ASSERT_FALSE(
+      gflags::SetCommandLineOption("enable_vhal_proxy_server", "true,unset")
+          .empty());
+  ASSERT_THAT(RunApplyConfigFlags({"config=phone\n", "config=auto\n"}), IsOk());
+
+  auto x_res = IntFromGlobalGflags(gflags::GetCommandLineFlagInfoOrDie("x_res"),
+                                   "x_res");
+  auto y_res = IntFromGlobalGflags(gflags::GetCommandLineFlagInfoOrDie("y_res"),
+                                   "y_res");
+  auto vhal = BoolFromGlobalGflags(
+      gflags::GetCommandLineFlagInfoOrDie("enable_vhal_proxy_server"),
+      "enable_vhal_proxy_server");
+  ASSERT_THAT(x_res, IsOk());
+  ASSERT_THAT(y_res, IsOk());
+  ASSERT_THAT(vhal, IsOk());
+  EXPECT_THAT(x_res->values, ::testing::ElementsAre(800, 0));
+  EXPECT_THAT(x_res->is_default_values, ::testing::ElementsAre(false, true));
+  EXPECT_THAT(y_res->values, ::testing::ElementsAre(600, 0));
+  EXPECT_THAT(y_res->is_default_values, ::testing::ElementsAre(false, true));
+  EXPECT_THAT(vhal->values, ::testing::ElementsAre(true, true));
+  EXPECT_THAT(vhal->is_default_values, ::testing::ElementsAre(false, true));
+}
+
+TEST(ConfigPrecedenceTest, TouchpadPrecedenceAcrossAllTiers) {
+  using Type = CuttlefishConfig::TouchpadConfig::Type;
+  const std::vector<CuttlefishConfig::TouchpadConfig> cli = {
+      {.width = 800, .height = 400, .type = Type::kTouchNavigation}};
+  const std::vector<CuttlefishConfig::TouchpadConfig> preset = {
+      {.width = 420, .height = 70, .type = Type::kTouchpad}};
+  const std::vector<CuttlefishConfig::TouchpadConfig> guest = {
+      {.width = 420, .height = 70, .type = Type::kTouchNavigation}};
+
+  EXPECT_EQ(ResolveTouchpadConfigs(cli, preset, guest, true)[0].width, 800);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, guest, true)[0].type,
+            Type::kTouchpad);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, {}, guest, true)[0].type,
+            Type::kTouchNavigation);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, guest, false)[0].type,
+            Type::kTouchNavigation);
+  EXPECT_EQ(ResolveTouchpadConfigs({}, preset, {}, false)[0].type,
+            Type::kTouchpad);
+  EXPECT_THAT(ResolveTouchpadConfigs({}, {}, {}, false), IsEmpty());
+}
+
+TEST(ConfigPrecedenceTest, DisplayPrecedenceAcrossAllTiers) {
+  auto disp = [](int w, int h, int dpi) {
+    return CuttlefishConfig::DisplayConfig{
+        .width = w, .height = h, .dpi = dpi, .refresh_rate_hz = 60};
+  };
+  const std::vector<CuttlefishConfig::DisplayConfig> proto = {
+      disp(1080, 2400, 428)};
+  const std::vector<CuttlefishConfig::DisplayConfig> cli = {
+      disp(800, 600, 200)};
+  const std::vector<CuttlefishConfig::DisplayConfig> preset = {
+      disp(1920, 1080, 140)};
+  const std::vector<CuttlefishConfig::DisplayConfig> guest = {
+      disp(450, 450, 160)};
+  const auto xy = disp(720, 1348, 280);
+
+  // proto > cli --display > explicit --x_res/--y_res > explicit --config >
+  // guest_config > implicit preset > fallback x_res/y_res.
+  EXPECT_EQ(ResolveDisplayConfigs({.proto_displays = proto,
+                                   .cli_displays = cli,
+                                   .preset_displays = preset,
+                                   .guest_displays = guest,
+                                   .explicit_config_preset = true,
+                                   .explicit_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            1080);
+  EXPECT_EQ(ResolveDisplayConfigs({.cli_displays = cli,
+                                   .preset_displays = preset,
+                                   .guest_displays = guest,
+                                   .explicit_config_preset = true,
+                                   .explicit_xy_res = true})[0]
+                .width,
+            800);
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = preset,
+                                   .guest_displays = guest,
+                                   .explicit_config_preset = true,
+                                   .explicit_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            720);
+  EXPECT_THAT(ResolveDisplayConfigs({.preset_displays = preset,
+                                     .guest_displays = guest,
+                                     .explicit_config_preset = true,
+                                     .explicit_xy_res = true}),
+              IsEmpty());
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = preset,
+                                   .guest_displays = guest,
+                                   .explicit_config_preset = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            1920);
+  EXPECT_EQ(ResolveDisplayConfigs({.guest_displays = guest,
+                                   .explicit_config_preset = true,
+                                   .explicit_config_xy_res = true,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            720);
+  EXPECT_EQ(ResolveDisplayConfigs({.preset_displays = preset,
+                                   .guest_displays = guest,
+                                   .fallback_xy_res = xy})[0]
+                .width,
+            450);
+  EXPECT_EQ(ResolveDisplayConfigs(
+                {.preset_displays = preset, .fallback_xy_res = xy})[0]
+                .width,
+            1920);
+  EXPECT_EQ(ResolveDisplayConfigs({.fallback_xy_res = xy})[0].width, 720);
+  EXPECT_THAT(ResolveDisplayConfigs({}), IsEmpty());
+}
+
+TEST_F(ConfigFlagPrecedenceTest, BlankDataImageMbPrecedence) {
+  WriteFile(host_out_ / "etc/cvd_config/cvd_config_large_data.json",
+            R"({"blank_data_image_mb": 16384})");
+  auto resolve =
+      [&](std::vector<std::string> infos, std::vector<std::string> args,
+          const char* cli_val = nullptr) -> Result<std::vector<int>> {
+    gflags::FlagSaver scoped_saver;
+    if (cli_val != nullptr) {
+      CF_EXPECT(!gflags::SetCommandLineOption("blank_data_image_mb", cli_val)
+                     .empty());
+    }
+    std::vector<GuestConfig> guests(infos.size());
+    for (auto& g : guests) {
+      g.blank_data_image_mb = 4096;
+    }
+    auto applied = CF_EXPECT(RunApplyConfigFlags(infos, std::move(args)));
+    auto flag =
+        CF_EXPECT(BlankDataImageMbFlag::FromGlobalGflags(guests, applied));
+    return flag.AsVector();
+  };
+
+  EXPECT_THAT(resolve({"config=large_data\n", "config=phone\n"}, {}),
+              IsOkAndValue(::testing::ElementsAre(4096, 4096)));
+  EXPECT_THAT(resolve({"config=phone\n", "config=phone\n"},
+                      {"--config=large_data,phone"}),
+              IsOkAndValue(::testing::ElementsAre(16384, 4096)));
+  EXPECT_THAT(resolve({"config=phone\n", "config=phone\n"},
+                      {"--config=large_data,large_data"}, "2048,unset"),
+              IsOkAndValue(::testing::ElementsAre(2048, 16384)));
+  EXPECT_THAT(resolve({"config=phone\n", "config=phone\n", "config=phone\n"},
+                      {"--config=phone,phone,large_data"}, "unset,2048"),
+              IsOkAndValue(::testing::ElementsAre(4096, 2048, 16384)));
 }
 
 }  // namespace

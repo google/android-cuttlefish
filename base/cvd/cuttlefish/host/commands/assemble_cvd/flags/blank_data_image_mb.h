@@ -20,6 +20,7 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -27,7 +28,8 @@ namespace cuttlefish {
 class BlankDataImageMbFlag : public FlagBase<int> {
  public:
   static Result<BlankDataImageMbFlag> FromGlobalGflags(
-      const std::vector<GuestConfig>& guest_configs);
+      const std::vector<GuestConfig>& guest_configs,
+      const ArgsWithAppliedConfig& applied_args);
   ~BlankDataImageMbFlag() override = default;
 
  private:

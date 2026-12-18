@@ -26,6 +26,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
@@ -57,7 +58,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         media_configs,
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
     const std::vector<std::vector<CuttlefishConfig::TouchpadConfig>>&
-        preset_touchpad_configs);
+        preset_touchpad_configs,
+    const ArgsWithAppliedConfig& applied_args);
 
 std::string GetConfigFilePath(const CuttlefishConfig& config);
 

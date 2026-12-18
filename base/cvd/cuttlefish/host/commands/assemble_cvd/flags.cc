@@ -72,6 +72,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/data_policy.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/display_proto.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/extra_kernel_cmdline.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/gpu_context_types.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/gpu_mode.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/guest_enforce_security.h"
@@ -84,12 +85,14 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/restart_subprocesses.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/super_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/touchpad.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_cvdalloc.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vendor_boot_image.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_block.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vhost_user_rtc.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/graphics_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/commands/assemble_cvd/media.h"
@@ -98,6 +101,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/system_image_dir_path_resolution.h"
 #include "cuttlefish/host/commands/cvdalloc/interface.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
@@ -416,14 +420,31 @@ const std::vector<T>& PerInstanceOrEmpty(
   return per_instance[idx];
 }
 
-template <typename T, typename U>
-T FlagOrGuestDefault(const char* flag_name, const U& flag_value,
-                     const std::optional<T>& guest_default) {
-  if (guest_default.has_value() &&
-      gflags::GetCommandLineFlagInfoOrDie(flag_name).is_default) {
+template <typename T>
+T ValueForIndex(const FromGflags<T>& flag, size_t instance_index) {
+  return flag.values[instance_index < flag.values.size() ? instance_index : 0];
+}
+
+template <typename T>
+bool IsDefaultForIndex(const FromGflags<T>& flag, size_t instance_index) {
+  if (flag.is_default_values.empty()) {
+    return flag.is_default;
+  }
+  return flag.is_default_values[instance_index < flag.is_default_values.size()
+                                    ? instance_index
+                                    : 0];
+}
+
+template <typename T>
+T ResolveGuestConfigFlag(const ArgsWithAppliedConfig& applied_args,
+                         const char* flag_name, size_t instance_index,
+                         bool is_default_for_index, const T& flag_value,
+                         const std::optional<T>& guest_default) {
+  if (guest_default.has_value() && is_default_for_index &&
+      !applied_args.HasExplicitPresetFlag(instance_index, flag_name)) {
     return *guest_default;
   }
-  return static_cast<T>(flag_value);
+  return flag_value;
 }
 
 }  // namespace
@@ -444,7 +465,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         all_media_configs,
     const std::vector<CuttlefishConfig::TouchpadConfig>& touchpad_configs,
     const std::vector<std::vector<CuttlefishConfig::TouchpadConfig>>&
-        preset_touchpad_configs) {
+        preset_touchpad_configs,
+    const ArgsWithAppliedConfig& applied_args) {
   CF_TRACE("InitializeCuttlefishConfiguration");
 
   CuttlefishConfig tmp_config_obj;
@@ -586,8 +608,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
   tmp_config_obj.set_enable_automotive_proxy(FLAGS_enable_automotive_proxy);
 
-  std::vector<bool> enable_vhal_proxy_server_vec =
-      CF_EXPECT(GET_FLAG_BOOL_VALUE(enable_vhal_proxy_server));
+  const FromGflags<bool> enable_vhal_proxy_server_flag =
+      CF_EXPECT(BoolFromGlobalGflags(
+          gflags::GetCommandLineFlagInfoOrDie("enable_vhal_proxy_server"),
+          "enable_vhal_proxy_server"));
+  CF_EXPECT(!enable_vhal_proxy_server_flag.values.empty());
 
   std::vector<std::string> enable_car_audiocontrol_proxy_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(enable_car_audiocontrol_proxy));
@@ -596,8 +621,12 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_STR_VALUE(gnss_file_path));
   std::vector<std::string> fixed_location_file_paths =
       CF_EXPECT(GET_FLAG_STR_VALUE(fixed_location_file_path));
-  std::vector<int> x_res_vec = CF_EXPECT(GET_FLAG_INT_VALUE(x_res));
-  std::vector<int> y_res_vec = CF_EXPECT(GET_FLAG_INT_VALUE(y_res));
+  const FromGflags<int> x_res_flag = CF_EXPECT(IntFromGlobalGflags(
+      gflags::GetCommandLineFlagInfoOrDie("x_res"), "x_res"));
+  CF_EXPECT(!x_res_flag.values.empty());
+  const FromGflags<int> y_res_flag = CF_EXPECT(IntFromGlobalGflags(
+      gflags::GetCommandLineFlagInfoOrDie("y_res"), "y_res"));
+  CF_EXPECT(!y_res_flag.values.empty());
   std::vector<int> dpi_vec = CF_EXPECT(GET_FLAG_INT_VALUE(dpi));
   std::vector<int> refresh_rate_hz_vec =
       CF_EXPECT(GET_FLAG_INT_VALUE(refresh_rate_hz));
@@ -614,8 +643,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       std::any_of(vsock_guest_group_vec.begin(), vsock_guest_group_vec.end(),
                   [](const std::string& group) { return !group.empty(); });
   CpusFlag cpus_values = CF_EXPECT(CpusFlag::FromGlobalGflags());
-  BlankDataImageMbFlag blank_data_image_mb_values =
-      CF_EXPECT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs));
+  BlankDataImageMbFlag blank_data_image_mb_values = CF_EXPECT(
+      BlankDataImageMbFlag::FromGlobalGflags(guest_configs, applied_args));
   std::vector<int> gdb_port_vec = CF_EXPECT(GET_FLAG_INT_VALUE(gdb_port));
   std::vector<std::string> setupwizard_mode_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(setupwizard_mode));
@@ -1148,62 +1177,66 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         vhost_user_rtc.available_clocks);
     instance.set_vhost_user_rtc_alarm(vhost_user_rtc.alarm);
 
-    std::vector<CuttlefishConfig::DisplayConfig> display_configs;
-    // assume displays proto input has higher priority than original display
-    // inputs
+    std::vector<CuttlefishConfig::DisplayConfig> proto_displays;
     if (instances_display_configs.Config() &&
         instance_index < instances_display_configs.Config()->size()) {
-      display_configs = (*instances_display_configs.Config())[instance_index];
-    }
-    if (display_configs.empty() && !cli_display_configs.empty()) {
-      display_configs = cli_display_configs;
-    } else if (display_configs.empty()) {
-      const auto& preset_displays =
-          PerInstanceOrEmpty(preset_display_configs, instance_index);
-      if (!preset_displays.empty()) {
-        display_configs = preset_displays;
-      }
+      proto_displays = (*instances_display_configs.Config())[instance_index];
     }
 
-    const bool explicit_xy_res =
-        !gflags::GetCommandLineFlagInfoOrDie("x_res").is_default ||
-        !gflags::GetCommandLineFlagInfoOrDie("y_res").is_default;
-    if (display_configs.empty() && !explicit_xy_res &&
-        !guest_configs[instance_index].displays.empty()) {
-      display_configs = guest_configs[instance_index].displays;
-    } else if (x_res_vec[instance_index] > 0 && y_res_vec[instance_index] > 0) {
-      if (display_configs.empty()) {
-        display_configs.push_back({
-            .width = x_res_vec[instance_index],
-            .height = y_res_vec[instance_index],
-            .dpi = dpi_vec[instance_index],
-            .refresh_rate_hz = refresh_rate_hz_vec[instance_index],
-            .overlays = overlays_vec[instance_index],
-        });
-      } else {
-        LOG(WARNING)
-            << "Ignoring --x_res and --y_res when --display specified.";
-      }
+    const int x_res = ValueForIndex(x_res_flag, instance_index);
+    const int y_res = ValueForIndex(y_res_flag, instance_index);
+    const bool x_res_explicit = !IsDefaultForIndex(x_res_flag, instance_index);
+    const bool y_res_explicit = !IsDefaultForIndex(y_res_flag, instance_index);
+    CF_EXPECTF(x_res >= 0 && y_res >= 0,
+               "--x_res and --y_res must be >= 0, got x_res={}, y_res={}",
+               x_res, y_res);
+    CF_EXPECTF(dpi_vec[instance_index] >= 0, "--dpi must be >= 0, got {}",
+               dpi_vec[instance_index]);
+    if (proto_displays.empty() && cli_display_configs.empty()) {
+      CF_EXPECTF(!(x_res_explicit && x_res > 0 && y_res <= 0) &&
+                     !(y_res_explicit && y_res > 0 && x_res <= 0),
+                 "Both --x_res and --y_res must be > 0 (or 0 for headless), "
+                 "got x_res={}, y_res={}",
+                 x_res, y_res);
     }
-    instance.set_display_configs(display_configs);
 
-    std::vector<CuttlefishConfig::TouchpadConfig> instance_touchpad_configs =
-        touchpad_configs;
-    if (instance_touchpad_configs.empty()) {
-      instance_touchpad_configs =
-          PerInstanceOrEmpty(preset_touchpad_configs, instance_index);
+    std::optional<CuttlefishConfig::DisplayConfig> fallback_xy_res;
+    if (x_res > 0 && y_res > 0) {
+      const int dpi = dpi_vec[instance_index] > 0 ? dpi_vec[instance_index]
+                                                  : CF_DEFAULTS_DISPLAY_DPI;
+      fallback_xy_res = CuttlefishConfig::DisplayConfig{
+          .width = x_res,
+          .height = y_res,
+          .dpi = dpi,
+          .refresh_rate_hz = refresh_rate_hz_vec[instance_index],
+          .overlays = overlays_vec[instance_index],
+      };
     }
-    if (instance_touchpad_configs.empty() &&
-        !guest_configs[instance_index].touchpads.empty()) {
-      instance_touchpad_configs = guest_configs[instance_index].touchpads;
-    }
-    instance.set_touchpad_configs(instance_touchpad_configs);
+    instance.set_display_configs(ResolveDisplayConfigs(DisplayConfigInputs{
+        .proto_displays = proto_displays,
+        .cli_displays = cli_display_configs,
+        .preset_displays =
+            PerInstanceOrEmpty(preset_display_configs, instance_index),
+        .guest_displays = guest_configs[instance_index].displays,
+        .explicit_config_preset = applied_args.HasExplicitConfigFlag(),
+        .explicit_config_xy_res =
+            applied_args.HasExplicitPresetFlag(instance_index, "x_res") &&
+            applied_args.HasExplicitPresetFlag(instance_index, "y_res"),
+        .explicit_xy_res = x_res_explicit || y_res_explicit,
+        .fallback_xy_res = fallback_xy_res,
+    }));
 
-    const int memory_mb =
-        memory_mb_values.IsDefaultForIndex(instance_index) &&
-                guest_configs[instance_index].memory_mb.has_value()
-            ? *guest_configs[instance_index].memory_mb
-            : memory_mb_values.ForIndex(instance_index);
+    instance.set_touchpad_configs(ResolveTouchpadConfigs(
+        touchpad_configs,
+        PerInstanceOrEmpty(preset_touchpad_configs, instance_index),
+        guest_configs[instance_index].touchpads,
+        applied_args.HasExplicitConfigFlag()));
+
+    const int memory_mb = ResolveGuestConfigFlag(
+        applied_args, "memory_mb", instance_index,
+        memory_mb_values.IsDefaultForIndex(instance_index),
+        memory_mb_values.ForIndex(instance_index),
+        guest_configs[instance_index].memory_mb);
     instance.set_memory_mb(memory_mb);
     instance.set_ddr_mem_mb(memory_mb * 1.2);
     CF_EXPECT(
@@ -1297,9 +1330,10 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_adb_ip_and_port("0.0.0.0:" + std::to_string(6520 + num - 1));
     instance.set_fastboot_host_port(const_instance.adb_host_port());
 
-    instance.set_enable_vhal_proxy_server(FlagOrGuestDefault(
-        "enable_vhal_proxy_server",
-        enable_vhal_proxy_server_vec[instance_index],
+    instance.set_enable_vhal_proxy_server(ResolveGuestConfigFlag(
+        applied_args, "enable_vhal_proxy_server", instance_index,
+        IsDefaultForIndex(enable_vhal_proxy_server_flag, instance_index),
+        ValueForIndex(enable_vhal_proxy_server_flag, instance_index),
         guest_configs[instance_index].vhal_proxy_server_enabled));
     instance.set_vhal_proxy_server_port(
         cuttlefish::vhal_proxy_server::kDefaultEthPort + num - 1);
@@ -1496,11 +1530,11 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       virtual_disk_paths.push_back(path);
     }
 
-    const bool sdcard =
-        use_sdcard_values.IsDefaultForIndex(instance_index) &&
-                guest_configs[instance_index].use_sdcard.has_value()
-            ? *guest_configs[instance_index].use_sdcard
-            : use_sdcard_values.ForIndex(instance_index);
+    const bool sdcard = ResolveGuestConfigFlag(
+        applied_args, "use_sdcard", instance_index,
+        use_sdcard_values.IsDefaultForIndex(instance_index),
+        use_sdcard_values.ForIndex(instance_index),
+        guest_configs[instance_index].use_sdcard);
     instance.set_use_sdcard(sdcard);
     if (sdcard) {
       if (VmManagerIsQemu(tmp_config_obj) &&
