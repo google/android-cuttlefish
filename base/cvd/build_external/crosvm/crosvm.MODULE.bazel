@@ -42,8 +42,6 @@ crosvm_bin.spec(
         "net_util",
         "qcow",
         "usb",
-        "virgl_renderer",
-        "wl-dmabuf",
     ],
     # TODO: schuffelen - fix the sandbox
     git = CROSVM_REMOTE,
@@ -69,17 +67,11 @@ crosvm_bin.annotation(
         "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib64",
     ],
     deps = [
-        "@@//:gbm",
         "@@//:gfxstream_backend_import",
-        "@@//:virglrenderer_import",
     ],
 )
 crosvm_bin.annotation(
     crate = "rutabaga_gfx",
-    crate_features = [
-        "gbm",
-        "virgl_renderer",
-    ],
     gen_build_script = "off",
     patch_args = ["-p1"],
     # Temporary backport of magma-gpu/rutabaga_gfx#131 until a crates.io release
@@ -93,9 +85,7 @@ crosvm_bin.annotation(
         "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib64",
     ],
     deps = [
-        "@@//:gbm",
         "@@//:gfxstream_backend_import",
-        "@@//:virglrenderer_import",
     ],
 )
 # The toolchain's sysroot has no wayland or libcap headers, so the
@@ -103,6 +93,7 @@ crosvm_bin.annotation(
 crosvm_bin.annotation(
     build_script_env = {"CFLAGS": "-idirafter /usr/include"},
     crate = "gpu_display",
+    deps = ["@@//build_external/crosvm:host_wayland_client"],
     repositories = ["crosvm_bin"],
 )
 crosvm_bin.annotation(
