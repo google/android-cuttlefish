@@ -54,11 +54,6 @@ constexpr uint32_t kMaxActiveReferencePictures = 1;
 // bitrates or complex key frames do not overflow the output buffer.
 constexpr vk::DeviceSize kMinBitstreamBufferSize = 1024ull * 1024ull;
 
-// Predictive frames reported as still pending where the driver requires a
-// count. The stream has no fixed group structure, so more inter frames are
-// always pending.
-constexpr uint32_t kGopRemainingPredictive = 60;
-
 // Fixed per-command-buffer image layout contracts:
 //   input: [transfer cmd] Undefined -> kInputAfterCopy
 //          [encode cmd]   kInputAfterCopy -> kInputForEncode
@@ -448,7 +443,8 @@ Result<VulkanAv1Pipeline> VulkanAv1Pipeline::Create(
                                           root / "control")),
       CF_EXPECT(FrameSyncTracker::Create(device, config.use_timeline_semaphore,
                                          root / "control")),
-      Av1DpbPingPong(config.dpb_slots), std::move(frame_slots));
+      Av1DpbPingPong(config.dpb_slots, config.anchor_dpb_on_keyframe),
+      std::move(frame_slots));
 }
 
 VulkanAv1Pipeline::VulkanAv1Pipeline(
@@ -592,7 +588,7 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> VulkanAv1Pipeline::RecordEncode(
         .pNext = &active_chain.info(),
         .useGopRemainingFrames = VK_TRUE,
         .gopRemainingIntra = plan.key_frame ? 1u : 0u,
-        .gopRemainingPredictive = kGopRemainingPredictive,
+        .gopRemainingPredictive = plan.gop_remaining_predictive,
         .gopRemainingBipredictive = 0,
     };
     const bool needs_gop_remaining =

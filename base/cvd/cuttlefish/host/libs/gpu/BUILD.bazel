@@ -265,9 +265,11 @@ cf_cc_library(
 cf_cc_test(
     name = "vulkan_av1_encode_session_test",
     srcs = ["vulkan_av1_encode_session_test.cpp"],
+    copts = VULKAN_HPP_COPTS,
     deps = [
         ":vulkan_av1_config",
         ":vulkan_av1_encode_session",
+        ":vulkan_video_device",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
         "@libdrm//:libdrm_fourcc",

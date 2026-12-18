@@ -35,12 +35,17 @@
 
 namespace cuttlefish {
 
+// Default predictive frame count reported when the driver requires
+// gopRemainingPredictive and the stream has an unbounded GOP.
+constexpr uint32_t kDefaultGopRemainingPredictive = 60;
+
 // Per-frame encoding plan shared across recording, GPU submission, and
 // completion worker logging/delivery.
 struct Av1FramePlan {
   FrameSerial serial;
   bool key_frame = false;
   uint8_t order_hint = 0;
+  uint32_t gop_remaining_predictive = kDefaultGopRemainingPredictive;
   VulkanRateControlState active_rate;
   VulkanRateControlState target_rate;
 };
@@ -90,7 +95,9 @@ class VulkanAv1Pipeline {
   void CommitDpb(bool key_frame, uint8_t order_hint) {
     dpb_.Commit(key_frame, order_hint);
   }
-  void ResetDpb() { dpb_ = Av1DpbPingPong(config_.dpb_slots); }
+  void ResetDpb() {
+    dpb_ = Av1DpbPingPong(config_.dpb_slots, config_.anchor_dpb_on_keyframe);
+  }
 
   // Records a dedicated control-only coding scope that transitions the DPB to
   // VIDEO_ENCODE_DPB_KHR, resets the video session, and applies quality level
