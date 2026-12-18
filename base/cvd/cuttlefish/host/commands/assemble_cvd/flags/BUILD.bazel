@@ -45,6 +45,8 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:guest_config_defaults",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
         "//cuttlefish/result",
         "@gflags",
     ],
@@ -56,6 +58,10 @@ cf_cc_test(
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:apply_config_flags",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
         "//cuttlefish/result:assert",
         "@gflags",
     ],
@@ -170,6 +176,22 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "enable_vhal_proxy_server",
+    srcs = ["enable_vhal_proxy_server.cc"],
+    hdrs = ["enable_vhal_proxy_server.h"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
+        "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:guest_config_defaults",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
+        "@gflags",
+    ],
+)
+
+cf_cc_library(
     name = "extra_kernel_cmdline",
     srcs = ["extra_kernel_cmdline.cc"],
     hdrs = ["extra_kernel_cmdline.h"],
@@ -206,6 +228,18 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
         "@gflags",
+    ],
+)
+
+cf_cc_library(
+    name = "guest_config_defaults",
+    hdrs = ["guest_config_defaults.h"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 
@@ -302,8 +336,11 @@ cf_cc_library(
     hdrs = ["memory_mb.h"],
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:guest_config_defaults",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
         "//cuttlefish/result",
         "@gflags",
     ],
@@ -313,8 +350,17 @@ cf_cc_test(
     name = "per_instance_unset_test",
     srcs = ["per_instance_unset_test.cc"],
     deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:enable_vhal_proxy_server",
         "//cuttlefish/host/commands/assemble_cvd/flags:memory_mb",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
         "//cuttlefish/host/commands/assemble_cvd/flags:use_sdcard",
+        "//cuttlefish/host/commands/assemble_cvd/flags:x_res",
+        "//cuttlefish/host/commands/assemble_cvd/flags:y_res",
+        "//cuttlefish/host/libs/config:apply_config_flags",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
+        "//cuttlefish/result:assert",
         "//cuttlefish/result:result_matchers",
         "@gflags",
     ],
@@ -421,8 +467,11 @@ cf_cc_library(
     hdrs = ["use_sdcard.h"],
     deps = [
         "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
         "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
         "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:guest_config_defaults",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
         "//cuttlefish/result",
         "@gflags",
     ],
@@ -480,6 +529,30 @@ cf_cc_library(
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
+        "@gflags",
+    ],
+)
+
+cf_cc_library(
+    name = "x_res",
+    srcs = ["x_res.cc"],
+    hdrs = ["x_res.h"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
+        "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/result",
+        "@gflags",
+    ],
+)
+
+cf_cc_library(
+    name = "y_res",
+    srcs = ["y_res.cc"],
+    hdrs = ["y_res.h"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
+        "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/result",
         "@gflags",
     ],
 )

@@ -32,4 +32,12 @@ ParseTouchpadConfigsFromArgs(std::vector<std::string>& args);
 
 void WriteTouchpadFlagsHelpXml(std::ostream& out);
 
+// Precedence: explicit CLI > explicit --config > guest_config > implicit
+// preset.
+std::vector<CuttlefishConfig::TouchpadConfig> ResolveTouchpadConfigs(
+    const std::vector<CuttlefishConfig::TouchpadConfig>& cli_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& preset_touchpads,
+    const std::vector<CuttlefishConfig::TouchpadConfig>& guest_touchpads,
+    bool explicit_config_preset);
+
 }  // namespace cuttlefish

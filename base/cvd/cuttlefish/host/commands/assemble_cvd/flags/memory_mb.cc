@@ -24,7 +24,10 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/guest_config_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/result/result.h"
 
 DEFINE_string(memory_mb, std::to_string(CF_DEFAULTS_MEMORY_MB),
@@ -37,9 +40,24 @@ constexpr char kFlagName[] = "memory_mb";
 
 }  // namespace
 
-Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags() {
+Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
+    const std::vector<GuestConfig>& guest_configs) {
   const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
   FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
+  CF_EXPECT(ApplyGuestConfigDefaults(
+      result, guest_configs, [](const GuestConfig& g) { return g.memory_mb; }));
+  return MemoryMbFlag(std::move(result.values), result.is_default,
+                      std::move(result.is_default_values));
+}
+
+Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
+    const std::vector<GuestConfig>& guest_configs,
+    const ArgsWithAppliedConfig& applied_args) {
+  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
+  FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
+  CF_EXPECT(ApplyGuestConfigDefaults(
+      result, guest_configs, applied_args, kFlagName,
+      [](const GuestConfig& g) { return g.memory_mb; }));
   return MemoryMbFlag(std::move(result.values), result.is_default,
                       std::move(result.is_default_values));
 }

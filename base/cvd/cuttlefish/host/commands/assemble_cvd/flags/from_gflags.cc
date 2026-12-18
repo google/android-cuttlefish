@@ -65,6 +65,7 @@ Result<FromGflags<T>> FromGlobalGflags(
       // user-provided
       .is_default = flag_info.is_default,
       .is_default_values = std::move(is_default_values),
+      .default_values = std::move(default_values),
   };
 }
 

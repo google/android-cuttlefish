@@ -15,15 +15,36 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "absl/types/span.h"
 #include "json/value.h"
 
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
 namespace cuttlefish {
+
+struct DisplayConfigInputs {
+  absl::Span<const CuttlefishConfig::DisplayConfig> proto_displays;
+  absl::Span<const CuttlefishConfig::DisplayConfig> cli_displays;
+  absl::Span<const CuttlefishConfig::DisplayConfig> preset_displays;
+  absl::Span<const CuttlefishConfig::DisplayConfig> guest_displays;
+  bool explicit_config_preset = false;
+  bool explicit_config_xy_res = false;
+  bool explicit_xy_res = false;
+  std::optional<CuttlefishConfig::DisplayConfig> fallback_xy_res;
+};
+
+// Resolves per-instance displays with precedence:
+// explicit CLI --displays_{bin,text}proto > explicit CLI
+// --display/--display0..3 > explicit CLI --x_res/--y_res > explicit CLI
+// --config preset > guest_config > implicit preset (from android-info.txt) >
+// fallback x_res/y_res.
+std::vector<CuttlefishConfig::DisplayConfig> ResolveDisplayConfigs(
+    const DisplayConfigInputs& inputs);
 
 class DisplaysConfigsFragment : public ConfigFragment {
  public:

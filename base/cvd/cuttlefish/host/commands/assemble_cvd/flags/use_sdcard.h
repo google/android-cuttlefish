@@ -19,13 +19,17 @@
 #include <vector>
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
 class UseSdcardFlag : public FlagBase<bool> {
  public:
-  static Result<UseSdcardFlag> FromGlobalGflags();
+  static Result<UseSdcardFlag> FromGlobalGflags(
+      const std::vector<GuestConfig>& guest_configs,
+      const ArgsWithAppliedConfig& applied_args);
   ~UseSdcardFlag() override = default;
 
  private:

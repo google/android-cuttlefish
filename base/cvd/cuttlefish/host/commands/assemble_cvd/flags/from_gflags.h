@@ -30,6 +30,7 @@ struct FromGflags {
   std::vector<T> values;
   bool is_default;
   std::vector<bool> is_default_values;
+  std::vector<T> default_values;
 };
 
 extern template struct FromGflags<bool>;
