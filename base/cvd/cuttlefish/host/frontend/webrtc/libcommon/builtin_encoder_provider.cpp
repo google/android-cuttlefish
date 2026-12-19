@@ -61,8 +61,8 @@ class BuiltinEncoderProvider : public EncoderProvider {
       const webrtc::SdpVideoFormat& format) const override {
     std::unique_ptr<webrtc::VideoEncoder> encoder =
         factory_->Create(env, format);
-    CF_EXPECT(encoder != nullptr,
-              "Builtin encoder failed to create " << format.name);
+    CF_EXPECTF(encoder != nullptr, "Builtin encoder failed to create {}",
+               format.name);
     return encoder;
   }
 
