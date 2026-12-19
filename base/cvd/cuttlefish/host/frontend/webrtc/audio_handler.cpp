@@ -21,6 +21,8 @@
 #include <cstdint>
 #include <cstring>
 #include <format>
+#include <set>
+#include <tuple>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
@@ -36,6 +38,12 @@ namespace {
 
 const virtio_snd_jack_info JACKS[] = {};
 constexpr uint32_t NUM_JACKS = sizeof(JACKS) / sizeof(JACKS[0]);
+constexpr uint32_t kMaxPcmDeviceId = 64;
+constexpr uint32_t kMaxSubstreamsPerDevice = 64;
+
+uint32_t ResolvePcmDeviceId(const AudioStreamSettings& settings) {
+  return settings.pcm_device_id.value_or(settings.id);
+}
 
 inline AudioStreamDirection ToVirtioDirection(
     AudioStreamSettings::Direction direction) {
@@ -70,7 +78,7 @@ virtio_snd_chmap_info GetVirtioSndChmapInfo(
   virtio_snd_chmap_info info = {
       .hdr =
           {
-              .hda_fn_nid = Le32(settings.id),
+              .hda_fn_nid = Le32(ResolvePcmDeviceId(settings)),
           },
       .direction = static_cast<uint8_t>(ToVirtioDirection(settings.direction)),
       .channels = GetChannelsCount(settings.channels_layout),
@@ -130,20 +138,39 @@ virtio_snd_ctl_info GetVirtioCtlInfo(
 virtio_snd_ctl_info GetVirtioCtlInfoVolume(
     const AudioStreamSettings::VolumeControl& settings,
     AudioStreamSettings::Direction stream_direction, uint32_t card_id,
-    uint32_t device_id, uint32_t ctl_id) {
-  return GetVirtioCtlInfo(
+    uint32_t device_id, uint32_t ctl_id, bool standard_alsa_names) {
+  virtio_snd_ctl_info info = GetVirtioCtlInfo(
       "Volume", AudioControlRole::VIRTIO_SND_CTL_ROLE_VOLUME,
       AudioControlType::VIRTIO_SND_CTL_TYPE_INTEGER,
       {.min = settings.min, .max = settings.max, .step = settings.step},
       stream_direction, card_id, device_id, ctl_id);
+  if (standard_alsa_names) {
+    std::memset(info.name, 0, sizeof(info.name));
+    const char* const name =
+        stream_direction == AudioStreamSettings::Direction::Playback
+            ? "Master Playback Volume"
+            : "Capture Volume";
+    std::format_to_n(info.name, sizeof(info.name) - 1, "{}", name);
+  }
+  return info;
 }
 
 virtio_snd_ctl_info GetVirtioCtlInfoMute(
     AudioStreamSettings::Direction stream_direction, uint32_t card_id,
-    uint32_t device_id, uint32_t ctl_id) {
-  return GetVirtioCtlInfo("Mute", AudioControlRole::VIRTIO_SND_CTL_ROLE_MUTE,
-                          AudioControlType::VIRTIO_SND_CTL_TYPE_BOOLEAN, {},
-                          stream_direction, card_id, device_id, ctl_id);
+    uint32_t device_id, uint32_t ctl_id, bool standard_alsa_names) {
+  virtio_snd_ctl_info info =
+      GetVirtioCtlInfo("Mute", AudioControlRole::VIRTIO_SND_CTL_ROLE_MUTE,
+                       AudioControlType::VIRTIO_SND_CTL_TYPE_BOOLEAN, {},
+                       stream_direction, card_id, device_id, ctl_id);
+  if (standard_alsa_names) {
+    std::memset(info.name, 0, sizeof(info.name));
+    const char* const name =
+        stream_direction == AudioStreamSettings::Direction::Playback
+            ? "Master Playback Switch"
+            : "Capture Switch";
+    std::format_to_n(info.name, sizeof(info.name) - 1, "{}", name);
+  }
+  return info;
 }
 
 virtio_snd_ctl_info GetVirtioCtlInfoDuck(
@@ -177,7 +204,7 @@ virtio_snd_pcm_info GetVirtioSndPcmInfo(const AudioStreamSettings& settings) {
   return {
       .hdr =
           {
-              .hda_fn_nid = Le32(settings.id),
+              .hda_fn_nid = Le32(ResolvePcmDeviceId(settings)),
           },
       .features = Le32(0),
       // webrtc's api is quite primitive and doesn't allow for many different
@@ -366,15 +393,11 @@ AudioHandler::AudioHandler(
     const std::vector<AudioStreamSettings>& stream_settings,
     const AudioMixerSettings& mixer_settings, std::string tap_dir)
     : audio_server_(std::move(audio_server)),
-      capture_sources_(stream_settings.size()),
-      stream_descs_(stream_settings.size()),
-      chmaps_(stream_descs_.size()),
       audio_mixer_(
           std::make_unique<AudioMixer>(std::move(audio_sink), mixer_settings)),
       audio_tap_(tap_dir.empty()
                      ? nullptr
                      : std::make_unique<AudioTap>(std::move(tap_dir))) {
-  streams_ = std::vector<virtio_snd_pcm_info>(stream_descs_.size());
   std::vector<AudioStreamSettings> sorted_settings = stream_settings;
   std::stable_sort(
       sorted_settings.begin(), sorted_settings.end(),
@@ -382,61 +405,168 @@ AudioHandler::AudioHandler(
         return a.direction == AudioStreamSettings::Direction::Capture &&
                b.direction == AudioStreamSettings::Direction::Playback;
       });
-  for (size_t stream_id = 0; stream_id < sorted_settings.size(); ++stream_id) {
-    const auto& settings = sorted_settings[stream_id];
-    streams_[stream_id] = GetVirtioSndPcmInfo(settings);
-    chmaps_[stream_id] = GetVirtioSndChmapInfo(settings);
+
+  struct ExpandedEntry {
+    const AudioStreamSettings* settings;
+    std::vector<size_t> stream_ids;
+  };
+  std::vector<ExpandedEntry> expanded;
+  expanded.reserve(sorted_settings.size());
+  std::vector<size_t> all_capture_stream_ids;
+  std::vector<size_t> all_playback_stream_ids;
+
+  // Linux sound/virtio/virtio_chmap.c attaches channel maps per unique
+  // (hda_fn_nid, direction) PCM device rather than per substream.
+  std::set<
+      std::tuple<uint32_t, AudioStreamSettings::Direction, AudioChannelsLayout>>
+      seen_chmaps;
+
+  for (const AudioStreamSettings& settings : sorted_settings) {
+    CHECK_GT(settings.substreams_count, 0u)
+        << "substreams_count must be positive";
+    CHECK_LE(settings.substreams_count, kMaxSubstreamsPerDevice)
+        << "substreams_count exceeds maximum (" << kMaxSubstreamsPerDevice
+        << ")";
+    const uint32_t pcm_dev_id = ResolvePcmDeviceId(settings);
+    CHECK_LE(pcm_dev_id, kMaxPcmDeviceId)
+        << "pcm_device_id exceeds maximum (" << kMaxPcmDeviceId << ")";
     if (settings.virtual_tuner) {
       CHECK(settings.direction == AudioStreamSettings::Direction::Capture)
           << "The virtual tuner stream must be a capture stream";
+      CHECK_EQ(settings.substreams_count, 1u)
+          << "The virtual tuner stream supports only a single substream";
       CHECK(virtual_tuner_source != nullptr)
           << "A stream is marked virtual_tuner, but no virtual tuner source "
              "was given";
-      capture_sources_[stream_id] = virtual_tuner_source;
-      stream_descs_[stream_id].is_virtual_tuner = true;
-    } else if (settings.direction == AudioStreamSettings::Direction::Capture) {
-      capture_sources_[stream_id] = audio_source;
     }
+    ExpandedEntry entry{.settings = &settings};
+    entry.stream_ids.reserve(settings.substreams_count);
+    for (uint32_t sub = 0; sub < settings.substreams_count; ++sub) {
+      const size_t stream_id = streams_.size();
+      streams_.push_back(GetVirtioSndPcmInfo(settings));
+      entry.stream_ids.push_back(stream_id);
+      if (settings.virtual_tuner) {
+        capture_sources_.push_back(virtual_tuner_source);
+      } else if (settings.direction ==
+                 AudioStreamSettings::Direction::Capture) {
+        // Non-tuner capture substreams share the single WebRTC AudioSource;
+        // concurrent live WebRTC captures split data from that source (while
+        // headless AudioTap injection tracks per-stream offsets independently).
+        capture_sources_.push_back(audio_source);
+        all_capture_stream_ids.push_back(stream_id);
+      } else {
+        capture_sources_.push_back(nullptr);
+        all_playback_stream_ids.push_back(stream_id);
+      }
+    }
+    if (seen_chmaps
+            .emplace(pcm_dev_id, settings.direction, settings.channels_layout)
+            .second) {
+      chmaps_.push_back(GetVirtioSndChmapInfo(settings));
+    }
+    expanded.push_back(std::move(entry));
+  }
 
-    constexpr uint32_t kCardId = 0;  // As of now only one card is supported
-    if (settings.has_mute_control) {
-      controls_.push_back(GetVirtioCtlInfoMute(settings.direction, kCardId,
-                                               settings.id, controls_.size()));
-      controls_to_streams_map_.push_back(
-          ControlDesc{.type = ControlDesc::Type::Mute, .stream_id = stream_id});
+  stream_descs_ = std::vector<StreamDesc>(streams_.size());
+  for (const ExpandedEntry& entry : expanded) {
+    const AudioStreamSettings& settings = *entry.settings;
+    const uint32_t pcm_dev_id = ResolvePcmDeviceId(settings);
+    for (const size_t sid : entry.stream_ids) {
+      stream_descs_[sid].pcm_device_id = pcm_dev_id;
+      stream_descs_[sid].is_virtual_tuner = settings.virtual_tuner;
     }
-    if (settings.master_volume_control.has_value()) {
-      const auto& control = settings.master_volume_control.value();
+  }
+
+  constexpr uint32_t kCardId = 0;  // As of now only one card is supported
+  bool seen_standard_playback = false;
+  bool seen_standard_capture = false;
+  std::vector<bool> has_mute_owner(streams_.size(), false);
+  std::vector<bool> has_volume_owner(streams_.size(), false);
+  for (const ExpandedEntry& entry : expanded) {
+    const AudioStreamSettings& settings = *entry.settings;
+    if (settings.standard_alsa_names) {
+      bool& seen =
+          settings.direction == AudioStreamSettings::Direction::Playback
+              ? seen_standard_playback
+              : seen_standard_capture;
+      CHECK(!seen) << "At most one stream per direction may set "
+                      "standard_alsa_names=true (duplicate ALSA kctl names).";
+      seen = true;
+    }
+    const uint32_t pcm_dev_id = ResolvePcmDeviceId(settings);
+    const std::vector<size_t>& target_stream_ids =
+        settings.standard_alsa_names
+            ? (settings.direction == AudioStreamSettings::Direction::Playback
+                   ? all_playback_stream_ids
+                   : all_capture_stream_ids)
+            : entry.stream_ids;
+    if (settings.has_mute_control && !target_stream_ids.empty()) {
+      for (const size_t sid : target_stream_ids) {
+        CHECK(!has_mute_owner[sid])
+            << "Stream " << sid
+            << " has conflicting mute controls (cannot combine "
+               "standard_alsa_names with per-stream mute controls)";
+        has_mute_owner[sid] = true;
+      }
+      controls_.push_back(GetVirtioCtlInfoMute(settings.direction, kCardId,
+                                               pcm_dev_id, controls_.size(),
+                                               settings.standard_alsa_names));
+      controls_to_streams_map_.push_back(ControlDesc{
+          .type = ControlDesc::Type::Mute,
+          .alsa_switch_polarity = settings.standard_alsa_names,
+          .stream_ids = target_stream_ids,
+      });
+    }
+    if (settings.master_volume_control.has_value() &&
+        !target_stream_ids.empty()) {
+      const AudioStreamSettings::VolumeControl& control =
+          settings.master_volume_control.value();
       CHECK(control.max > control.min)
           << "Volume control 'min' value must be lower than 'max'.";
       CHECK((control.max - control.min) % control.step == 0)
           << "Volume control 'step' value must divide the total volume range "
              "evenly.";
+      for (const size_t sid : target_stream_ids) {
+        CHECK(!has_volume_owner[sid])
+            << "Stream " << sid
+            << " has conflicting volume controls (cannot combine "
+               "standard_alsa_names with per-stream volume controls)";
+        has_volume_owner[sid] = true;
+        stream_descs_[sid].volume = {
+            .min = control.min,
+            .max = control.max,
+            .current = control.max,
+        };
+      }
       controls_.push_back(GetVirtioCtlInfoVolume(
-          control, settings.direction, kCardId, settings.id, controls_.size()));
+          control, settings.direction, kCardId, pcm_dev_id, controls_.size(),
+          settings.standard_alsa_names));
       controls_to_streams_map_.push_back(ControlDesc{
-          .type = ControlDesc::Type::Volume, .stream_id = stream_id});
-      stream_descs_[stream_id].volume = {
-          .min = control.min,
-          .max = control.max,
-          .current = control.max,
-      };
+          .type = ControlDesc::Type::Volume,
+          .stream_ids = target_stream_ids,
+      });
     }
     if (settings.has_duck_control) {
       controls_.push_back(GetVirtioCtlInfoDuck(settings.direction, kCardId,
-                                               settings.id, controls_.size()));
-      controls_to_streams_map_.push_back(
-          ControlDesc{.type = ControlDesc::Type::Duck, .stream_id = stream_id});
+                                               pcm_dev_id, controls_.size()));
+      controls_to_streams_map_.push_back(ControlDesc{
+          .type = ControlDesc::Type::Duck,
+          .stream_ids = entry.stream_ids,
+      });
     }
     if (settings.has_fade_balance_control) {
       controls_.push_back(GetVirtioCtlInfoFade(settings.direction, kCardId,
-                                               settings.id, controls_.size()));
-      controls_to_streams_map_.push_back(
-          ControlDesc{.type = ControlDesc::Type::Fade, .stream_id = stream_id});
-      controls_.push_back(GetVirtioCtlInfoBalance(
-          settings.direction, kCardId, settings.id, controls_.size()));
+                                               pcm_dev_id, controls_.size()));
       controls_to_streams_map_.push_back(ControlDesc{
-          .type = ControlDesc::Type::Balance, .stream_id = stream_id});
+          .type = ControlDesc::Type::Fade,
+          .stream_ids = entry.stream_ids,
+      });
+      controls_.push_back(GetVirtioCtlInfoBalance(
+          settings.direction, kCardId, pcm_dev_id, controls_.size()));
+      controls_to_streams_map_.push_back(ControlDesc{
+          .type = ControlDesc::Type::Balance,
+          .stream_ids = entry.stream_ids,
+      });
     }
   }
 }
@@ -450,9 +580,11 @@ void AudioHandler::Start() {
 
 [[noreturn]] void AudioHandler::Loop() {
   for (;;) {
+    // Scale tx/rx shm for multi-substream virtio-snd topologies.
+    const uint32_t shm_len = streams_.size() > 4 ? 524288 : 262144;
     auto audio_client = audio_server_->AcceptClient(
         streams_.size(), NUM_JACKS, chmaps_.size(), controls_.size(),
-        262144 /* tx_shm_len */, 262144 /* rx_shm_len */);
+        shm_len /* tx_shm_len */, shm_len /* rx_shm_len */);
     CHECK(audio_client) << "Failed to create audio client connection instance";
 
     std::thread playback_thread([this, &audio_client]() {
@@ -595,18 +727,23 @@ void AudioHandler::ControlsInfo(ControlInfoCommand& cmd) {
 }
 
 AudioStatus AudioHandler::HandleControlMute(ControlCommand& cmd) {
-  const auto stream_id = controls_to_streams_map_[cmd.control_id()].stream_id;
-  auto& stream = stream_descs_[stream_id];
-  std::lock_guard<std::mutex> lock(stream.mtx);
+  const ControlDesc& desc = controls_to_streams_map_[cmd.control_id()];
+  if (desc.stream_ids.empty()) {
+    return AudioStatus::VIRTIO_SND_S_BAD_MSG;
+  }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_READ) {
-    auto& val = cmd.value()->value.integer;
-    val[0] = Le32(stream.muted ? 1 : 0);
+    StreamDesc& stream = stream_descs_[desc.stream_ids.front()];
+    std::lock_guard<std::mutex> lock(stream.mtx);
+    const uint32_t reported = desc.alsa_switch_polarity
+                                  ? (stream.muted ? 0 : 1)
+                                  : (stream.muted ? 1 : 0);
+    cmd.value()->value.integer[0] = Le32(reported);
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_WRITE) {
-    const auto val = cmd.value()->value.integer[0].as_uint32_t();
+    const uint32_t val = cmd.value()->value.integer[0].as_uint32_t();
     // For VIRTIO_SND_CTL_TYPE_BOOLEAN, the guest driver (virtio_snd)
     // inherently knows that the control acts as a toggle. It implicitly
     // enforces a minimum of 0 and a maximum of 1.
@@ -614,7 +751,11 @@ AudioStatus AudioHandler::HandleControlMute(ControlCommand& cmd) {
       return AudioStatus::VIRTIO_SND_S_BAD_MSG;
     }
 
-    stream.muted = val == 1;
+    const bool muted = desc.alsa_switch_polarity ? (val == 0) : (val == 1);
+    for (const size_t sid : desc.stream_ids) {
+      std::lock_guard<std::mutex> lock(stream_descs_[sid].mtx);
+      stream_descs_[sid].muted = muted;
+    }
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
@@ -622,25 +763,39 @@ AudioStatus AudioHandler::HandleControlMute(ControlCommand& cmd) {
 }
 
 AudioStatus AudioHandler::HandleControlVolume(ControlCommand& cmd) {
-  const auto stream_id = controls_to_streams_map_[cmd.control_id()].stream_id;
-  auto& stream = stream_descs_[stream_id];
-  std::lock_guard<std::mutex> lock(stream.mtx);
+  const ControlDesc& desc = controls_to_streams_map_[cmd.control_id()];
+  if (desc.stream_ids.empty()) {
+    return AudioStatus::VIRTIO_SND_S_BAD_MSG;
+  }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_READ) {
-    auto& val = cmd.value()->value.integer;
-    val[0] = Le32(stream.volume.current);
+    StreamDesc& stream = stream_descs_[desc.stream_ids.front()];
+    std::lock_guard<std::mutex> lock(stream.mtx);
+    cmd.value()->value.integer[0] = Le32(stream.volume.current);
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_WRITE) {
-    const auto val = cmd.value()->value.integer[0].as_uint32_t();
-    if (val < stream.volume.min || val > stream.volume.max) {
-      VLOG(0) << "Wrongs volume value for control " << cmd.control_id()
+    const uint32_t val = cmd.value()->value.integer[0].as_uint32_t();
+    uint32_t min_val = 0;
+    uint32_t max_val = 0;
+    {
+      StreamDesc& first = stream_descs_[desc.stream_ids.front()];
+      std::lock_guard<std::mutex> lock(first.mtx);
+      min_val = first.volume.min;
+      max_val = first.volume.max;
+    }
+    if (val < min_val || val > max_val) {
+      VLOG(0) << "Wrong volume value for control " << cmd.control_id()
               << " provided: " << val;
       return AudioStatus::VIRTIO_SND_S_BAD_MSG;
     }
-    VLOG(0) << "Setting volume for stream " << stream_id << " to " << val;
-    stream.volume.current = val;
+    VLOG(0) << "Setting volume for control " << cmd.control_id() << " to "
+            << val;
+    for (const size_t sid : desc.stream_ids) {
+      std::lock_guard<std::mutex> lock(stream_descs_[sid].mtx);
+      stream_descs_[sid].volume.current = val;
+    }
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
@@ -648,11 +803,14 @@ AudioStatus AudioHandler::HandleControlVolume(ControlCommand& cmd) {
 }
 
 AudioStatus AudioHandler::HandleControlDuck(ControlCommand& cmd) {
-  const size_t stream_id = controls_to_streams_map_[cmd.control_id()].stream_id;
-  StreamDesc& stream = stream_descs_[stream_id];
-  std::lock_guard<std::mutex> lock(stream.mtx);
+  const ControlDesc& desc = controls_to_streams_map_[cmd.control_id()];
+  if (desc.stream_ids.empty()) {
+    return AudioStatus::VIRTIO_SND_S_BAD_MSG;
+  }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_READ) {
+    StreamDesc& stream = stream_descs_[desc.stream_ids.front()];
+    std::lock_guard<std::mutex> lock(stream.mtx);
     cmd.value()->value.integer[0] = Le32(stream.ducked ? 1 : 0);
     return AudioStatus::VIRTIO_SND_S_OK;
   }
@@ -662,8 +820,11 @@ AudioStatus AudioHandler::HandleControlDuck(ControlCommand& cmd) {
     if (val > 1) {
       return AudioStatus::VIRTIO_SND_S_BAD_MSG;
     }
-    VLOG(1) << "Setting duck for stream " << stream_id << " to " << val;
-    stream.ducked = val == 1;
+    VLOG(1) << "Setting duck for control " << cmd.control_id() << " to " << val;
+    for (const size_t sid : desc.stream_ids) {
+      std::lock_guard<std::mutex> lock(stream_descs_[sid].mtx);
+      stream_descs_[sid].ducked = val == 1;
+    }
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
@@ -672,12 +833,15 @@ AudioStatus AudioHandler::HandleControlDuck(ControlCommand& cmd) {
 
 AudioStatus AudioHandler::HandleControlFadeBalance(ControlCommand& cmd) {
   const ControlDesc& control = controls_to_streams_map_[cmd.control_id()];
-  StreamDesc& stream = stream_descs_[control.stream_id];
-  std::lock_guard<std::mutex> lock(stream.mtx);
-  float& level =
-      control.type == ControlDesc::Type::Fade ? stream.fade : stream.balance;
+  if (control.stream_ids.empty()) {
+    return AudioStatus::VIRTIO_SND_S_BAD_MSG;
+  }
 
   if (cmd.type() == AudioCommandType::VIRTIO_SND_R_CTL_READ) {
+    StreamDesc& stream = stream_descs_[control.stream_ids.front()];
+    std::lock_guard<std::mutex> lock(stream.mtx);
+    const float level =
+        control.type == ControlDesc::Type::Fade ? stream.fade : stream.balance;
     cmd.value()->value.integer[0] =
         Le32(static_cast<uint32_t>(std::lround(level * kFadeBalanceMax)));
     return AudioStatus::VIRTIO_SND_S_OK;
@@ -691,9 +855,18 @@ AudioStatus AudioHandler::HandleControlFadeBalance(ControlCommand& cmd) {
               << " provided: " << val;
       return AudioStatus::VIRTIO_SND_S_BAD_MSG;
     }
-    VLOG(1) << "Setting fade/balance control " << cmd.control_id()
-            << " for stream " << control.stream_id << " to " << val;
-    level = static_cast<float>(val) / kFadeBalanceMax;
+    VLOG(1) << "Setting fade/balance control " << cmd.control_id() << " to "
+            << val;
+    const float scaled = static_cast<float>(val) / kFadeBalanceMax;
+    for (const size_t sid : control.stream_ids) {
+      StreamDesc& stream = stream_descs_[sid];
+      std::lock_guard<std::mutex> lock(stream.mtx);
+      if (control.type == ControlDesc::Type::Fade) {
+        stream.fade = scaled;
+      } else {
+        stream.balance = scaled;
+      }
+    }
     return AudioStatus::VIRTIO_SND_S_OK;
   }
 
@@ -736,6 +909,7 @@ void AudioHandler::OnPlaybackBuffer(TxBuffer buffer) {
   }
 
   uint32_t sample_rate = 0;
+  uint32_t pcm_device_id = 0;
   uint8_t channels = 0;
   uint8_t bits_per_channel = 0;
   uint8_t format = 0;
@@ -760,6 +934,7 @@ void AudioHandler::OnPlaybackBuffer(TxBuffer buffer) {
     }
 
     sample_rate = stream_desc.sample_rate;
+    pcm_device_id = stream_desc.pcm_device_id;
     channels = stream_desc.channels;
     bits_per_channel = stream_desc.bits_per_sample;
     format = stream_desc.format;
@@ -786,7 +961,7 @@ void AudioHandler::OnPlaybackBuffer(TxBuffer buffer) {
       tap_data = local_scratch.data();
     }
     audio_tap_->OnPlayback(stream_id, sample_rate, channels, bits_per_channel,
-                           tap_data, buffer.len());
+                           tap_data, buffer.len(), pcm_device_id);
   }
   buffer.SendStatus(AudioStatus::VIRTIO_SND_S_OK, 0, buffer.len());
 }

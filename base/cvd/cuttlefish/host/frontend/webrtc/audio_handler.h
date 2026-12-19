@@ -40,6 +40,7 @@ class AudioHandler : public AudioServerExecutor {
     std::mutex mtx;
     std::vector<uint8_t> holding_buffer;
     uint32_t sample_rate = 0;
+    uint32_t pcm_device_id = 0;
     uint8_t format = 0;
     uint8_t bits_per_sample = 0;
     uint8_t channels = 0;
@@ -74,7 +75,10 @@ class AudioHandler : public AudioServerExecutor {
     };
 
     Type type = Type::Mute;
-    size_t stream_id = 0;
+    // When true (standard ALSA "* Switch" controls), value 1 means unmuted and
+    // 0 means muted. When false (legacy "* Mute" controls), 1 means muted.
+    bool alsa_switch_polarity = false;
+    std::vector<size_t> stream_ids;
   };
 
  public:

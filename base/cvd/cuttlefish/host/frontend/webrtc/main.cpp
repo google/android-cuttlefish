@@ -208,11 +208,18 @@ cuttlefish::AudioStreamSettings ParseAudioStreamSettings(
       .id = static_cast<uint8_t>(id),
       .channels_layout = ConvertChannelLayout(stream.channel_layout()),
       .direction = direction};
+  if (stream.has_pcm_device_id()) {
+    settings.pcm_device_id = stream.pcm_device_id();
+  }
+  if (stream.has_substreams_count()) {
+    settings.substreams_count = stream.substreams_count();
+  }
   if (stream.has_controls()) {
     const auto& controls = stream.controls();
     settings.has_mute_control = controls.mute_control_enabled();
     settings.has_duck_control = controls.duck_control_enabled();
     settings.has_fade_balance_control = controls.fade_balance_control_enabled();
+    settings.standard_alsa_names = controls.standard_alsa_names();
     if (controls.has_volume_control()) {
       const auto& volume = controls.volume_control();
       settings.master_volume_control = {{
