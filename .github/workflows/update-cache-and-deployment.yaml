@@ -132,7 +132,7 @@ jobs:
         writable: true
     - name: Build host tools on macOS
       uses: ./.github/actions/build-darwin
-  update-cvd-test-bazel-9-cache:
+  update-cvd-test-bazel-8-cache:
     if: inputs.update-cache
     runs-on: ubuntu-22.04
     steps:
@@ -150,18 +150,18 @@ jobs:
       uses: ./.github/actions/mount-bazel-cache
       with:
         action-name: run-cvd-unit-tests
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
         writable: true
         include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
         writable: true
     - name: Run cvd unit tests
       uses: ./.github/actions/run-cvd-unit-tests
       with:
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
   update-bazel-cache-and-deploy-debian-package-amd64:
     needs: [set-variables]
     environment: deployment

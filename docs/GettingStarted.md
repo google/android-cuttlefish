@@ -17,7 +17,7 @@ sudo apt install git libc6-dev libcap-dev libclang-dev libgbm-dev \
 <!-- Keep in sync with base/cvd/.bazelversion. -->
 Bazel itself is managed by [bazelisk](https://github.com/bazelbuild/bazelisk);
 `tools/buildutils/installbazel.sh` installs it. Alternatively, install
-Bazel 8.9.0 from [GitHub](https://github.com/bazelbuild/bazel/releases) or
+Bazel 9.3.3 from [GitHub](https://github.com/bazelbuild/bazel/releases) or
 the [apt repository](https://bazel.build/install/ubuntu).
 
 ## Build `cvd`
