@@ -94,7 +94,7 @@ Result<void> ProcessWebrtcRequest(transport::Channel& channel,
           size);
       memcpy(response->payload, sensors_data.data(), size);
       CF_EXPECTF(channel.SendResponse(*response),
-                 "Can't send request for cmd: {}", cmd);
+                 "Can't send response for cmd: {}", cmd);
       break;
     }
     default:
