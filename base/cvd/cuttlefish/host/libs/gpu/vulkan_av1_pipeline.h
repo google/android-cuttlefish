@@ -28,11 +28,16 @@
 #include "cuttlefish/host/libs/gpu/vulkan_av1_config.h"
 #include "cuttlefish/host/libs/gpu/vulkan_av1_syntax.h"
 #include "cuttlefish/host/libs/gpu/vulkan_frame_sync.h"
+#include "cuttlefish/host/libs/gpu/vulkan_nv12_image_loader.h"
 #include "cuttlefish/host/libs/gpu/vulkan_resources.h"
 #include "cuttlefish/host/libs/gpu/vulkan_video_device.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+// Default predictive frame count reported when the driver requires
+// gopRemainingPredictive and the stream has an unbounded GOP.
+constexpr uint32_t kDefaultGopRemainingPredictive = 60;
 
 // Per-frame encoding plan shared across recording, GPU submission, and
 // completion worker logging/delivery.
@@ -40,6 +45,7 @@ struct Av1FramePlan {
   FrameSerial serial;
   bool key_frame = false;
   uint8_t order_hint = 0;
+  uint32_t gop_remaining_predictive = kDefaultGopRemainingPredictive;
   VulkanRateControlState active_rate;
   VulkanRateControlState target_rate;
 };
@@ -50,15 +56,12 @@ struct Av1FramePlan {
 struct VulkanAv1FrameSlot {
   VkObjectPath path;
   VulkanImage input;
-  MappedVulkanBuffer staging;
+  VulkanNv12ImageLoader input_loader;
   MappedVulkanBuffer output;
   vk::raii::QueryPool query_pool{nullptr};
   VulkanCommandSlot transfer_cmd;
   VulkanCommandSlot encode_cmd;
   FrameSyncTracker sync;
-  // Host-side scratch buffer so RGBA->NV12 writes sequentially into cacheable
-  // RAM before a single linear memcpy into write-combined staging memory.
-  std::vector<uint8_t> nv12_scratch;
 };
 
 // Owns all Vulkan Video AV1 session objects, settled config, DPB state,
@@ -92,7 +95,9 @@ class VulkanAv1Pipeline {
   void CommitDpb(bool key_frame, uint8_t order_hint) {
     dpb_.Commit(key_frame, order_hint);
   }
-  void ResetDpb() { dpb_ = Av1DpbPingPong(config_.dpb_slots); }
+  void ResetDpb() {
+    dpb_ = Av1DpbPingPong(config_.dpb_slots, config_.anchor_dpb_on_keyframe);
+  }
 
   // Records a dedicated control-only coding scope that transitions the DPB to
   // VIDEO_ENCODE_DPB_KHR, resets the video session, and applies quality level
@@ -122,7 +127,7 @@ class VulkanAv1Pipeline {
                     FrameSyncTracker control_sync, Av1DpbPingPong dpb,
                     std::vector<VulkanAv1FrameSlot> frame_slots);
 
-  Result<void> RecordStagingCopy(size_t slot_index, FrameSerial frame_serial);
+  Result<void> RecordInputLoad(size_t slot_index, FrameSerial frame_serial);
   Result<void> RecordEncode(size_t slot_index, const Av1FramePlan& plan);
 
   // Strictly top-down declaration order (destroyed bottom-to-top):

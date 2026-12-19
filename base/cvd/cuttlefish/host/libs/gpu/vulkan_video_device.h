@@ -99,6 +99,12 @@ class VulkanVideoDevice
   bool supports_timeline_semaphore() const {
     return av1_capabilities_.supports_timeline_semaphore;
   }
+  bool supports_gpu_image_conversion() const {
+    return av1_capabilities_.supports_gpu_image_conversion;
+  }
+  uint32_t max_storage_buffer_range() const {
+    return av1_capabilities_.max_storage_buffer_range;
+  }
   bool debug_utils_enabled() const { return debug_utils_enabled_; }
 
   // Attaches a debug name to a Vulkan handle via VK_EXT_debug_utils. No-op

@@ -181,6 +181,43 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "vulkan_nv12_image_loader",
+    srcs = ["vulkan_nv12_image_loader.cpp"],
+    hdrs = ["vulkan_nv12_image_loader.h"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_resources",
+        ":vulkan_video_device",
+        "//cuttlefish/host/libs/gpu/shaders:vulkan_nv12_shaders",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/base:core_headers",
+        "@libdrm//:libdrm_fourcc",
+        "@libyuv",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_test(
+    name = "vulkan_nv12_image_loader_test",
+    srcs = ["vulkan_nv12_image_loader_test.cpp"],
+    copts = VULKAN_HPP_COPTS,
+    deps = [
+        ":vulkan_av1_config",
+        ":vulkan_av1_encode_session",
+        ":vulkan_nv12_image_loader",
+        ":vulkan_resources",
+        ":vulkan_video_device",
+        "//cuttlefish/result",
+        "//cuttlefish/result:result_matchers",
+        "@abseil-cpp//absl/base:core_headers",
+        "@libdrm//:libdrm_fourcc",
+        "@vulkan_headers",
+        "@vulkan_headers//:vulkan_hpp",
+    ],
+)
+
+cf_cc_library(
     name = "vulkan_av1_pipeline",
     srcs = ["vulkan_av1_pipeline.cpp"],
     hdrs = ["vulkan_av1_pipeline.h"],
@@ -189,6 +226,7 @@ cf_cc_library(
         ":vulkan_av1_config",
         ":vulkan_av1_syntax",
         ":vulkan_frame_sync",
+        ":vulkan_nv12_image_loader",
         ":vulkan_resources",
         ":vulkan_video_device",
         "//cuttlefish/result",
@@ -210,6 +248,8 @@ cf_cc_library(
         ":vulkan_av1_pipeline",
         ":vulkan_av1_syntax",
         ":vulkan_frame_sync",
+        ":vulkan_nv12_image_loader",
+        ":vulkan_resources",
         ":vulkan_video_device",
         "//cuttlefish/result",
         "@abseil-cpp//absl/base:core_headers",
@@ -217,8 +257,6 @@ cf_cc_library(
         "@abseil-cpp//absl/log:check",
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/synchronization",
-        "@libdrm//:libdrm_fourcc",
-        "@libyuv",
         "@vulkan_headers",
         "@vulkan_headers//:vulkan_hpp",
     ],
@@ -227,9 +265,11 @@ cf_cc_library(
 cf_cc_test(
     name = "vulkan_av1_encode_session_test",
     srcs = ["vulkan_av1_encode_session_test.cpp"],
+    copts = VULKAN_HPP_COPTS,
     deps = [
         ":vulkan_av1_config",
         ":vulkan_av1_encode_session",
+        ":vulkan_video_device",
         "//cuttlefish/result",
         "//cuttlefish/result:result_matchers",
         "@libdrm//:libdrm_fourcc",

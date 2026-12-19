@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <array>
 #include <ios>
 #include <iterator>
 #include <memory>
@@ -202,8 +203,67 @@ QueryVideoFormats(const vk::raii::PhysicalDevice& physical_device,
   return specs;
 }
 
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI bool SupportsGpuImageConversion(
+    const vk::raii::PhysicalDevice& physical_device,
+    VkExtent2D max_coded_extent) {
+  constexpr vk::ImageUsageFlags kPlaneUsage =
+      vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eTransferSrc;
+  constexpr vk::FormatFeatureFlags kRequiredFeatures =
+      vk::FormatFeatureFlagBits::eStorageImage |
+      vk::FormatFeatureFlagBits::eTransferSrc;
+  constexpr std::array<vk::Format, 2> kPlaneFormats = {
+      vk::Format::eR8Unorm,
+      vk::Format::eR8G8Unorm,
+  };
+  for (const vk::Format format : kPlaneFormats) {
+    const vk::FormatProperties format_props =
+        physical_device.getFormatProperties(format);
+    if ((format_props.optimalTilingFeatures & kRequiredFeatures) !=
+        kRequiredFeatures) {
+      VLOG(1) << "Vulkan NV12 compute shader unavailable: format "
+              << vk::to_string(format)
+              << " lacks optimal storage/transfer-src features";
+      return false;
+    }
+
+    const vk::PhysicalDeviceImageFormatInfo2 format_info{
+        .format = format,
+        .type = vk::ImageType::e2D,
+        .tiling = vk::ImageTiling::eOptimal,
+        .usage = kPlaneUsage,
+    };
+    const vk::ResultValue<vk::ImageFormatProperties2> img_props =
+        physical_device.getImageFormatProperties2(format_info);
+    if (img_props.result != vk::Result::eSuccess) {
+      VLOG(1) << "Vulkan NV12 compute shader unavailable: "
+              << "vkGetPhysicalDeviceImageFormatProperties2 failed for "
+              << vk::to_string(format) << ": "
+              << vk::to_string(img_props.result);
+      return false;
+    }
+
+    const vk::Extent3D& max_extent =
+        img_props.value.imageFormatProperties.maxExtent;
+    const uint32_t needed_width = format == vk::Format::eR8Unorm
+                                      ? max_coded_extent.width
+                                      : (max_coded_extent.width + 1) / 2;
+    const uint32_t needed_height = format == vk::Format::eR8Unorm
+                                       ? max_coded_extent.height
+                                       : (max_coded_extent.height + 1) / 2;
+    if (max_extent.width < needed_width || max_extent.height < needed_height) {
+      VLOG(1) << "Vulkan NV12 compute shader unavailable: format "
+              << vk::to_string(format) << " maxExtent " << max_extent.width
+              << "x" << max_extent.height << " smaller than " << needed_width
+              << "x" << needed_height;
+      return false;
+    }
+  }
+  return true;
+}
+
 ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<VulkanAv1Capabilities>
 QueryVulkanAv1Capabilities(const vk::raii::PhysicalDevice& physical_device,
+                           const vk::PhysicalDeviceProperties& properties,
                            bool supports_timeline_semaphore) {
   const Av1EncodeProfile profile;
   const vk::VideoProfileInfoKHR cpp_profile = ToCppVideoProfile(profile.info());
@@ -221,6 +281,7 @@ QueryVulkanAv1Capabilities(const vk::raii::PhysicalDevice& physical_device,
       caps_chain.get<vk::VideoEncodeAV1CapabilitiesKHR>();
 
   VulkanAv1Capabilities result = {
+      .vendor_id = properties.vendorID,
       .min_bitstream_buffer_offset_alignment =
           caps.minBitstreamBufferOffsetAlignment,
       .min_bitstream_buffer_size_alignment =
@@ -252,6 +313,9 @@ QueryVulkanAv1Capabilities(const vk::raii::PhysicalDevice& physical_device,
       .requires_gop_remaining_frames =
           av1_caps.requiresGopRemainingFrames == vk::True,
       .supports_timeline_semaphore = supports_timeline_semaphore,
+      .supports_gpu_image_conversion = SupportsGpuImageConversion(
+          physical_device, static_cast<VkExtent2D>(caps.maxCodedExtent)),
+      .max_storage_buffer_range = properties.limits.maxStorageBufferRange,
       .input_formats = CF_EXPECT(QueryVideoFormats(
           physical_device, profile.info(), kVulkanAv1InputImageUsage)),
       .dpb_formats = CF_EXPECT(QueryVideoFormats(
@@ -330,8 +394,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<SelectedDevice> CheckPhysicalDevice(
       features.get<vk::PhysicalDeviceTimelineSemaphoreFeatures>()
           .timelineSemaphore == vk::True;
 
-  VulkanAv1Capabilities av1_capabilities = CF_EXPECT(
-      QueryVulkanAv1Capabilities(physical_device, timeline_semaphore));
+  VulkanAv1Capabilities av1_capabilities = CF_EXPECT(QueryVulkanAv1Capabilities(
+      physical_device, properties, timeline_semaphore));
   CF_EXPECT(CheckVulkanAv1Capabilities(av1_capabilities));
 
   return SelectedDevice{
@@ -602,6 +666,8 @@ VulkanVideoDevice::Create() {
           << ", compute queue family " << selected.compute_queue_family
           << ", timeline_semaphore="
           << selected.av1_capabilities.supports_timeline_semaphore
+          << ", gpu_image_conversion="
+          << selected.av1_capabilities.supports_gpu_image_conversion
           << ", debug_utils=" << inst.debug_utils_enabled << ")";
 
   std::shared_ptr<VulkanVideoDevice> video_device(new VulkanVideoDevice(

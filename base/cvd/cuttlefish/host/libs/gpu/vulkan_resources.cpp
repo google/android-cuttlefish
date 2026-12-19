@@ -39,6 +39,19 @@
 
 namespace cuttlefish {
 
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void RecordImageBarriers(
+    const vk::raii::CommandBuffer& cmd,
+    std::span<const vk::ImageMemoryBarrier2> barriers) {
+  if (barriers.empty()) {
+    return;
+  }
+  const vk::DependencyInfo dep_info{
+      .imageMemoryBarrierCount = static_cast<uint32_t>(barriers.size()),
+      .pImageMemoryBarriers = barriers.data(),
+  };
+  cmd.pipelineBarrier2(dep_info);
+}
+
 ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<vk::raii::DeviceMemory>
 AllocateDeviceMemory(const VulkanVideoDevice& device,
                      const vk::MemoryRequirements& requirements,
@@ -151,14 +164,8 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI void MappedVulkanBuffer::Unmap() {
   }
 }
 
-ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> MappedVulkanBuffer::WriteAndFlush(
-    std::span<const uint8_t> data) {
-  CF_EXPECT_NE(device_, nullptr, "Mapped buffer has no device");
-  CF_EXPECT_NE(mapped_, nullptr, "Mapped buffer is not initialized");
-  CF_EXPECT_LE(data.size(), size_, "Write exceeds mapped buffer size");
-  if (!data.empty()) {
-    memcpy(mapped_, data.data(), data.size());
-  }
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> MappedVulkanBuffer::FlushMapped()
+    const {
   if (!host_coherent_) {
     const vk::MappedMemoryRange range{
         .memory = *memory_,
@@ -169,6 +176,41 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> MappedVulkanBuffer::WriteAndFlush(
                        "vkFlushMappedMemoryRanges"));
   }
   return {};
+}
+
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void> MappedVulkanBuffer::WriteAndFlush(
+    std::span<const uint8_t> data) {
+  CF_EXPECT_NE(device_, nullptr, "Mapped buffer has no device");
+  CF_EXPECT_NE(mapped_, nullptr, "Mapped buffer is not initialized");
+  CF_EXPECT_LE(data.size(), size_, "Write exceeds mapped buffer size");
+  if (!data.empty()) {
+    memcpy(mapped_, data.data(), data.size());
+  }
+  return FlushMapped();
+}
+
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<void>
+MappedVulkanBuffer::WriteRowsAndFlush(const uint8_t* src,
+                                      size_t src_stride_bytes, size_t row_bytes,
+                                      size_t row_count) {
+  CF_EXPECT_NE(device_, nullptr, "Mapped buffer has no device");
+  CF_EXPECT_NE(mapped_, nullptr, "Mapped buffer is not initialized");
+  CF_EXPECT_GE(src_stride_bytes, row_bytes,
+               "Source stride smaller than row size");
+  if (row_bytes > 0 && row_count > 0) {
+    CF_EXPECT_NE(src, nullptr, "Source pixel pointer is null");
+    CF_EXPECT_LE(row_bytes, size_ / row_count,
+                 "Row write exceeds mapped buffer size");
+    if (src_stride_bytes == row_bytes) {
+      memcpy(mapped_, src, row_bytes * row_count);
+    } else {
+      for (size_t row = 0; row < row_count; row++) {
+        memcpy(mapped_ + row * row_bytes, src + row * src_stride_bytes,
+               row_bytes);
+      }
+    }
+  }
+  return FlushMapped();
 }
 
 ABSL_ATTRIBUTE_NO_SANITIZE_CFI Result<std::span<const uint8_t>>
@@ -259,10 +301,10 @@ VulkanImage::VulkanImage(std::shared_ptr<VulkanVideoDevice> device,
       view_(std::move(view)),
       layer_count_(layer_count) {}
 
-ABSL_ATTRIBUTE_NO_SANITIZE_CFI void VulkanImage::RecordTransition(
-    const vk::raii::CommandBuffer& cmd, vk::ImageLayout old_layout,
-    vk::ImageLayout new_layout, VkSyncScope src, VkSyncScope dst) const {
-  const vk::ImageMemoryBarrier2 barrier{
+vk::ImageMemoryBarrier2 VulkanImage::TransitionBarrier(
+    vk::ImageLayout old_layout, vk::ImageLayout new_layout, VkSyncScope src,
+    VkSyncScope dst) const {
+  return vk::ImageMemoryBarrier2{
       .srcStageMask = src.stage,
       .srcAccessMask = src.access,
       .dstStageMask = dst.stage,
@@ -281,11 +323,15 @@ ABSL_ATTRIBUTE_NO_SANITIZE_CFI void VulkanImage::RecordTransition(
               .layerCount = layer_count_,
           },
   };
-  const vk::DependencyInfo dep_info{
-      .imageMemoryBarrierCount = 1,
-      .pImageMemoryBarriers = &barrier,
-  };
-  cmd.pipelineBarrier2(dep_info);
+}
+
+ABSL_ATTRIBUTE_NO_SANITIZE_CFI void VulkanImage::RecordTransition(
+    const vk::raii::CommandBuffer& cmd, vk::ImageLayout old_layout,
+    vk::ImageLayout new_layout, VkSyncScope src, VkSyncScope dst) const {
+  const vk::ImageMemoryBarrier2 barrier =
+      TransitionBarrier(old_layout, new_layout, src, dst);
+  RecordImageBarriers(cmd,
+                      std::span<const vk::ImageMemoryBarrier2>(&barrier, 1));
 }
 
 void VulkanImage::RecordBarrier(const vk::raii::CommandBuffer& cmd,

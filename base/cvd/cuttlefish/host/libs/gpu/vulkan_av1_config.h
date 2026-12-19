@@ -41,6 +41,11 @@ constexpr VkImageUsageFlags kVulkanAv1InputImageUsage =
 constexpr VkImageUsageFlags kVulkanAv1DpbImageUsage =
     VK_IMAGE_USAGE_VIDEO_ENCODE_DPB_BIT_KHR;
 
+// Maximum consecutive inter frames when DPB slot 0 is anchored to the latest
+// keyframe. Keeps the keyframe reference fresh and bounds the 8-bit signed AV1
+// order_hint relative distance (AV1 §5.9.2) well below 127.
+constexpr uint64_t kVulkanAv1MaxAnchoredInterFrames = 60;
+
 // Synchronization primitive mode used by per-slot frame tracking.
 enum class VulkanFrameSyncMode {
   // Prefer timeline semaphores when the device exposes them; fall back to
@@ -51,6 +56,17 @@ enum class VulkanFrameSyncMode {
   kBinary,
   // Require timeline semaphores; fail if unsupported by the device.
   kTimeline,
+};
+
+// RGBA/BGRA to NV12 image format conversion execution path.
+enum class VulkanImageConversionMode {
+  // Use the GPU compute shader when the device supports R8/R8G8 storage
+  // images; fall back to CPU libyuv conversion otherwise.
+  kAuto,
+  // Always convert RGBA/BGRA to NV12 on the CPU.
+  kCpu,
+  // Require GPU compute shader conversion; fail if unsupported by the device.
+  kGpu,
 };
 
 // Caller-facing tuning options for a Vulkan AV1 encode session. Trivially
@@ -65,6 +81,9 @@ struct VulkanAv1EncodeOptions {
   uint32_t quality_level = 3;
   // Per-slot GPU synchronization primitive mode.
   VulkanFrameSyncMode sync_mode = VulkanFrameSyncMode::kAuto;
+  // RGBA/BGRA to NV12 image format conversion path.
+  VulkanImageConversionMode image_conversion_mode =
+      VulkanImageConversionMode::kAuto;
   // Number of rotating in-flight frame slots for pipelined async encoding.
   uint32_t in_flight_slots = 2;
 };
@@ -126,6 +145,7 @@ struct VulkanVideoFormatSpec {
 // The AV1 encode capabilities the encoder branches on, read from the physical
 // device and never assumed.
 struct VulkanAv1Capabilities {
+  uint32_t vendor_id = 0;
   VkDeviceSize min_bitstream_buffer_offset_alignment = 1;
   VkDeviceSize min_bitstream_buffer_size_alignment = 1;
   VkExtent2D min_coded_extent = {};
@@ -154,6 +174,8 @@ struct VulkanAv1Capabilities {
   bool requires_gop_remaining_frames = false;
 
   bool supports_timeline_semaphore = false;
+  bool supports_gpu_image_conversion = false;
+  uint32_t max_storage_buffer_range = 0;
 
   std::vector<VulkanVideoFormatSpec> input_formats;
   std::vector<VulkanVideoFormatSpec> dpb_formats;
@@ -176,8 +198,9 @@ VkVideoEncodeRateControlModeFlagBitsKHR SelectRateControlMode(
 bool IsPacedRateControlMode(VkVideoEncodeRateControlModeFlagBitsKHR mode);
 
 // Rounds a frame size up to a common multiple of 2 (required for 4:2:0) and
-// the alignment the driver reports as codedPictureAlignment.
-VkExtent2D AlignedCodedExtent(uint32_t width, uint32_t height,
+// the alignment the driver reports as codedPictureAlignment to size backing
+// NV12 images.
+VkExtent2D AlignedImageExtent(uint32_t width, uint32_t height,
                               VkExtent2D alignment);
 
 // Settled encode plan produced by resolving caller options against hardware
@@ -186,12 +209,29 @@ VkExtent2D AlignedCodedExtent(uint32_t width, uint32_t height,
 struct VulkanAv1EncodeConfig {
   uint32_t width = 0;
   uint32_t height = 0;
+  // AV1 coded frame extent passed consistently to the sequence header,
+  // srcPictureResource, DPB picture resources, tile layout, and level check
+  // (satisfying VUID-vkCmdEncodeVideoKHR-flags-10323/10324/10325 without
+  // requiring FRAME_SIZE_OVERRIDE_BIT_KHR). Always even for 4:2:0 NV12; equals
+  // {width, height} (rounded up to even) whenever AV1's native 8-pixel block
+  // rounding already satisfies coded_picture_alignment, and padded to
+  // lcm(2, alignment) otherwise (in which case AV1 has no native crop, so
+  // receivers/decoders must handle the padded size).
   VkExtent2D coded_extent = {};
+  // Padded even extent allocated for backing NV12 input/DPB VkImages, the NV12
+  // loader, and VkVideoSessionCreateInfoKHR::maxCodedExtent.
+  VkExtent2D image_extent = {};
   uint32_t q_index = 0;
   uint32_t dpb_slots = 0;
   // False where the driver offers no single reference prediction with
   // LAST_FRAME, or fewer than two DPB slots. Every frame is then a key frame.
   bool inter_frames_supported = false;
+  // When true, DPB slot 0 stays anchored to the latest keyframe while inter
+  // frames reconstruct into slot 1, and consecutive inter frames are bounded
+  // by kVulkanAv1MaxAnchoredInterFrames. Works around an NVIDIA Blackwell
+  // VK_KHR_video_encode_av1 driver bug where inter-frame DPB reconstructions
+  // are written swizzled while reference reads expect unswizzled layout.
+  bool anchor_dpb_on_keyframe = false;
   bool use_128x128_superblock = false;
   StdVideoAV1Level level = STD_VIDEO_AV1_LEVEL_2_0;
   uint32_t tile_cols = 1;
@@ -199,6 +239,7 @@ struct VulkanAv1EncodeConfig {
   uint32_t quality_level = 0;
   uint32_t in_flight_slots = 2;
   bool use_timeline_semaphore = false;
+  bool use_gpu_image_conversion = false;
 
   // Settled rate control settings.
   VkVideoEncodeRateControlModeFlagBitsKHR rate_control_mode =

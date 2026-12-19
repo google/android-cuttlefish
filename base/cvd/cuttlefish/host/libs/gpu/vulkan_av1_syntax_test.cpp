@@ -39,6 +39,7 @@ VulkanAv1EncodeConfig Config1080p() {
       .width = 1920,
       .height = 1080,
       .coded_extent = {1920, 1088},
+      .image_extent = {1920, 1088},
       .q_index = 128,
       .dpb_slots = 2,
       .inter_frames_supported = true,
@@ -126,6 +127,40 @@ TEST(Av1DpbPingPongTest, ClampsSlotCountToAv1ReferenceFrameLimit) {
   }
 }
 
+TEST(Av1DpbPingPongTest, AnchorsInterReferenceOnKeyFrameSlotWhenEnabled) {
+  Av1DpbPingPong dpb(2, /*anchor_on_keyframe=*/true);
+
+  dpb.Commit(true, 7);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_THAT(dpb.RefOrderHints(), Each(7));
+
+  dpb.Commit(false, 8);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_EQ(dpb.RefOrderHints()[0], 7);
+  EXPECT_EQ(dpb.RefOrderHints()[1], 8);
+
+  dpb.Commit(false, 9);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 7);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(dpb.SetupSlot(false), 1);
+  EXPECT_EQ(dpb.RefOrderHints()[0], 7);
+  EXPECT_EQ(dpb.RefOrderHints()[1], 9);
+
+  EXPECT_EQ(dpb.SetupSlot(true), 0);
+  dpb.Commit(true, 10);
+  EXPECT_EQ(dpb.ReferenceSlot(), 0);
+  EXPECT_EQ(dpb.ReferenceOrderHint(), 10);
+  EXPECT_EQ(dpb.ReferenceFrameType(), STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_THAT(dpb.RefOrderHints(), Each(10));
+}
+
 TEST(VulkanRateControlChainTest, CbrSetsEqualAverageAndPeakBitrate) {
   const VulkanAv1EncodeConfig config = Config1080p();
   const VulkanRateControlChain chain(
@@ -175,6 +210,9 @@ TEST(Av1PictureInfoTest, KeyFrameRefreshesEveryBuffer) {
 
   EXPECT_EQ(std_info.frame_type, STD_VIDEO_AV1_FRAME_TYPE_KEY);
   EXPECT_EQ(std_info.order_hint, 0);
+  EXPECT_EQ(std_info.flags.render_and_frame_size_different, 1u);
+  EXPECT_EQ(std_info.render_width_minus_1, 1919u);
+  EXPECT_EQ(std_info.render_height_minus_1, 1079u);
   EXPECT_EQ(std_info.refresh_frame_flags, 0xff);
   EXPECT_THAT(std_info.ref_frame_idx, Each(-1));
   EXPECT_THAT(std_info.ref_order_hint, Each(0));
@@ -226,6 +264,31 @@ TEST(Av1PictureInfoTest, SlotInfoCarriesFrameTypeAndOrderHint) {
   EXPECT_EQ(reference.OrderHint, 6);
 }
 
+TEST(Av1PictureInfoTest, AnchoredInterFrameReferencesKeyFrameSlotInfo) {
+  Av1DpbPingPong dpb(2, /*anchor_on_keyframe=*/true);
+  dpb.Commit(/*key_frame=*/true, /*order_hint=*/5);
+  dpb.Commit(/*key_frame=*/false, /*order_hint=*/6);
+
+  const Av1PictureInfo picture(Config1080p(), dpb, /*key_frame=*/false,
+                               /*order_hint=*/7);
+
+  const StdVideoEncodeAV1PictureInfo& std_info =
+      *picture.info().pStdPictureInfo;
+  EXPECT_EQ(std_info.refresh_frame_flags, 1u << 1);
+  EXPECT_THAT(std_info.ref_frame_idx, Each(0));
+  EXPECT_EQ(picture.info().referenceNameSlotIndices[0], 0);
+
+  const StdVideoEncodeAV1ReferenceInfo& setup =
+      *picture.setup_slot_info().pStdReferenceInfo;
+  EXPECT_EQ(setup.frame_type, STD_VIDEO_AV1_FRAME_TYPE_INTER);
+  EXPECT_EQ(setup.OrderHint, 7);
+
+  const StdVideoEncodeAV1ReferenceInfo& reference =
+      *picture.reference_slot_info().pStdReferenceInfo;
+  EXPECT_EQ(reference.frame_type, STD_VIDEO_AV1_FRAME_TYPE_KEY);
+  EXPECT_EQ(reference.OrderHint, 5);
+}
+
 TEST(Av1PictureInfoTest, SetsConstantQIndexOnlyWhenRateControlDisabled) {
   VulkanAv1EncodeConfig config = Config1080p();
   config.rate_control_mode = VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR;
@@ -270,6 +333,24 @@ TEST(Av1PictureInfoTest, PopulatesMultiColumnTiles) {
   EXPECT_EQ(tile.pWidthInSbsMinus1[0], 14);
   EXPECT_EQ(tile.pMiColStarts[1], 15 * 16);
   EXPECT_EQ(tile.pWidthInSbsMinus1[1], 14);
+}
+
+TEST(Av1PictureInfoTest,
+     ClearsRenderSizeDifferentWhenCodedMatchesVisibleExtent) {
+  VulkanAv1EncodeConfig config = Config1080p();
+  config.width = 720;
+  config.height = 1348;
+  config.coded_extent = {720, 1348};
+  config.image_extent = {720, 1352};
+
+  const Av1DpbPingPong dpb(2);
+  const Av1PictureInfo picture(config, dpb, /*key_frame=*/true,
+                               /*order_hint=*/0);
+  const StdVideoEncodeAV1PictureInfo& std_info =
+      *picture.info().pStdPictureInfo;
+  EXPECT_EQ(std_info.flags.render_and_frame_size_different, 0u);
+  EXPECT_EQ(std_info.render_width_minus_1, 0u);
+  EXPECT_EQ(std_info.render_height_minus_1, 0u);
 }
 
 TEST(Av1SequenceHeaderInfoTest, FrameSizeFieldsCoverTheCodedExtent) {

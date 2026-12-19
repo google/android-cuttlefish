@@ -74,11 +74,12 @@ struct VulkanAv1SessionCallbacks {
 
 // Hardware AV1 encoder built on VK_KHR_video_encode_av1.
 //
-// Takes packed 4-byte RGBA frames and converts them to NV12 on the host. Uses
-// a rotating ring of per-frame GPU resources and a dedicated completion worker
-// thread so submission overlaps with GPU encoding and bitstream readback.
-// Submission methods (`EncodeFrameAsync`, `Flush`, `StopAndDrain`) are called
-// from one producer thread.
+// Takes packed 4-byte RGBA/BGRA frames and converts them to NV12 using a
+// compute shader when supported by the device (or libyuv on the host
+// otherwise). Uses a rotating ring of per-frame GPU resources and a dedicated
+// completion worker thread so submission overlaps with GPU encoding and
+// bitstream readback. Submission methods (`EncodeFrameAsync`, `Flush`,
+// `StopAndDrain`) are called from one producer thread.
 class VulkanAv1EncodeSession {
  public:
   static Result<std::unique_ptr<VulkanAv1EncodeSession>> Create(
