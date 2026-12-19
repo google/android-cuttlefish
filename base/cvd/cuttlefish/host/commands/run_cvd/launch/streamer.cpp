@@ -51,14 +51,14 @@ namespace {
 // TODO(b/522400327): Consolidate port definitions in one place.
 constexpr int kOperatorHttpsPort = 1443;
 
-SharedFD CreateUnixInputServer(const std::string& path) {
-  auto server =
-      SharedFD::SocketLocalServer(path.c_str(), false, SOCK_STREAM, 0666);
-  if (!server->IsOpen()) {
-    LOG(ERROR) << "Unable to create unix input server: " << server->StrError();
+Fd CreateUnixInputServer(const std::string& path) {
+  Result<Fd, int> server =
+      Fd::SocketLocalServer(path, false, SOCK_STREAM, 0666);
+  if (!server.has_value()) {
+    LOG(ERROR) << "Unable to create unix input server: " << server.error();
     return {};
   }
-  return server;
+  return std::move(*server);
 }
 
 std::vector<Command> LaunchCustomActionServers(
@@ -136,17 +136,15 @@ Result<std::optional<StreamerSockets>> StreamerSockets::Create(
 
   SharedFD display_server;
   if (instance.enable_display_server()) {
-    display_server = SharedFD::SocketLocalServer(
-        instance.DisplayServerSocketPath(), false, SOCK_SEQPACKET, 0666);
-    CF_EXPECT(display_server->IsOpen(), display_server->StrError());
+    display_server = CF_EXPECT(Fd::SocketLocalServer(
+        instance.DisplayServerSocketPath(), false, SOCK_SEQPACKET, 0666));
   }
 
   SharedFD audio_server;
   if (instance.enable_audio()) {
     const std::string path = config.ForDefaultInstance().audio_server_path();
     audio_server =
-        SharedFD::SocketLocalServer(path, false, SOCK_SEQPACKET, 0666);
-    CF_EXPECT(audio_server->IsOpen(), audio_server->StrError());
+        CF_EXPECT(Fd::SocketLocalServer(path, false, SOCK_SEQPACKET, 0666));
   }
 
   return StreamerSockets(std::move(input_paths), std::move(frames_server),
