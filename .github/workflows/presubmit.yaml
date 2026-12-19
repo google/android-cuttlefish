@@ -253,16 +253,16 @@ jobs:
       uses: ./.github/actions/mount-bazel-cache
       with:
         action-name: "run-cvd-unit-tests"
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
         include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
     - name: Run cvd unit tests
       uses: ./.github/actions/run-cvd-unit-tests
       with:
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
     - name: Upload test logs
       if: always()
       uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
