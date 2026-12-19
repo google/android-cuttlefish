@@ -28,6 +28,7 @@
 #include <rtc_base/time_utils.h>
 
 #include "cuttlefish/host/frontend/webrtc/audio_mixer.h"
+#include "cuttlefish/host/frontend/webrtc/audio_tap.h"
 #include "cuttlefish/host/frontend/webrtc/pcm_volume.h"
 
 namespace cuttlefish {
@@ -352,10 +353,10 @@ AudioHandler::AudioHandler(
     std::shared_ptr<webrtc_streaming::AudioSink> audio_sink,
     std::shared_ptr<webrtc_streaming::AudioSource> audio_source,
     const std::vector<AudioStreamSettings>& stream_settings,
-    const AudioMixerSettings& mixer_settings)
+    const AudioMixerSettings& mixer_settings, std::string tap_dir)
     : AudioHandler(std::move(audio_server), std::move(audio_sink),
                    std::move(audio_source), nullptr, stream_settings,
-                   mixer_settings) {}
+                   mixer_settings, std::move(tap_dir)) {}
 
 AudioHandler::AudioHandler(
     std::unique_ptr<AudioServer> audio_server,
@@ -363,13 +364,16 @@ AudioHandler::AudioHandler(
     std::shared_ptr<webrtc_streaming::AudioSource> audio_source,
     std::shared_ptr<webrtc_streaming::AudioSource> virtual_tuner_source,
     const std::vector<AudioStreamSettings>& stream_settings,
-    const AudioMixerSettings& mixer_settings)
+    const AudioMixerSettings& mixer_settings, std::string tap_dir)
     : audio_server_(std::move(audio_server)),
       capture_sources_(stream_settings.size()),
       stream_descs_(stream_settings.size()),
       chmaps_(stream_descs_.size()),
       audio_mixer_(
-          std::make_unique<AudioMixer>(std::move(audio_sink), mixer_settings)) {
+          std::make_unique<AudioMixer>(std::move(audio_sink), mixer_settings)),
+      audio_tap_(tap_dir.empty()
+                     ? nullptr
+                     : std::make_unique<AudioTap>(std::move(tap_dir))) {
   streams_ = std::vector<virtio_snd_pcm_info>(stream_descs_.size());
   std::vector<AudioStreamSettings> sorted_settings = stream_settings;
   std::stable_sort(
@@ -389,6 +393,7 @@ AudioHandler::AudioHandler(
           << "A stream is marked virtual_tuner, but no virtual tuner source "
              "was given";
       capture_sources_[stream_id] = virtual_tuner_source;
+      stream_descs_[stream_id].is_virtual_tuner = true;
     } else if (settings.direction == AudioStreamSettings::Direction::Capture) {
       capture_sources_[stream_id] = audio_source;
     }
@@ -552,6 +557,9 @@ void AudioHandler::StopStream(StreamControlCommand& cmd) {
     stream_desc.holding_buffer.clear();
   }
   audio_mixer_->OnStreamStopped(cmd.stream_id());
+  if (audio_tap_) {
+    audio_tap_->OnStreamStopped(cmd.stream_id());
+  }
   cmd.Reply(AudioStatus::VIRTIO_SND_S_OK);
 }
 
@@ -730,20 +738,23 @@ void AudioHandler::OnPlaybackBuffer(TxBuffer buffer) {
   uint32_t sample_rate = 0;
   uint8_t channels = 0;
   uint8_t bits_per_channel = 0;
+  uint8_t format = 0;
   float volume = 0;
   float fade = 0;
   float balance = 0;
   bool ducked = false;
+  bool muted = false;
   {
     auto& stream_desc = stream_descs_[stream_id];
     std::lock_guard<std::mutex> lock(stream_desc.mtx);
 
     volume = stream_desc.volume.GetCurrentVolumeLevel();
+    muted = stream_desc.muted;
 
     // A buffer may be received for an inactive stream if we were slow to
     // process it and the other side stopped the stream. Quietly ignore it in
     // that case
-    if (!stream_desc.active || stream_desc.muted || volume == 0) {
+    if (!stream_desc.active) {
       buffer.SendStatus(AudioStatus::VIRTIO_SND_S_OK, 0, buffer.len());
       return;
     }
@@ -751,13 +762,32 @@ void AudioHandler::OnPlaybackBuffer(TxBuffer buffer) {
     sample_rate = stream_desc.sample_rate;
     channels = stream_desc.channels;
     bits_per_channel = stream_desc.bits_per_sample;
+    format = stream_desc.format;
     fade = stream_desc.fade;
     balance = stream_desc.balance;
     ducked = stream_desc.ducked;
   }
-  audio_mixer_->OnPlayback(stream_id, sample_rate, channels, bits_per_channel,
-                           volume, fade, balance, ducked, buffer.get(),
-                           buffer.len());
+  const bool silenced = muted || volume == 0;
+  if (!silenced) {
+    audio_mixer_->OnPlayback(stream_id, sample_rate, channels, bits_per_channel,
+                             volume, fade, balance, ducked, buffer.get(),
+                             buffer.len());
+  }
+  if (audio_tap_ && audio_tap_->WantsPlayback()) {
+    const uint8_t* tap_data = buffer.get();
+    std::vector<uint8_t> local_scratch;
+    if (silenced) {
+      local_scratch.assign(buffer.len(), 0);
+      tap_data = local_scratch.data();
+    } else if (volume < 1.0f) {
+      local_scratch.assign(buffer.get(), buffer.get() + buffer.len());
+      ApplyPcmVolume(format, local_scratch.data(), local_scratch.size(),
+                     volume);
+      tap_data = local_scratch.data();
+    }
+    audio_tap_->OnPlayback(stream_id, sample_rate, channels, bits_per_channel,
+                           tap_data, buffer.len());
+  }
   buffer.SendStatus(AudioStatus::VIRTIO_SND_S_OK, 0, buffer.len());
 }
 
@@ -778,12 +808,39 @@ void AudioHandler::OnCaptureBuffer(RxBuffer buffer) {
   }
 
   StreamDesc& stream_desc = stream_descs_[stream_id];
+  bool active = false;
+  bool is_virtual_tuner = false;
+  uint32_t sample_rate = 0;
+  uint8_t channels = 0;
+  uint8_t bits_per_sample = 0;
   {
     std::lock_guard<std::mutex> lock(stream_desc.mtx);
+    active = stream_desc.active;
+    is_virtual_tuner = stream_desc.is_virtual_tuner;
+    sample_rate = stream_desc.sample_rate;
+    channels = stream_desc.channels;
+    bits_per_sample = stream_desc.bits_per_sample;
+    volume = stream_desc.volume.GetCurrentVolumeLevel();
+    is_muted_by_control = stream_desc.muted;
+    format = stream_desc.format;
+  }
+  // A buffer may be received for an inactive stream if we were slow to
+  // process it and the other side stopped the stream. Quietly ignore it in
+  // that case.
+  if (!active) {
+    buffer.SendStatus(AudioStatus::VIRTIO_SND_S_OK, 0, buffer.len());
+    return;
+  }
 
-    // A buffer may be received for an inactive stream if we were slow to
-    // process it and the other side stopped the stream. Quietly ignore it in
-    // that case.
+  const bool filled_by_tap =
+      audio_tap_ != nullptr && !is_virtual_tuner &&
+      audio_tap_->FillCapture(stream_id, rx_buffer, buffer.len(), sample_rate,
+                              channels, bits_per_sample);
+  if (filled_by_tap) {
+    bytes_read = buffer.len();
+  } else {
+    std::lock_guard<std::mutex> lock(stream_desc.mtx);
+
     if (!stream_desc.active) {
       buffer.SendStatus(AudioStatus::VIRTIO_SND_S_OK, 0, buffer.len());
       return;

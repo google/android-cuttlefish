@@ -21,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -32,6 +33,8 @@
 
 namespace cuttlefish {
 
+class AudioTap;
+
 class AudioHandler : public AudioServerExecutor {
   struct StreamDesc {
     std::mutex mtx;
@@ -41,6 +44,7 @@ class AudioHandler : public AudioServerExecutor {
     uint8_t bits_per_sample = 0;
     uint8_t channels = 0;
     bool active = false;
+    bool is_virtual_tuner = false;
 
     // Controls
     struct Volume {
@@ -78,7 +82,8 @@ class AudioHandler : public AudioServerExecutor {
                std::shared_ptr<webrtc_streaming::AudioSink> audio_sink,
                std::shared_ptr<webrtc_streaming::AudioSource> audio_source,
                const std::vector<AudioStreamSettings>& stream_settings,
-               const AudioMixerSettings& mixer_settings);
+               const AudioMixerSettings& mixer_settings,
+               std::string tap_dir = "");
   // Feeds the capture stream marked `virtual_tuner` from `virtual_tuner_source`
   // instead of `audio_source`.
   AudioHandler(
@@ -87,7 +92,7 @@ class AudioHandler : public AudioServerExecutor {
       std::shared_ptr<webrtc_streaming::AudioSource> audio_source,
       std::shared_ptr<webrtc_streaming::AudioSource> virtual_tuner_source,
       const std::vector<AudioStreamSettings>& stream_settings,
-      const AudioMixerSettings& mixer_settings);
+      const AudioMixerSettings& mixer_settings, std::string tap_dir = "");
   ~AudioHandler() override;
 
   void Start();
@@ -126,5 +131,6 @@ class AudioHandler : public AudioServerExecutor {
   std::vector<virtio_snd_ctl_info> controls_;
   std::vector<ControlDesc> controls_to_streams_map_;
   std::unique_ptr<AudioMixer> audio_mixer_;
+  std::unique_ptr<AudioTap> audio_tap_;
 };
 }  // namespace cuttlefish
