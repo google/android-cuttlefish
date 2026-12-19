@@ -74,6 +74,7 @@ cf_cc_library(
     deps = [
         ":libcuttlefish_webrtc_audio_mixer",
         ":libcuttlefish_webrtc_audio_settings",
+        ":libcuttlefish_webrtc_pcm_volume",
         "//cuttlefish/host/frontend/webrtc/libcommon:audio_source",
         "//cuttlefish/host/frontend/webrtc/libdevice:audio_sink",
         "//cuttlefish/host/libs/audio_connector",
@@ -145,6 +146,24 @@ cf_cc_library(
     name = "libcuttlefish_webrtc_audio_settings",
     hdrs = ["audio_settings.h"],
     deps = ["//cuttlefish/host/libs/audio:channel_layout"],
+)
+
+cf_cc_library(
+    name = "libcuttlefish_webrtc_pcm_volume",
+    srcs = ["pcm_volume.cpp"],
+    hdrs = ["pcm_volume.h"],
+    deps = [
+        "//cuttlefish/host/libs/audio_connector",
+    ],
+)
+
+cf_cc_test(
+    name = "pcm_volume_test",
+    srcs = ["pcm_volume_test.cpp"],
+    deps = [
+        ":libcuttlefish_webrtc_pcm_volume",
+        "//cuttlefish/host/libs/audio_connector",
+    ],
 )
 
 cf_cc_library(

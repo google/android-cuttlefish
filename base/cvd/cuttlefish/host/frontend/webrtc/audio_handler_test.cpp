@@ -61,7 +61,14 @@ class FakeAudioSource : public webrtc_streaming::AudioSource {
                        int samples_per_channel, int num_channels,
                        int sample_rate, bool& muted) override {
     ++pull_count_;
-    muted = false;
+    if (fail_) {
+      muted = false;
+      return -1;
+    }
+    muted = muted_;
+    if (muted_) {
+      return 0;
+    }
     int16_t* samples = static_cast<int16_t*>(data);
     for (int i = 0; i < samples_per_channel * num_channels; ++i) {
       samples[i] = sample_;
@@ -71,11 +78,15 @@ class FakeAudioSource : public webrtc_streaming::AudioSource {
 
   void Reset() override { ++reset_count_; }
 
+  void set_muted(bool muted) { muted_ = muted; }
+  void set_fail(bool fail) { fail_ = fail; }
   int pull_count() const { return pull_count_; }
   int reset_count() const { return reset_count_; }
 
  private:
   const int16_t sample_;
+  bool muted_ = false;
+  bool fail_ = false;
   int pull_count_ = 0;
   int reset_count_ = 0;
 };
@@ -191,6 +202,75 @@ TEST(AudioHandlerCaptureTest, LeftoverLargerThanBufferStaysInBounds) {
     EXPECT_EQ(CaptureSized(*handler, kFirstCaptureStreamId, small),
               std::vector<int16_t>(small / sizeof(int16_t), kDefaultSample));
   }
+}
+
+TEST(AudioHandlerCaptureTest, SignedS16CaptureVolumePreservesSign) {
+  constexpr int16_t kNegativeSample = -10000;
+  constexpr AudioStreamSettings::VolumeControl kVolume = {
+      .min = 0, .max = 100, .step = 1};
+  const std::vector<AudioStreamSettings> settings = {
+      {
+          .id = 0,
+          .direction = AudioStreamSettings::Direction::Capture,
+          .master_volume_control = kVolume,
+      },
+  };
+  const std::shared_ptr<FakeAudioSource> source =
+      std::make_shared<FakeAudioSource>(kNegativeSample);
+  const std::unique_ptr<AudioHandler> handler = CreateHandler(source, settings);
+  ConfigureAndStart(*handler, kFirstCaptureStreamId);
+
+  virtio_snd_ctl_value val{};
+  val.value.integer[0] = Le32(50);
+  ControlCommand write_vol(AudioCommandType::VIRTIO_SND_R_CTL_WRITE, 0, &val);
+  handler->OnControlCommand(write_vol);
+  ASSERT_EQ(write_vol.status(), AudioStatus::VIRTIO_SND_S_OK);
+
+  EXPECT_EQ(Capture(*handler, kFirstCaptureStreamId),
+            std::vector<int16_t>(kSamplesPer10Ms * kChannels, -5000));
+}
+
+TEST(AudioHandlerCaptureTest, MutedAndErrorSub10MsClearHoldingBuffer) {
+  const std::shared_ptr<FakeAudioSource> source =
+      std::make_shared<FakeAudioSource>(kDefaultSample);
+  source->set_muted(true);
+  const std::unique_ptr<AudioHandler> handler =
+      CreateHandler(source, StreamSettings(/*virtual_tuner=*/false));
+  ConfigureAndStart(*handler, kFirstCaptureStreamId);
+
+  const size_t small = k10MsBytes / 5;  // 2 ms (384 bytes)
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_EQ(CaptureSized(*handler, kFirstCaptureStreamId, small),
+              std::vector<int16_t>(small / sizeof(int16_t), 0));
+  }
+
+  source->set_muted(false);
+  EXPECT_EQ(CaptureSized(*handler, kFirstCaptureStreamId, small),
+            std::vector<int16_t>(small / sizeof(int16_t), kDefaultSample));
+
+  // Clear holding buffer on StopStream so subsequent capture starts fresh.
+  StreamControlCommand stop_cmd(AudioCommandType::VIRTIO_SND_R_PCM_STOP,
+                                kFirstCaptureStreamId);
+  handler->StopStream(stop_cmd);
+  ASSERT_EQ(stop_cmd.status(), AudioStatus::VIRTIO_SND_S_OK);
+  StartStream(*handler, kFirstCaptureStreamId);
+
+  source->set_fail(true);
+  EXPECT_EQ(CaptureSized(*handler, kFirstCaptureStreamId, small),
+            std::vector<int16_t>(small / sizeof(int16_t), 0));
+}
+
+TEST(AudioHandlerCaptureTest, OutOfBoundsStreamIdReturnsBadMsg) {
+  const std::unique_ptr<AudioHandler> handler =
+      CreateHandler(std::make_shared<FakeAudioSource>(kDefaultSample),
+                    StreamSettings(/*virtual_tuner=*/false));
+  std::vector<uint8_t> shm(k10MsBytes, 0);
+  AudioStatus status = AudioStatus::NOT_SET;
+  RxBuffer buffer(virtio_snd_pcm_xfer{.stream_id = Le32(999)}, shm.data(),
+                  shm.size(),
+                  [&status](AudioStatus s, uint32_t, uint32_t) { status = s; });
+  handler->OnCaptureBuffer(std::move(buffer));
+  EXPECT_EQ(status, AudioStatus::VIRTIO_SND_S_BAD_MSG);
 }
 
 TEST(AudioHandlerRoutingTest, TunerStreamUsesTunerSource) {
