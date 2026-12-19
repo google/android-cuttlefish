@@ -603,7 +603,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_INT_VALUE(refresh_rate_hz));
   std::vector<std::string> overlays_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(overlays));
-  MemoryMbFlag memory_mb_values = CF_EXPECT(MemoryMbFlag::FromGlobalGflags());
+  const MemoryMbFlag memory_mb_values =
+      CF_EXPECT(MemoryMbFlag::FromGlobalGflags(guest_configs));
   std::vector<int> camera_server_port_vec =
       CF_EXPECT(GET_FLAG_INT_VALUE(camera_server_port));
   std::vector<int> vsock_guest_cid_vec =
@@ -1204,11 +1205,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     }
     instance.set_touchpad_configs(instance_touchpad_configs);
 
-    const int memory_mb =
-        memory_mb_values.IsDefaultForIndex(instance_index) &&
-                guest_configs[instance_index].memory_mb.has_value()
-            ? *guest_configs[instance_index].memory_mb
-            : memory_mb_values.ForIndex(instance_index);
+    const int memory_mb = memory_mb_values.ForIndex(instance_index);
     instance.set_memory_mb(memory_mb);
     instance.set_ddr_mem_mb(memory_mb * 1.2);
     CF_EXPECT(

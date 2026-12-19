@@ -16,6 +16,8 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 
+#include <stddef.h>
+
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,6 +27,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/result/result.h"
 
 DEFINE_string(memory_mb, std::to_string(CF_DEFAULTS_MEMORY_MB),
@@ -37,9 +40,26 @@ constexpr char kFlagName[] = "memory_mb";
 
 }  // namespace
 
-Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags() {
-  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
+Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
+    const std::vector<GuestConfig>& guest_configs) {
+  const gflags::CommandLineFlagInfo flag_info =
+      gflags::GetCommandLineFlagInfoOrDie(kFlagName);
   FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
+  CF_EXPECT(!result.values.empty());
+  CF_EXPECT_EQ(result.values.size(), result.is_default_values.size());
+
+  const int default_or_first = result.values[0];
+  const bool first_is_default = result.is_default_values[0];
+  if (guest_configs.size() > result.values.size()) {
+    result.values.resize(guest_configs.size(), default_or_first);
+    result.is_default_values.resize(guest_configs.size(), first_is_default);
+  }
+  for (size_t i = 0; i < guest_configs.size(); ++i) {
+    if (result.is_default_values[i] && guest_configs[i].memory_mb.has_value()) {
+      result.values[i] = *guest_configs[i].memory_mb;
+    }
+  }
+
   return MemoryMbFlag(std::move(result.values), result.is_default,
                       std::move(result.is_default_values));
 }

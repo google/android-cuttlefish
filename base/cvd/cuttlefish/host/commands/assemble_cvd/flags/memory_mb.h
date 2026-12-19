@@ -19,13 +19,15 @@
 #include <vector>
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
+#include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 
 class MemoryMbFlag : public FlagBase<int> {
  public:
-  static Result<MemoryMbFlag> FromGlobalGflags();
+  static Result<MemoryMbFlag> FromGlobalGflags(
+      const std::vector<GuestConfig>& guest_configs);
   ~MemoryMbFlag() override = default;
 
  private:

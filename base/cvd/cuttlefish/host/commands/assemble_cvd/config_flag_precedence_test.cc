@@ -157,7 +157,7 @@ TEST_F(ConfigFlagPrecedenceTest, AsymmetricMultiInstancePresetsPadWithUnset) {
   EXPECT_TRUE(sdcard->ForIndex(1));
   EXPECT_FALSE(sdcard->ForIndex(2));
 
-  Result<MemoryMbFlag> mem = MemoryMbFlag::FromGlobalGflags();
+  Result<MemoryMbFlag> mem = MemoryMbFlag::FromGlobalGflags({});
   ASSERT_THAT(mem, IsOk());
   EXPECT_EQ(mem->ForIndex(0), 4096);
   EXPECT_EQ(mem->ForIndex(1), 8192);
