@@ -7,5 +7,8 @@ git_repository(
     #commit = "998d2a2e81e11043781672494dc3d294c1ecfce0",
     #remote = "https://gitlab.freedesktop.org/mesa/drm.git",
     commit = "1c7cae39b08a4d34d04d6fe45186e94cab266aa2",
+    # Remove AOSP's stale checked-in copy so --spawn_strategy=local uses the
+    # gen_generated_static_table_fourcc_h output instead.
+    patch_cmds = ["rm -f generated_static_table_fourcc.h"],
     remote = "https://android.googlesource.com/platform/external/libdrm.git",
 )

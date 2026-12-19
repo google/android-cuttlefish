@@ -1,3 +1,13 @@
+diff --git a/REPO.bazel b/REPO.bazel
+new file mode 100644
+--- /dev/null
++++ b/REPO.bazel
+@@ -0,0 +1,5 @@
++# Bazel 9 passes the `includes` attribute of cc_library and cc_binary with -I
++# instead of -isystem (https://github.com/bazelbuild/bazel/pull/25750).
++# Keep the Bazel 8 behavior: headers in src/core/ext/upb-gen and
++# src/core/ext/upbdefs-gen must not take precedence over generated headers.
++repo(features = ["system_include_paths"])
 diff --git a/bazel/grpc_build_system.bzl b/bazel/grpc_build_system.bzl
 index 6902271..027d14a 100644
 --- a/bazel/grpc_build_system.bzl
