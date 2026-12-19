@@ -15,10 +15,18 @@
  */
 #pragma once
 
+#include <stddef.h>
+
+#include <array>
+#include <functional>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "absl/strings/string_view.h"
+
+#include "cuttlefish/common/libs/utils/contains.h"
 #include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
@@ -49,12 +57,47 @@ class ArgsWithAppliedConfig {
     return applied_configs_;
   }
 
+  // True when --config was explicitly passed rather than inferred from
+  // android-info.txt / default.
+  bool HasExplicitConfigFlag() const { return has_explicit_config_flag_; }
+
+  // Non-gflag flags handled per-instance (display, display0..3, touchpad),
+  // kept separate from `Args()` so they do not mix with explicit CLI flags or
+  // leak across sibling instances.
+  static bool IsPerInstancePresetFlag(absl::string_view flag) {
+    static constexpr std::array kFlags = {
+        "display", "display0", "display1", "display2", "display3", "touchpad",
+    };
+    return Contains(kFlags, flag);
+  }
+
   // Per-instance `--flag=value` args loaded from cvd_config_<preset>.json for
-  // flags handled per-instance (display, display0..3, touchpad), kept separate
-  // from `Args()` so they do not mix with explicit CLI flags or leak across
-  // sibling instances.
-  const std::vector<std::vector<std::string>>& PerInstancePresetArgs() const {
-    return per_instance_preset_args_;
+  // flags handled per-instance (display, display0..3, touchpad).
+  std::vector<std::vector<std::string>> PerInstancePresetArgs() const {
+    std::vector<std::vector<std::string>> result;
+    result.reserve(per_instance_preset_flags_.size());
+    for (const auto& instance_flags : per_instance_preset_flags_) {
+      std::vector<std::string> instance_args;
+      for (const auto& [flag, value] : instance_flags) {
+        if (IsPerInstancePresetFlag(flag)) {
+          instance_args.push_back("--" + flag + "=" + value);
+        }
+      }
+      result.push_back(std::move(instance_args));
+    }
+    return result;
+  }
+
+  // True if --config was explicitly passed and instance `instance_index`'s
+  // preset file specified `flag`.
+  bool HasExplicitPresetFlag(size_t instance_index,
+                             absl::string_view flag) const {
+    if (!has_explicit_config_flag_ || per_instance_preset_flags_.empty()) {
+      return false;
+    }
+    const size_t idx =
+        instance_index < per_instance_preset_flags_.size() ? instance_index : 0;
+    return per_instance_preset_flags_[idx].contains(flag);
   }
 
  private:
@@ -64,14 +107,19 @@ class ArgsWithAppliedConfig {
 
   ArgsWithAppliedConfig(
       std::vector<std::string> args, std::vector<std::string> applied_configs,
-      std::vector<std::vector<std::string>> per_instance_preset_args)
+      bool has_explicit_config_flag,
+      std::vector<std::map<std::string, std::string, std::less<>>>
+          per_instance_preset_flags)
       : args_(std::move(args)),
         applied_configs_(std::move(applied_configs)),
-        per_instance_preset_args_(std::move(per_instance_preset_args)) {}
+        has_explicit_config_flag_(has_explicit_config_flag),
+        per_instance_preset_flags_(std::move(per_instance_preset_flags)) {}
 
   std::vector<std::string> args_;
   std::vector<std::string> applied_configs_;
-  std::vector<std::vector<std::string>> per_instance_preset_args_;
+  bool has_explicit_config_flag_ = false;
+  std::vector<std::map<std::string, std::string, std::less<>>>
+      per_instance_preset_flags_;
 };
 
 }  // namespace cuttlefish

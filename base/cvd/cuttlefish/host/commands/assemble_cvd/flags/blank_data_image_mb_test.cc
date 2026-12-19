@@ -21,19 +21,33 @@
 #include "gflags/gflags.h"
 #include "gtest/gtest.h"
 
+#include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
+#include "cuttlefish/host/libs/config/apply_config_flags.h"
+#include "cuttlefish/host/libs/config/args_with_applied_config.h"
 #include "cuttlefish/result/assert.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
 namespace {
 
+Result<ArgsWithAppliedConfig> DefaultAppliedArgs() {
+  const gflags::FlagSaver saver;
+  CF_EXPECT(!gflags::SetCommandLineOption("system_image_dir", "/nonexistent")
+                 .empty());
+  const SystemImageDirFlag sys_dir =
+      CF_EXPECT(SystemImageDirFlag::FromGlobalGflags());
+  return ApplyConfigFlags(sys_dir, {});
+}
+
 TEST(BlankDataImageMbFlagTest, MultiInstanceDefaults) {
   const gflags::FlagSaver saver;
+  const ArgsWithAppliedConfig applied = CF_ASSERT(DefaultAppliedArgs());
   std::vector<GuestConfig> guest_configs(2);
   guest_configs[1].blank_data_image_mb = 16384;
 
   const BlankDataImageMbFlag flag =
-      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs));
+      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs, applied));
   EXPECT_EQ(flag.ForIndex(0), 8192);
   EXPECT_EQ(flag.ForIndex(1), 16384);
   EXPECT_TRUE(flag.IsDefault());
@@ -41,6 +55,7 @@ TEST(BlankDataImageMbFlagTest, MultiInstanceDefaults) {
 
 TEST(BlankDataImageMbFlagTest, ExplicitSingleValueOverridesAllInstances) {
   const gflags::FlagSaver saver;
+  const ArgsWithAppliedConfig applied = CF_ASSERT(DefaultAppliedArgs());
   ASSERT_FALSE(
       gflags::SetCommandLineOption("blank_data_image_mb", "4096").empty());
   std::vector<GuestConfig> guest_configs(2);
@@ -48,7 +63,7 @@ TEST(BlankDataImageMbFlagTest, ExplicitSingleValueOverridesAllInstances) {
   guest_configs[1].blank_data_image_mb = 16384;
 
   const BlankDataImageMbFlag flag =
-      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs));
+      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs, applied));
   EXPECT_EQ(flag.ForIndex(0), 4096);
   EXPECT_EQ(flag.ForIndex(1), 4096);
   EXPECT_FALSE(flag.IsDefault());
@@ -56,6 +71,7 @@ TEST(BlankDataImageMbFlagTest, ExplicitSingleValueOverridesAllInstances) {
 
 TEST(BlankDataImageMbFlagTest, UnsetAndPartialFlagListFallback) {
   const gflags::FlagSaver saver;
+  const ArgsWithAppliedConfig applied = CF_ASSERT(DefaultAppliedArgs());
   ASSERT_FALSE(gflags::SetCommandLineOption("blank_data_image_mb", "unset,2048")
                    .empty());
   std::vector<GuestConfig> guest_configs(3);
@@ -63,7 +79,7 @@ TEST(BlankDataImageMbFlagTest, UnsetAndPartialFlagListFallback) {
   guest_configs[1].blank_data_image_mb = 16384;
 
   const BlankDataImageMbFlag flag =
-      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs));
+      CF_ASSERT(BlankDataImageMbFlag::FromGlobalGflags(guest_configs, applied));
   EXPECT_EQ(flag.ForIndex(0), 16384);
   EXPECT_EQ(flag.ForIndex(1), 2048);
   EXPECT_EQ(flag.ForIndex(2), 8192);

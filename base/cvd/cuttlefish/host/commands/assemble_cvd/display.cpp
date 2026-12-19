@@ -15,6 +15,7 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -70,6 +71,49 @@ bool DisplaysConfigsFragment::Deserialize(const Json::Value& json) {
 
   configs_ = std::move(displays_configs);
   return true;
+}
+
+std::vector<CuttlefishConfig::DisplayConfig> ResolveDisplayConfigs(
+    const DisplayConfigInputs& inputs) {
+  auto warn_if_explicit_xy = [&]() {
+    if (inputs.explicit_xy_res) {
+      LOG(WARNING) << "Ignoring --x_res and --y_res when --display specified.";
+    }
+  };
+
+  if (!inputs.proto_displays.empty()) {
+    warn_if_explicit_xy();
+    return {inputs.proto_displays.begin(), inputs.proto_displays.end()};
+  }
+  if (!inputs.cli_displays.empty()) {
+    warn_if_explicit_xy();
+    return {inputs.cli_displays.begin(), inputs.cli_displays.end()};
+  }
+  if (inputs.explicit_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (inputs.explicit_config_preset && !inputs.preset_displays.empty()) {
+    return {inputs.preset_displays.begin(), inputs.preset_displays.end()};
+  }
+  if (inputs.explicit_config_xy_res) {
+    if (inputs.fallback_xy_res.has_value()) {
+      return {*inputs.fallback_xy_res};
+    }
+    return {};
+  }
+  if (!inputs.guest_displays.empty()) {
+    return {inputs.guest_displays.begin(), inputs.guest_displays.end()};
+  }
+  if (!inputs.preset_displays.empty()) {
+    return {inputs.preset_displays.begin(), inputs.preset_displays.end()};
+  }
+  if (inputs.fallback_xy_res.has_value()) {
+    return {*inputs.fallback_xy_res};
+  }
+  return {};
 }
 
 }  // namespace cuttlefish
