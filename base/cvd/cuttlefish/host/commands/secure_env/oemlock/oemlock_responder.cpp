@@ -94,7 +94,7 @@ Result<void> OemLockResponder::ProcessMessage() {
     VLOG(0) << "Sending oemlock response";
     CF_EXPECTF(channel_.SendResponse(*message),
                "Could not answer to {} request",
-               reinterpret_cast<uint32_t>(request->command));
+               static_cast<uint32_t>(request->command));
   }
 
   return {};
