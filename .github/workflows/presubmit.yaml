@@ -240,7 +240,7 @@ jobs:
       with:
         name: cvd-unit-tests-logs
         path: base/cvd/bazel-out/k8-fastbuild/testlogs
-  bazel-9-readiness:
+  bazel-8-compatibility:
     needs: [detect-changes]
     if: ${{ needs.detect-changes.outputs.non-changelog == 'true' }}
     runs-on: ubuntu-22.04-64core
@@ -253,21 +253,21 @@ jobs:
       uses: ./.github/actions/mount-bazel-cache
       with:
         action-name: "run-cvd-unit-tests"
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
         include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
     - name: Run cvd unit tests
       uses: ./.github/actions/run-cvd-unit-tests
       with:
-        bazel-version: "9.3.3"
+        bazel-version: "8.9.0"
     - name: Upload test logs
       if: always()
       uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
       with:
-        name: bazel-9-readiness-logs
+        name: bazel-8-compatibility-logs
         path: base/cvd/bazel-out/k8-fastbuild/testlogs
   build-debian-package-amd64:
     runs-on: ubuntu-22.04
@@ -566,7 +566,7 @@ jobs:
       - run-frontend-unit-tests
       - run-frontend-api-documentation-check
       - run-cvd-unit-tests
-      - bazel-9-readiness
+      - bazel-8-compatibility
       - build-debian-package-amd64
       - build-debian-package-arm64
       - build-docker-image-amd64

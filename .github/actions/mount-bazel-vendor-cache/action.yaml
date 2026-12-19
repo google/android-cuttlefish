@@ -5,9 +5,9 @@ description: >
   Populated by tools/buildutils/vendor_git_repos.sh. See b/574473449.
 inputs:
   bazel-version:
-    description: 'Bazel version for keying the vendor cache. Marker digests and layout can differ across releases.'
+    description: 'Bazel version for keying the vendor cache. Marker digests and layout can differ across releases. Defaults to base/cvd/.bazelversion.'
     required: false
-    default: "8"
+    default: ""
   writable:
     description: 'Save the cache on a miss. Only the cache update on main should write.'
     required: false
@@ -18,8 +18,9 @@ runs:
   - name: Generate vendor cache key
     id: vendor-cache-key
     run: |
-      echo "VENDOR_CACHE_KEY_PREFIX=${{ runner.os }}-${{ runner.arch }}-bazel-vendor-${INPUTS_BAZEL_VERSION}" >> "$GITHUB_OUTPUT"
-      echo "VENDOR_DEPS_HASH=${{ hashFiles('base/cvd/MODULE.bazel', 'base/cvd/build_external/**/*.MODULE.bazel', 'base/cvd/build_external/**/*.patch') }}" >> "$GITHUB_OUTPUT"
+      BAZEL_VERSION="${INPUTS_BAZEL_VERSION:-$(tr -d '[:space:]' < base/cvd/.bazelversion)}"
+      echo "VENDOR_CACHE_KEY_PREFIX=${{ runner.os }}-${{ runner.arch }}-bazel-vendor-${BAZEL_VERSION}" >> "$GITHUB_OUTPUT"
+      echo "VENDOR_DEPS_HASH=${{ hashFiles('base/cvd/MODULE.bazel', 'base/cvd/build_external/**/*.MODULE.bazel', 'base/cvd/build_external/**/BUILD.*.bazel', 'base/cvd/build_external/**/*.patch') }}" >> "$GITHUB_OUTPUT"
     shell: bash
     env:
       INPUTS_BAZEL_VERSION: ${{ inputs.bazel-version }}
