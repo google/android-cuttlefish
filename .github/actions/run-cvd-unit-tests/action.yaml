@@ -1,7 +1,7 @@
 name: 'Run cvd unit tests'
 inputs:
-  bazel-version:
-    description: 'Optional Bazel version override (passed as OVERRIDE_BAZEL_VERSION).'
+  bazel-version-file:
+    description: 'Optional file containing a Bazel version override (passed as OVERRIDE_BAZEL_VERSION).'
     required: false
     default: ""
 runs:
@@ -46,13 +46,22 @@ runs:
         sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       fi
     shell: bash
+  - name: Resolve Bazel version override
+    id: bazel-version
+    if: inputs.bazel-version-file != ''
+    env:
+      INPUTS_BAZEL_VERSION_FILE: ${{ inputs.bazel-version-file }}
+    run: |
+      BAZEL_VERSION=$(< "${INPUTS_BAZEL_VERSION_FILE}")
+      echo "version=${BAZEL_VERSION:?}" >> "$GITHUB_OUTPUT"
+    shell: bash
   - name: Vendor git dependencies
     env:
-      OVERRIDE_BAZEL_VERSION: ${{ inputs.bazel-version }}
+      OVERRIDE_BAZEL_VERSION: ${{ steps.bazel-version.outputs.version }}
     run: tools/buildutils/vendor_git_repos.sh
     shell: bash
   - name: Run unit tests
     env:
-      OVERRIDE_BAZEL_VERSION: ${{ inputs.bazel-version }}
+      OVERRIDE_BAZEL_VERSION: ${{ steps.bazel-version.outputs.version }}
     run: cd base/cvd && bazel test --disk_cache=$HOME/bazel-disk-cache --sandbox_writable_path=$HOME --test_output=errors --test_env=HOST_TESTS_REQUIRE_SANDBOX=1 ...
     shell: bash

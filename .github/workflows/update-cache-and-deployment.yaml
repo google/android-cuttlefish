@@ -150,18 +150,18 @@ jobs:
       uses: ./.github/actions/mount-bazel-cache
       with:
         action-name: run-cvd-unit-tests
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
         writable: true
         include-os-release: true
     - name: Mount Bazel vendor cache
       uses: ./.github/actions/mount-bazel-vendor-cache
       with:
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
         writable: true
     - name: Run cvd unit tests
       uses: ./.github/actions/run-cvd-unit-tests
       with:
-        bazel-version: "9.3.3"
+        bazel-version-file: "base/cvd/.bazelversion-compat"
   update-bazel-cache-and-deploy-debian-package-amd64:
     needs: [set-variables]
     environment: deployment
