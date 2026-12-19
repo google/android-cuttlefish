@@ -44,10 +44,9 @@ SensorsHandler::~SensorsHandler() {}
 Result<void> SensorsHandler::SendCommand(uint32_t cmd,
                                          absl::string_view payload) {
   size_t size = payload.size();
-  transport::ManagedMessage request =
-      CF_EXPECTF(transport::CreateMessage(cmd, size),
-                 "Failed to allocate message for cmd: {} with size: {} bytes. ",
-                 cmd, size);
+  transport::ManagedMessage request = CF_EXPECTF(
+      transport::CreateMessage(cmd, size),
+      "Failed to allocate message for cmd: {} with size: {} bytes.", cmd, size);
   memcpy(request->payload, payload.data(), size);
   CF_EXPECTF(channel_.SendRequest(*request), "Can't send request for cmd: {}",
              cmd);
@@ -75,7 +74,7 @@ Result<std::string> SensorsHandler::GetSensorsData(sensors::SensorsMask mask) {
   uint32_t cmd = response->command;
   bool is_response = response->is_response;
   CF_EXPECTF((cmd == sensors::kGetSensorsData) && is_response,
-             "Unexpected cmd: {}, response: {:d}", cmd, is_response);
+             "Unexpected cmd: {}, response: {}", cmd, is_response);
   return std::string(reinterpret_cast<const char*>(response->payload),
                      response->payload_size);
 }
