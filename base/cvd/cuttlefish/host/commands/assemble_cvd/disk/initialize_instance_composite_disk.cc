@@ -100,7 +100,7 @@ Result<InstanceCompositeDisk> InstanceCompositeDisk::Create(
           .HeaderPath(ipath("persistent_composite_gpt_header.img"))
           .FooterPath(ipath("persistent_composite_gpt_footer.img"))
           .CompositeDiskPath(instance.persistent_composite_disk_path())
-          .ResumeIfPossible(FLAGS_resume);
+          .Resume(FLAGS_resume);
   CF_EXPECT(persistent_disk_builder.BuildCompositeDiskIfNecessary());
 
   std::string overlay_path =
@@ -134,7 +134,7 @@ Result<std::optional<ApCompositeDisk>> ApCompositeDisk::Create(
           .HeaderPath(ipath("ap_persistent_composite_gpt_header.img"))
           .FooterPath(ipath("ap_persistent_composite_gpt_footer.img"))
           .CompositeDiskPath(instance.persistent_ap_composite_disk_path())
-          .ResumeIfPossible(FLAGS_resume);
+          .Resume(FLAGS_resume);
   CF_EXPECT(persistent_ap_disk_builder.BuildCompositeDiskIfNecessary());
   persistent_ap_disk_builder.OverlayPath(
       instance.PerInstancePath("ap_persistent_composite_overlay.img"));
