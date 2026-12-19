@@ -143,7 +143,7 @@ Result<std::optional<StreamerSockets>> StreamerSockets::Create(
 
   SharedFD audio_server;
   if (instance.enable_audio()) {
-    const std::string path = config.ForDefaultInstance().audio_server_path();
+    const std::string path = instance.audio_server_path();
     audio_server =
         SharedFD::SocketLocalServer(path, false, SOCK_SEQPACKET, 0666);
     CF_EXPECT(audio_server->IsOpen(), audio_server->StrError());
