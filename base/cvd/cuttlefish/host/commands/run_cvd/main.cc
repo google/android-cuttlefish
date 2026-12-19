@@ -384,10 +384,11 @@ Result<void> RunCvdMain(int argc, char** argv) {
              "Invalid or unsupported VMM/Arch: \"{}\" \"{}\"",
              config->vm_manager(), static_cast<int>(instance.target_arch()));
 
+  SharedFD boot_events_pipe =
+      CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe());
   const std::unique_ptr<CvdBootStateMachine> boot_state_machine =
-      CF_EXPECT(CvdBootStateMachine::Start(
-          *config, instance, fg_launcher_pipe,
-          CF_EXPECT(kernel_log_monitor.CreateSubscriberPipe()), *vmm));
+      CF_EXPECT(CvdBootStateMachine::Start(*config, instance, fg_launcher_pipe,
+                                           std::move(boot_events_pipe), *vmm));
 
   // All kernel log subscribers have now registered their pipes.
   AppendCommands(commands, std::move(kernel_log_monitor).BuildCommand());
