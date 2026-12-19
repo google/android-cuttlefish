@@ -549,7 +549,7 @@ Result<const CuttlefishConfig*> InitFilesystemAndCreateConfig(
   if (DirectoryExists(FLAGS_assembly_dir, /* follow_symlinks */ false)) {
     CF_EXPECT(RecursivelyRemoveDirectory(FLAGS_assembly_dir));
   } else if (FileExists(FLAGS_assembly_dir, /* follow_symlinks */ false)) {
-    CF_EXPECTF(RemoveFile(FLAGS_assembly_dir), "Failed to remove file{}",
+    CF_EXPECTF(RemoveFile(FLAGS_assembly_dir), "Failed to remove file {}",
                FLAGS_assembly_dir);
   }
   // TODO(schuffelen): Find alternative for host-sandboxing mode
