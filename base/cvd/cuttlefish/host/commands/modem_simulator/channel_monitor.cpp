@@ -16,7 +16,15 @@
 
 #include "cuttlefish/host/commands/modem_simulator/channel_monitor.h"
 
-#include <algorithm>
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "absl/log/log.h"
 #include "absl/strings/str_replace.h"
@@ -24,7 +32,9 @@
 #include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/common/libs/fs/shared_fd.h"
 #include "cuttlefish/common/libs/fs/shared_select.h"
+#include "cuttlefish/host/commands/modem_simulator/client.h"
 #include "cuttlefish/host/commands/modem_simulator/virtual_modem_simulator.h"
+#include "cuttlefish/result/result_type.h"
 
 namespace cuttlefish {
 

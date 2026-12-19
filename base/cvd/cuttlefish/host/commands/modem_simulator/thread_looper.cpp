@@ -15,6 +15,10 @@
 
 #include "cuttlefish/host/commands/modem_simulator/thread_looper.h"
 
+#include <chrono>
+#include <mutex>
+#include <thread>
+
 #include "absl/log/check.h"
 
 namespace cuttlefish {
