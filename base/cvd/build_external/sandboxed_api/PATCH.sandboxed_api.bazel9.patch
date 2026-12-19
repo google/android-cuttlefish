@@ -32,3 +32,14 @@ index 1234567..abcdefg 100644
  genrule(
      name = "cap_names_list_h",
      srcs = ["libcap/include/uapi/linux/capability.h"],
+@@ -72,6 +74,10 @@ cc_library(
+         # Work around sys/xattr.h not declaring this
+         "-DXATTR_NAME_CAPS=\"\\\"security.capability\\\"\"",
+     ],
++    # Keep Bazel 8's -isystem ordering so libcap/include/uapi does not shadow
++    # the toolchain's kernel headers (e.g. linux/prctl.h) under
++    # --spawn_strategy=local.
++    features = ["system_include_paths"],
+     includes = [
+         "libcap",
+         "libcap/include",
