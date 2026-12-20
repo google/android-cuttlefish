@@ -49,7 +49,7 @@
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/mte.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/process_monitor/monitor_command.h"
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/vhost_user_block.h"
 #include "cuttlefish/host/libs/vm_manager/vm_manager.h"

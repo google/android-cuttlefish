@@ -33,7 +33,7 @@
 #include "cuttlefish/host/libs/command_util/util.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/process_monitor/monitor_command.h"
 #include "cuttlefish/host/libs/process_monitor/process_monitor.h"
 #include "cuttlefish/result/result.h"
 

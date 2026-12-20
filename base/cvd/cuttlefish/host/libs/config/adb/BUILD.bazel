@@ -55,7 +55,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/kernel_log_monitor:kernel_log_server",
         "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
-        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/process_monitor:monitor_command",
         "//cuttlefish/metrics/host:invoker",
         "//cuttlefish/process:command",
         "//cuttlefish/result",

@@ -61,7 +61,7 @@
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/ti50_emulator.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/process_monitor/monitor_command.h"
 #include "cuttlefish/host/libs/vm_manager/configure_multiple_boot_devices.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_builder.h"
 #include "cuttlefish/host/libs/vm_manager/pci.h"
