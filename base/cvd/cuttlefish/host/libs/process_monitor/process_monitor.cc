@@ -53,7 +53,7 @@
 #include "cuttlefish/host/libs/command_util/runner/run_cvd.pb.h"
 #include "cuttlefish/host/libs/command_util/util.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/process_monitor/monitor_command.h"
 #include "cuttlefish/posix/strerror.h"
 #include "cuttlefish/posix/temp_failure_retry.h"  // IWYU pragma: keep
 #include "cuttlefish/process/command.h"

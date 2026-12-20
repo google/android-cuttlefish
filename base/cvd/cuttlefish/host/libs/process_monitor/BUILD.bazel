@@ -7,6 +7,16 @@ package(
 cf_build_test(name = "process_monitor_build_test")
 
 cf_cc_library(
+    name = "monitor_command",
+    hdrs = [
+        "monitor_command.h",
+    ],
+    deps = [
+        "//cuttlefish/process:command",
+    ],
+)
+
+cf_cc_library(
     name = "process_monitor",
     srcs = [
         "process_monitor.cc",
@@ -23,7 +33,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/command_util:libcuttlefish_run_cvd_proto",
         "//cuttlefish/host/libs/command_util:util",
         "//cuttlefish/host/libs/config:known_paths",
-        "//cuttlefish/host/libs/feature",
+        "//cuttlefish/host/libs/process_monitor:monitor_command",
         "//cuttlefish/posix:strerror",
         "//cuttlefish/posix:temp_failure_retry",
         "//cuttlefish/process:command",

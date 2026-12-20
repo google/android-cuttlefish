@@ -26,7 +26,7 @@
 #include "cuttlefish/host/commands/run_cvd/launch/webrtc_controller.h"
 #include "cuttlefish/host/libs/config/custom_action_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
-#include "cuttlefish/host/libs/feature/command_source.h"
+#include "cuttlefish/host/libs/process_monitor/monitor_command.h"
 #include "cuttlefish/process/command.h"
 #include "cuttlefish/result/result.h"
 
