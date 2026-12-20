@@ -1,0 +1,23 @@
+diff --git a/cc/private/rules_impl/cc_shared_library.bzl b/cc/private/rules_impl/cc_shared_library.bzl
+--- a/cc/private/rules_impl/cc_shared_library.bzl	2026-12-20 04:53:05.325215513 -0800
++++ b/cc/private/rules_impl/cc_shared_library.bzl	2026-12-20 04:53:05.325536767 -0800
+@@ -14,6 +14,7 @@
+ 
+ """Implementation of cc_shared_library"""
+ 
++load("@bazel_features//:features.bzl", "bazel_features")
+ load("@com_google_protobuf//bazel/common:proto_info.bzl", "ProtoInfo")
+ load("//cc:use_cc_toolchain.bzl", "use_cc_toolchain")
+ load("//cc/common:cc_info.bzl", "CcInfo")
+@@ -73,10 +74,10 @@
+ 
+ graph_structure_aspect = aspect(
+     attr_aspects = ["*"],
+-    toolchains_aspects = ["*"],
+     required_providers = [[CcInfo], [CcSharedLibraryHintInfo], [ProtoInfo], [platform_common.ToolchainInfo]],
+     required_aspect_providers = [[CcInfo], [CcSharedLibraryHintInfo]],
+     implementation = _graph_structure_aspect_impl,
++    **({"toolchains_aspects": ["*"]} if bazel_features.external_deps.repo_metadata_has_reproducible else {}),
+ )
+ 
+ cc_shared_library = rule(

@@ -1,0 +1,129 @@
+diff --git a/http_bsdtar_archive.bzl b/http_bsdtar_archive.bzl
+--- a/http_bsdtar_archive.bzl	2026-12-20 04:49:47.339553348 -0800
++++ b/http_bsdtar_archive.bzl	2026-12-20 04:49:47.339865965 -0800
+@@ -78,11 +78,15 @@
+             integrity_override["remote_patches"] = remote_patch_integrity
+ 
+     if not integrity_override:
+-        return rctx.repo_metadata(reproducible = True)
++        if hasattr(rctx, "repo_metadata"):
++            return rctx.repo_metadata(reproducible = True)
++        return None
+ 
+-    return rctx.repo_metadata(
+-        attrs_for_reproducibility = update_attrs(rctx.attr, attrs.keys(), integrity_override),
+-    )
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(
++            attrs_for_reproducibility = update_attrs(rctx.attr, attrs.keys(), integrity_override),
++        )
++    return None
+ 
+ # TODO(cerisier): Remove when we no longer support bazel < 8.5.0
+ def symlink_files(ctx):
+diff --git a/http_pkg_archive.bzl b/http_pkg_archive.bzl
+--- a/http_pkg_archive.bzl	2026-12-20 04:49:47.342993580 -0800
++++ b/http_pkg_archive.bzl	2026-12-20 04:49:47.343273836 -0800
+@@ -37,7 +37,9 @@
+     for file, label in rctx.attr.files.items():
+         rctx.file(file, rctx.read(label))
+ 
+-    return rctx.repo_metadata(reproducible = True)
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(reproducible = True)
++    return None
+ 
+ http_pkg_archive = repository_rule(
+     _http_pkg_archive_impl,
+diff --git a/private/llvm_project_archive.bzl b/private/llvm_project_archive.bzl
+--- a/private/llvm_project_archive.bzl	2026-12-20 04:49:47.345864803 -0800
++++ b/private/llvm_project_archive.bzl	2026-12-20 04:49:47.346152383 -0800
+@@ -157,10 +157,14 @@
+             overrides["remote_patches"] = remote_patch_integrity
+ 
+     if not overrides:
+-        return rctx.repo_metadata(reproducible = True)
+-    return rctx.repo_metadata(
+-        attrs_for_reproducibility = update_attrs(rctx.attr, _llvm_project_archive_attrs.keys(), overrides),
+-    )
++        if hasattr(rctx, "repo_metadata"):
++            return rctx.repo_metadata(reproducible = True)
++        return None
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(
++            attrs_for_reproducibility = update_attrs(rctx.attr, _llvm_project_archive_attrs.keys(), overrides),
++        )
++    return None
+ 
+ def _llvm_project_archive_impl(rctx):
+     source_urls = _source_urls(rctx)
+diff --git a/private/llvm_project_from_git.bzl b/private/llvm_project_from_git.bzl
+--- a/private/llvm_project_from_git.bzl	2026-12-20 04:49:47.348540870 -0800
++++ b/private/llvm_project_from_git.bzl	2026-12-20 04:49:47.348829512 -0800
+@@ -28,7 +28,9 @@
+     rctx.delete(git_root.get_child(".git"))
+     write_llvm_project_files(rctx)
+ 
+-    return rctx.repo_metadata(reproducible = False)
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(reproducible = False)
++    return None
+ 
+ llvm_project_from_git = repository_rule(
+     implementation = _llvm_project_from_git_impl,
+diff --git a/private/llvm_project_from_path.bzl b/private/llvm_project_from_path.bzl
+--- a/private/llvm_project_from_path.bzl	2026-12-20 04:49:47.351341230 -0800
++++ b/private/llvm_project_from_path.bzl	2026-12-20 04:49:47.351632787 -0800
+@@ -24,7 +24,9 @@
+     symlink_source_and_overlay(rctx, source_root)
+     _materialize_third_party_build(rctx, source_root)
+     write_llvm_project_files(rctx)
+-    return rctx.repo_metadata(reproducible = False)
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(reproducible = False)
++    return None
+ 
+ llvm_project_from_path = repository_rule(
+     implementation = _llvm_project_from_path_impl,
+diff --git a/3rd_party/gcc/extension/gcc.bzl b/3rd_party/gcc/extension/gcc.bzl
+--- a/3rd_party/gcc/extension/gcc.bzl	2026-12-20 04:49:47.354107586 -0800
++++ b/3rd_party/gcc/extension/gcc.bzl	2026-12-20 04:49:47.354424481 -0800
+@@ -130,7 +130,9 @@
+ 
+ def _gcc_trampoline_repository_impl(repository_ctx):
+     repository_ctx.template("BUILD.bazel", repository_ctx.attr._build_file)
+-    return repository_ctx.repo_metadata(reproducible = True)
++    if hasattr(repository_ctx, "repo_metadata"):
++        return repository_ctx.repo_metadata(reproducible = True)
++    return None
+ 
+ _gcc_trampoline_repository = repository_rule(
+     implementation = _gcc_trampoline_repository_impl,
+diff --git a/extensions/toolchain.bzl b/extensions/toolchain.bzl
+--- a/extensions/toolchain.bzl	2026-12-20 04:49:47.356386887 -0800
++++ b/extensions/toolchain.bzl	2026-12-20 04:49:47.356666322 -0800
+@@ -18,7 +18,9 @@
+ 
+ def _toolchains_repository_impl(rctx):
+     rctx.file("BUILD.bazel", rctx.attr.build_file_content)
+-    return rctx.repo_metadata(reproducible = True)
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(reproducible = True)
++    return None
+ 
+ _toolchains_repository = repository_rule(
+     implementation = _toolchains_repository_impl,
+diff --git a/extensions/llvm.bzl b/extensions/llvm.bzl
+--- a/extensions/llvm.bzl	2026-12-20 04:49:47.358717855 -0800
++++ b/extensions/llvm.bzl	2026-12-20 04:49:47.359051502 -0800
+@@ -183,7 +183,9 @@
+             repr(str(_parse_llvm_major(rctx.attr.llvm_version))),
+         ),
+     )
+-    return rctx.repo_metadata(reproducible = True)
++    if hasattr(rctx, "repo_metadata"):
++        return rctx.repo_metadata(reproducible = True)
++    return None
+ 
+ _llvm_version_repository = repository_rule(
+     implementation = _llvm_version_repository_impl,

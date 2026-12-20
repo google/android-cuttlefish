@@ -1,0 +1,24 @@
+diff --git a/directory.bzl b/directory.bzl
+--- a/directory.bzl
++++ b/directory.bzl
+@@ -49,7 +49,7 @@ _headers_directory = rule(
+         "directory": attr.label(mandatory = True),
+         "source_directory": attr.label(mandatory = True),
+     },
+-    cfg = config.none(),
++    cfg = config.none() if hasattr(config, "none") else None,
+ )
+ 
+ def _directory_info_impl(ctx):
+diff --git a/toolchain/llvm/component_tools.bzl b/toolchain/llvm/component_tools.bzl
+--- a/toolchain/llvm/component_tools.bzl
++++ b/toolchain/llvm/component_tools.bzl
+@@ -21,7 +21,7 @@ def _component_ld_directory_impl(ctx):
+ _component_ld_directory = rule(
+     implementation = _component_ld_directory_impl,
+     attrs = {"src": attr.label(allow_single_file = True, mandatory = True)},
+-    cfg = config.none(),
++    cfg = config.none() if hasattr(config, "none") else None,
+ )
+ 
+ def component_tools(name, *, exec_os, exec_cpu, clang, wasm_ld, base_tools, complete_only_tools):

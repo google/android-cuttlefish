@@ -1,0 +1,5 @@
+alias(
+    name = "cap",
+    actual = "@libcap//:cap",
+    visibility = ["//visibility:public"],
+)

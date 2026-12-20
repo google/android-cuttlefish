@@ -1,0 +1,20 @@
+diff --git a/runtimes/resource_directory.bzl b/runtimes/resource_directory.bzl
+--- a/runtimes/resource_directory.bzl	2026-12-20 04:50:21.222547588 -0800
++++ b/runtimes/resource_directory.bzl	2026-12-20 04:50:21.222841490 -0800
+@@ -84,15 +84,10 @@
+     ],
+ )
+ 
+-def _resource_directory_macro_impl(name, srcs, target_triple, **kwargs):
++def resource_directory(name, srcs, target_triple = None, **kwargs):
+     _resource_directory(
+         name = name,
+         srcs = srcs,
+         target_triple = target_triple if target_triple else select(TRIPLE_SELECT_DICT),
+         **kwargs
+     )
+-
+-resource_directory = macro(
+-    implementation = _resource_directory_macro_impl,
+-    inherit_attrs = _resource_directory,
+-)
