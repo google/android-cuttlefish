@@ -28,7 +28,6 @@
 #include "absl/strings/string_view.h"
 #include "absl/strings/strip.h"
 #include "json/value.h"
-#include "json/writer.h"
 
 #include "cuttlefish/common/libs/utils/json.h"
 #include "cuttlefish/host/libs/web/credential_source/credential_source.h"
@@ -171,7 +170,7 @@ RefreshTokenCredentialSource::Refresh() {
   static constexpr char kUrl[] = "https://oauth2.googleapis.com/token";
   auto response =
       CF_EXPECT(HttpPostToJson(http_client_, kUrl, data.str(), headers));
-  CF_EXPECT(response.HttpSuccess(), response.data);
+  CF_EXPECTF(response.HttpSuccess(), "{}", Pretty(response.data));
   auto& json = response.data;
 
   CF_EXPECTF(
