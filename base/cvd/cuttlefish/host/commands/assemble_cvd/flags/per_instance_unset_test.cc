@@ -31,7 +31,7 @@ TEST(PerInstanceUnsetFlagsTest, MemoryMbPerInstanceUnset) {
                                        gflags::SET_FLAGS_DEFAULT);
   gflags::SetCommandLineOption("memory_mb", "16384,unset");
 
-  auto flag = MemoryMbFlag::FromGlobalGflags();
+  auto flag = MemoryMbFlag::FromGlobalGflags({});
   ASSERT_THAT(flag, IsOk());
   EXPECT_EQ(flag->ForIndex(0), 16384);
   EXPECT_FALSE(flag->IsDefaultForIndex(0));
@@ -45,7 +45,7 @@ TEST(PerInstanceUnsetFlagsTest, MemoryMbSingleExplicitAppliesToAllInstances) {
                                        gflags::SET_FLAGS_DEFAULT);
   gflags::SetCommandLineOption("memory_mb", "9192");
 
-  auto flag = MemoryMbFlag::FromGlobalGflags();
+  auto flag = MemoryMbFlag::FromGlobalGflags({});
   ASSERT_THAT(flag, IsOk());
   EXPECT_EQ(flag->ForIndex(0), 9192);
   EXPECT_FALSE(flag->IsDefaultForIndex(0));
