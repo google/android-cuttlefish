@@ -1,4 +1,4 @@
-vhost_user_media_workspace_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+vhost_user_media_workspace_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 vhost_user_media_workspace_crates.annotation(
     build_script_data = ["@@//toolchain:kernel_headers_directory"],
     build_script_env = {

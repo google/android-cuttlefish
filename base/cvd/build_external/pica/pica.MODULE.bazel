@@ -1,4 +1,4 @@
-pica_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+pica_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 pica_crates.spec(
     git = "https://github.com/google/pica/",
     package = "pica",

@@ -2,7 +2,7 @@ VHOST_DEVICE_REMOTE = "https://github.com/rust-vmm/vhost-device.git"
 
 VHOST_DEVICE_REV = "ec31e650e4f6c9d903487c4267fe5b5411b638b8"
 
-vhost_device_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+vhost_device_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 vhost_device_crates.spec(
     artifact = "bin",
     git = VHOST_DEVICE_REMOTE,
