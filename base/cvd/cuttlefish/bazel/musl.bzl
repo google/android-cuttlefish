@@ -28,10 +28,11 @@ def _musl_binary_impl(ctx):
     ]
 
 # buildifier: disable=unused-variable
-def _make_musl_rule(target_platform_label, dynamic_toolchain_override):
+def _make_musl_rule(target_platform_label, dynamic_toolchain_overrides):
     def _transition_impl(settings, attr):
         return {
-            "//command_line_option:extra_toolchains": [dynamic_toolchain_override],
+            "//:shared_libs": False,
+            "//command_line_option:extra_toolchains": dynamic_toolchain_overrides,
             "//command_line_option:platforms": [target_platform_label],
         }
 
@@ -39,6 +40,7 @@ def _make_musl_rule(target_platform_label, dynamic_toolchain_override):
         implementation = _transition_impl,
         inputs = [],
         outputs = [
+            "//:shared_libs",
             "//command_line_option:platforms",
             "//command_line_option:extra_toolchains",
         ],
@@ -56,10 +58,16 @@ def _make_musl_rule(target_platform_label, dynamic_toolchain_override):
 
 musl_amd64_binary = _make_musl_rule(
     "//toolchain:platform_amd64_musl",
-    "@zig_sdk//libc_aware/toolchain:linux_amd64_musl",
+    [
+        "@zig_sdk//libc_aware/toolchain:linux_amd64_musl",
+        "@rust_musl_amd64__x86_64-unknown-linux-musl__stable//:toolchain",
+    ],
 )
 
 musl_arm64_binary = _make_musl_rule(
     "//toolchain:platform_arm64_musl",
-    "@zig_sdk//libc_aware/toolchain:linux_arm64_musl",
+    [
+        "@zig_sdk//libc_aware/toolchain:linux_arm64_musl",
+        "@rust_musl_arm64__aarch64-unknown-linux-musl__stable//:toolchain",
+    ],
 )
