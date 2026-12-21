@@ -189,9 +189,13 @@ Result<std::string> GetRefreshToken(HttpClient& http_client,
   constexpr char kExchangeUrl[] = "https://oauth2.googleapis.com/token";
   std::vector<std::string> headers = {
       "Content-Type: application/x-www-form-urlencoded"};
-  Json::Value token_json = CF_EXPECT(HttpPostToJson(http_client, kExchangeUrl,
-                                                    exchange.str(), headers))
-                               .data;
+  const HttpResponse<Json::Value> response = CF_EXPECT(
+      HttpPostToJson(http_client, kExchangeUrl, exchange.str(), headers));
+  CF_EXPECTF(response.HttpSuccess(),
+             "Failed to exchange authorization code. The server response was "
+             "'{}', and code was {}",
+             Pretty(response.data), response.http_code);
+  const Json::Value& token_json = response.data;
 
   CF_EXPECTF(
       !token_json.isMember("error"),
