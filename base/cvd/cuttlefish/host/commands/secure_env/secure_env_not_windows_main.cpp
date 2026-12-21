@@ -341,7 +341,6 @@ Result<void> SecureEnvMain(int argc, char** argv) {
   // will receive any traffic from the guest.
 
   // Start the Rust reference implementation of KeyMint.
-#ifdef __linux__
   LOG(INFO) << "starting Rust KeyMint TA implementation in a thread";
 
   int keymint_in = FLAGS_keymint_fd_in;
@@ -354,7 +353,6 @@ Result<void> SecureEnvMain(int argc, char** argv) {
     kmr_ta_main(keymint_in, keymint_out, security_level, rm,
                 snapshot_socket_fd);
   });
-#endif
 
   // Start the C++ reference implementation of KeyMint.
   LOG(INFO) << "starting C++ KeyMint implementation in a thread with FDs in="
