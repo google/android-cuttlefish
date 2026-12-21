@@ -20,6 +20,17 @@ use std::os::unix::ffi::OsStrExt;
 /// TODO(schuffelen): Use android_logger when rust works with host glibc, see aosp/1415969
 pub struct AndroidCppLogger;
 
+static INIT_LOGGER: std::sync::Once = std::sync::Once::new();
+
+/// Initialize the global Rust logger once for the process.
+pub fn init() {
+    INIT_LOGGER.call_once(|| {
+        // Filtering is done in the underlying C++ logger.
+        let _ = log::set_logger(&AndroidCppLogger);
+        log::set_max_level(log::LevelFilter::Debug);
+    });
+}
+
 impl log::Log for AndroidCppLogger {
     fn enabled(&self, _metadata: &log::Metadata) -> bool {
         // Filtering is done in the underlying C++ logger, so indicate to the Rust code that all
