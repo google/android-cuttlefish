@@ -1,5 +1,6 @@
 common --vendor_dir=vendor_src
 common --repo_env=ANDROID_HOME=
+common --experimental_isolated_extension_usages
 
 build --incompatible_strict_action_env
 build --notrim_test_configuration

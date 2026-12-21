@@ -1,4 +1,4 @@
-secure_env_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+secure_env_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 
 secure_env_crates.spec(
     package = "bitflags",
