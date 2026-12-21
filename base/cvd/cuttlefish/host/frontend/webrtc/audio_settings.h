@@ -36,6 +36,8 @@ struct AudioStreamSettings {
   };
 
   uint8_t id = 0;
+  std::optional<uint32_t> pcm_device_id;
+  uint32_t substreams_count = 1;
   AudioChannelsLayout channels_layout = AudioChannelsLayout::Stereo;
   Direction direction = Direction::Playback;
   bool virtual_tuner = false;
@@ -44,6 +46,7 @@ struct AudioStreamSettings {
   bool has_duck_control = false;
   bool has_fade_balance_control = false;
   std::optional<VolumeControl> master_volume_control;
+  bool standard_alsa_names = false;
 };
 
 struct AudioMixerSettings {
