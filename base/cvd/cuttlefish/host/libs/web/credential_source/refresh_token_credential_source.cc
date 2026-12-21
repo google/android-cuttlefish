@@ -170,7 +170,10 @@ RefreshTokenCredentialSource::Refresh() {
   static constexpr char kUrl[] = "https://oauth2.googleapis.com/token";
   auto response =
       CF_EXPECT(HttpPostToJson(http_client_, kUrl, data.str(), headers));
-  CF_EXPECTF(response.HttpSuccess(), "{}", Pretty(response.data));
+  CF_EXPECTF(response.HttpSuccess(),
+             "Failed to refresh token. The server response was \"{}\", and "
+             "code was {}",
+             Pretty(response.data), response.http_code);
   auto& json = response.data;
 
   CF_EXPECTF(
