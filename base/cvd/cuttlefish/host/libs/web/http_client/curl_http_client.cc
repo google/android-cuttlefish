@@ -198,7 +198,7 @@ class CurlClient : public HttpClient {
         .response = {},
     };
     curl_easy_setopt(curl_, CURLOPT_WRITEDATA, &data);
-    char error_buf[CURL_ERROR_SIZE];
+    char error_buf[CURL_ERROR_SIZE] = {};
     curl_easy_setopt(curl_, CURLOPT_ERRORBUFFER, error_buf);
     curl_easy_setopt(curl_, CURLOPT_VERBOSE, 1L);
     // CURLOPT_VERBOSE must be set for CURLOPT_DEBUGFUNCTION be utilized
