@@ -61,8 +61,8 @@ if [ x"$has_backports" != x"" ]; then
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-headers-arm64
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-image-arm64
 else
-    KERNEL_ABI="6.18.15+deb13-arm64"
-    KERNEL_DEB_VERSION="6.18.15-1~bpo13+1"
+    KERNEL_ABI="7.3.4+deb13-arm64"
+    KERNEL_DEB_VERSION="7.3.4-1~bpo13+1"
     retry apt-get -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
         -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update
     retry apt-get install -y -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
@@ -91,16 +91,29 @@ elif [ x"$nvidia_gpu" != x"" ]; then
         DEBIAN_FRONTEND=noninteractive apt-get install -y -t "${DEBIAN_DISTRIBUTION}-backports" -q --force-yes nvidia-driver
         DEBIAN_FRONTEND=noninteractive apt-get install -y -t "${DEBIAN_DISTRIBUTION}-backports" -q --force-yes firmware-misc-nonfree
     else
-        NVIDIA_DEB_VERSION="550.163.01-4~bpo13+1"
-        retry apt-get -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
-            -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update
-        retry env DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
-            -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 \
-            -t ${DEBIAN_DISTRIBUTION}-backports \
-            "nvidia-open-kernel-dkms=${NVIDIA_DEB_VERSION}" \
-            "nvidia-driver=${NVIDIA_DEB_VERSION}" || exit 1
+        NVIDIA_VERSION="580.196.07"
+        NVIDIA_INSTALLER_DIR="NVIDIA-Linux-aarch64-${NVIDIA_VERSION}"
+        if [ ! -d /dev/fd ]; then
+            ln -s /proc/self/fd /dev/fd
+        fi
+        retry env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+            wget gcc make dkms libglvnd-dev libc6-dev pkg-config || exit 1
+        retry wget -q "https://us.download.nvidia.com/tesla/${NVIDIA_VERSION}/${NVIDIA_INSTALLER_DIR}.run" || exit 1
+        chmod a+x "${NVIDIA_INSTALLER_DIR}.run"
+        "./${NVIDIA_INSTALLER_DIR}.run" -x || exit 1
+        (
+            cd "${NVIDIA_INSTALLER_DIR}" && \
+            ./nvidia-installer \
+                --silent \
+                --no-backup \
+                --no-wine-files \
+                --install-libglvnd \
+                --dkms \
+                --kernel-module-type=open \
+                -k "${KERNEL_ABI}"
+        ) || exit 1
+        rm -rf "${NVIDIA_INSTALLER_DIR}" "${NVIDIA_INSTALLER_DIR}.run"
         DEBIAN_FRONTEND=noninteractive apt-get install -y -q firmware-misc-nonfree
-        apt-mark hold nvidia-open-kernel-dkms nvidia-driver
     fi
 fi
 # End of Install kernel
