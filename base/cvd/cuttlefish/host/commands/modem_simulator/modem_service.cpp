@@ -15,11 +15,20 @@
 
 #include "cuttlefish/host/commands/modem_simulator/modem_service.h"
 
-#include <cstring>
+#include <errno.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
 
 #include "absl/log/log.h"
 
+#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/host/commands/modem_simulator/channel_monitor.h"
+#include "cuttlefish/host/commands/modem_simulator/client.h"
 #include "cuttlefish/host/commands/modem_simulator/device_config.h"
+#include "cuttlefish/host/commands/modem_simulator/thread_looper.h"
 
 namespace cuttlefish {
 
