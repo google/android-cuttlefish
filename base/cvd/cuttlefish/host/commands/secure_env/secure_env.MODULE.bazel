@@ -151,5 +151,11 @@ secure_env_crates.spec(
 
 secure_env_crates.from_specs(
     name = "secure_env_crates",
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-apple-darwin",
+        "x86_64-unknown-linux-gnu",
+    ],
 )
 use_repo(secure_env_crates, "secure_env_crates")
