@@ -1,0 +1,10 @@
+single_version_override(
+    module_name = "llvm",
+    patch_strip = 1,
+    patches = [
+        "@//build_external/llvm:0001-bazel7-config-none.patch",
+        "@//build_external/llvm:0002-bazel7-repo-metadata.patch",
+        "@//build_external/llvm:0003-bazel7-no-symbolic-macro.patch",
+    ],
+    version = "0.8.27",
+)
