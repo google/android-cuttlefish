@@ -309,6 +309,7 @@ Result<std::set<std::string>> PreservingOnResume(
   preserving.insert("gatekeeper_insecure");
   preserving.insert("keymint_secure_deletion_data");
   preserving.insert("weaver_storage.json");
+  preserving.insert("jcardsim_state");
   preserving.insert("modem_nvram.json");
   preserving.insert("recording");
   preserving.insert("persistent_composite_disk_config.txt");
