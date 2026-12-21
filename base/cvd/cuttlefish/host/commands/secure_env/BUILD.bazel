@@ -168,6 +168,8 @@ cf_cc_binary(
     depend_on_what_you_use_enabled = False,
     dynamic_deps = _SHARED_LIBS_DYNAMIC_DEPS,
     include_cleaner_enabled = False,
+    # Disabled until android_system_weaver v4 wire format is available publicly.
+    local_defines = ["CUTTLEFISH_DISABLE_WEAVER"],
     deps = [
         ":keymaster_responder",
         ":secure_env_lib",
@@ -185,7 +187,6 @@ cf_cc_binary(
         "//cuttlefish/host/commands/secure_env/rust:kmr_ta",
         "//cuttlefish/host/commands/secure_env/storage",
         "//cuttlefish/host/commands/secure_env/storage:insecure_json_storage",
-        "//cuttlefish/host/commands/secure_env/weaver:weaver_ta",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/config:logging",
         "@abseil-cpp//absl/log",

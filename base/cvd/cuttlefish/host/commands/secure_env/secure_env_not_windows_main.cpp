@@ -59,7 +59,9 @@
 #include "cuttlefish/host/commands/secure_env/tpm_keymaster_context.h"
 #include "cuttlefish/host/commands/secure_env/tpm_keymaster_enforcement.h"
 #include "cuttlefish/host/commands/secure_env/tpm_resource_manager.h"
+#ifndef CUTTLEFISH_DISABLE_WEAVER
 #include "cuttlefish/host/commands/secure_env/weaver/weaver_ta.h"
+#endif
 #include "cuttlefish/host/commands/secure_env/worker_thread_loop_body.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/logging.h"
@@ -78,9 +80,11 @@ DEFINE_int32(gatekeeper_fd_in, -1, "A pipe for gatekeeper communication");
 DEFINE_int32(gatekeeper_fd_out, -1, "A pipe for gatekeeper communication");
 DEFINE_int32(oemlock_fd_in, -1, "A pipe for oemlock communication");
 DEFINE_int32(oemlock_fd_out, -1, "A pipe for oemlock communication");
+#ifndef CUTTLEFISH_DISABLE_WEAVER
 DEFINE_int32(weaver_fd_in, -1, "A pipe for weaver communication");
 DEFINE_int32(weaver_fd_out, -1, "A pipe for weaver communication");
 DEFINE_string(weaver_storage_path, "", "Path to weaver storage file");
+#endif
 DEFINE_int32(kernel_events_fd, -1,
              "A pipe for monitoring events based on "
              "messages written to the kernel log. This "
@@ -300,9 +304,15 @@ Result<void> SecureEnvMain(int argc, char** argv) {
   auto [oemlock_snapshot_socket1, oemlock_snapshot_socket2] =
       std::pair<SharedFD, SharedFD>(
           CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
-  auto [weaver_snapshot_socket1, weaver_snapshot_socket2] =
+#ifndef CUTTLEFISH_DISABLE_WEAVER
+  auto [weaver_snapshot_socket1_val, weaver_snapshot_socket2] =
       std::pair<SharedFD, SharedFD>(
           CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0)));
+  std::optional<SharedFD> weaver_snapshot_socket1 =
+      std::move(weaver_snapshot_socket1_val);
+#else
+  std::optional<SharedFD> weaver_snapshot_socket1 = std::nullopt;
+#endif
   // jcardsim snapshot
   std::optional<SharedFD> jcardsim_snapshot_socket1 = std::nullopt;
   std::optional<SharedFD> jcardsim_snapshot_socket2 = std::nullopt;
@@ -467,6 +477,7 @@ Result<void> SecureEnvMain(int argc, char** argv) {
   auto kernel_events_fd = DupFdFlag(FLAGS_kernel_events_fd);
   threads.emplace_back(StartKernelEventMonitor(kernel_events_fd, oemlock_lock));
 
+#ifndef CUTTLEFISH_DISABLE_WEAVER
   LOG(INFO) << "starting Weaver TA implementation in a thread";
   int weaver_in = FLAGS_weaver_fd_in;
   int weaver_out = FLAGS_weaver_fd_out;
@@ -478,6 +489,7 @@ Result<void> SecureEnvMain(int argc, char** argv) {
         weaver_ta_main(weaver_in, weaver_out, FLAGS_weaver_storage_path.c_str(),
                        snapshot_socket_fd);
       });
+#endif
 
   for (auto& t : threads) {
     t.join();
