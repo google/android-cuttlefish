@@ -447,6 +447,7 @@ cf_cc_library(
         "//cuttlefish/host/commands/assemble_cvd:media",
         "//cuttlefish/host/commands/assemble_cvd:network_flags",
         "//cuttlefish/host/commands/assemble_cvd:system_image_dir_path_resolution",
+        "//cuttlefish/host/commands/assemble_cvd/flags:ambient_compute_server_binary",
         "//cuttlefish/host/commands/assemble_cvd/flags:android_efi_loader",
         "//cuttlefish/host/commands/assemble_cvd/flags:blank_data_image_mb",
         "//cuttlefish/host/commands/assemble_cvd/flags:boot_image",

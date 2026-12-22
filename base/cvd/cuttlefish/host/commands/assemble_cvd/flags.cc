@@ -63,6 +63,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/dice_handover.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk_image_flags_vectorization.h"
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/ambient_compute_server_binary.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/android_efi_loader.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/blank_data_image_mb.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/boot_image.h"
@@ -768,6 +769,10 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
 
   std::vector<std::string> vcpu_config_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(vcpu_config_path));
+
+  const AmbientComputeServerBinaryFlag ambient_compute_server_binary_values =
+      CF_EXPECT(AmbientComputeServerBinaryFlag::FromGlobalGflags(guest_configs,
+                                                                 applied_args));
 
   std::vector<bool> enable_tap_devices_vec =
       CF_EXPECT(GET_FLAG_BOOL_VALUE(enable_tap_devices));
@@ -1606,6 +1611,12 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(FileExists(ti50_emulator),
                 "ti50 emulator binary does not exist");
       instance.set_ti50_emulator(ti50_emulator);
+    }
+
+    const std::string ambient_compute_server_binary = CF_EXPECT(
+        ambient_compute_server_binary_values.ResolvedForIndex(instance_index));
+    if (!ambient_compute_server_binary.empty()) {
+      instance.set_ambient_compute_server_binary(ambient_compute_server_binary);
     }
 
     instance.set_enable_tap_devices(enable_tap_devices_vec[instance_index]);

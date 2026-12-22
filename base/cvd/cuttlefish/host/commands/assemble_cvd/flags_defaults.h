@@ -258,3 +258,6 @@
 
 // Virtual Cpufreq default configuration path
 #define CF_DEFAULTS_VCPU_CONFIG_PATH ""
+
+// Ambient compute server default binary path (empty disables the server)
+#define CF_DEFAULTS_AMBIENT_COMPUTE_SERVER_BINARY ""
