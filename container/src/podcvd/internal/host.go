@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"os/exec"
 	"os/user"
 	"path/filepath"
 	"sort"
@@ -380,6 +381,23 @@ func findAvailableGroupName(groupNameIpAddrMap map[string]string) string {
 	return fmt.Sprintf("%s%d", prefix, maxNum+1)
 }
 
+func resolveProductOut(currentDir string) string {
+	if productOut := os.Getenv("ANDROID_PRODUCT_OUT"); productOut != "" {
+		return productOut
+	}
+	buildTop := os.Getenv("ANDROID_BUILD_TOP")
+	targetProduct := os.Getenv("TARGET_PRODUCT")
+	if buildTop != "" && targetProduct != "" {
+		helper := filepath.Join(buildTop, "build", "soong", "bin", "android_product_out")
+		if out, err := exec.Command(helper).Output(); err == nil {
+			if resolved := strings.TrimSpace(string(out)); resolved != "" {
+				return resolved
+			}
+		}
+	}
+	return currentDir
+}
+
 func createAndStartContainer(ccm CuttlefishContainerManager, cvdArgs *CvdArgs) (string, error) {
 	commonArgs := cvdArgs.CommonArgs
 	attemptID := uuid.New().String()
@@ -402,10 +420,7 @@ func createAndStartContainer(ccm CuttlefishContainerManager, cvdArgs *CvdArgs) (
 	if hostOut == "" {
 		hostOut = currentDir
 	}
-	productOut := os.Getenv("ANDROID_PRODUCT_OUT")
-	if productOut == "" {
-		productOut = currentDir
-	}
+	productOut := resolveProductOut(currentDir)
 	podcvdRootDir := "/var/tmp/podcvd"
 	if err := os.MkdirAll(podcvdRootDir, 0777|os.ModeSticky); err != nil {
 		return "", fmt.Errorf("failed to create podcvd root dir: %w", err)

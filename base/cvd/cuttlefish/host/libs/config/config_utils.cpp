@@ -17,11 +17,15 @@
 #include "cuttlefish/host/libs/config/config_utils.h"
 
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
+#include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 
 #include "cuttlefish/common/libs/utils/contains.h"
@@ -33,6 +37,9 @@
 #include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/libs/config/config_constants.h"
+#include "cuttlefish/process/command.h"
+#include "cuttlefish/process/managed_stdio.h"
+#include "cuttlefish/process/subprocess_options.h"
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
@@ -128,6 +135,30 @@ std::string SystemQemuBinaryDir() {
   return "/usr/bin";
 }
 
+std::optional<std::string> RunAndroidProductOut(
+    const std::string& build_top,
+    const std::unordered_map<std::string, std::string>* envs) {
+  std::string helper = build_top + "/build/soong/bin/android_product_out";
+  if (!FileExists(helper)) {
+    return std::nullopt;
+  }
+  Command cmd(helper);
+  if (envs != nullptr) {
+    cmd.SetEnvironment(*envs);
+  }
+  Result<std::string> output =
+      RunAndCaptureStdout(std::move(cmd), SubprocessOptions().Verbose(false));
+  if (!output.has_value()) {
+    VLOG(0) << "Failed to run " << helper << ": " << output.error();
+    return std::nullopt;
+  }
+  std::string resolved(absl::StripAsciiWhitespace(*output));
+  if (resolved.empty()) {
+    return std::nullopt;
+  }
+  return resolved;
+}
+
 }  // namespace
 
 bool UseQemuPrebuilt() {
@@ -176,9 +207,34 @@ std::string HostQemuBiosPath() {
   return "/usr/share/qemu";
 }
 
+std::optional<std::string> ResolveAndroidProductOut(
+    const std::unordered_map<std::string, std::string>& envs) {
+  auto top_it = envs.find("ANDROID_BUILD_TOP");
+  auto product_it = envs.find("TARGET_PRODUCT");
+  if (top_it == envs.end() || top_it->second.empty() ||
+      product_it == envs.end() || product_it->second.empty()) {
+    return std::nullopt;
+  }
+  return RunAndroidProductOut(top_it->second, &envs);
+}
+
 std::string DefaultGuestImagePath(const std::string& file_name) {
-  return (StringFromEnv("ANDROID_PRODUCT_OUT", StringFromEnv("HOME", "."))) +
-         file_name;
+  std::string product_out = StringFromEnv("ANDROID_PRODUCT_OUT", "");
+  if (product_out.empty()) {
+    std::string build_top = StringFromEnv("ANDROID_BUILD_TOP", "");
+    std::string target_product = StringFromEnv("TARGET_PRODUCT", "");
+    if (!build_top.empty() && !target_product.empty()) {
+      if (std::optional<std::string> resolved =
+              RunAndroidProductOut(build_top, /*envs=*/nullptr);
+          resolved.has_value()) {
+        product_out = std::move(*resolved);
+      }
+    }
+  }
+  if (product_out.empty()) {
+    product_out = StringFromEnv("HOME", ".");
+  }
+  return product_out + file_name;
 }
 
 bool IsValidAndroidHostOutPath(const std::string& path) {

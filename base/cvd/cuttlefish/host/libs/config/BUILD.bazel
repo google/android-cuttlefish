@@ -90,6 +90,9 @@ cf_cc_library(
         "//cuttlefish/files:directory_exists",
         "//cuttlefish/files:file_exists",
         "//cuttlefish/host/libs/config:config_constants",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:managed_stdio",
+        "//cuttlefish/process:subprocess_options",
         "//cuttlefish/result",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/strings",
@@ -604,6 +607,17 @@ cf_cc_library(
         "@abseil-cpp//absl/strings",
         "@abseil-cpp//absl/strings:string_view",
         "@android_system_libbase//:parseint",
+    ],
+)
+
+cf_cc_test(
+    name = "config_utils_test",
+    srcs = ["config_utils_test.cpp"],
+    deps = [
+        ":config_utils",
+        "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/files:write_new_file",
+        "//cuttlefish/result:assert",
     ],
 )
 
