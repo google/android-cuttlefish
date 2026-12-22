@@ -6,31 +6,13 @@ package(
     default_visibility = ["//:android_cuttlefish"],
 )
 
-genrule(
-    name = "gen_kmr_proto",
-    srcs = ["storage.proto"],
-    outs = [
+# Prebuilt from storage.proto using rust-protobuf 2.28.0.
+rust_library(
+    name = "kmr_proto",
+    srcs = [
         "kmr_proto_lib.rs",
         "storage.rs",
     ],
-    cmd = """
-        OUT_DIR=$$(dirname $(location kmr_proto_lib.rs))
-        $(location @protobuf//:protoc) \
-            --plugin=protoc-gen-rust2=$(location @secure_env_crates//:protobuf-codegen__protoc-gen-rust) \
-            --rust2_out=$$OUT_DIR \
-            -I $$(dirname $(location storage.proto)) \
-            $(location storage.proto)
-        echo 'pub mod storage;' > $(location kmr_proto_lib.rs)
-    """,
-    tools = [
-        "@protobuf//:protoc",
-        "@secure_env_crates//:protobuf-codegen__protoc-gen-rust",
-    ],
-)
-
-rust_library(
-    name = "kmr_proto",
-    srcs = [":gen_kmr_proto"],
     crate_name = "kmr_proto",
     crate_root = "kmr_proto_lib.rs",
     edition = "2021",
