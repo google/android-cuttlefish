@@ -22,6 +22,9 @@
 #include <openssl/rand.h>
 
 #include "absl/log/log.h"
+#include "api/rtc_error.h"
+#include "api/rtp_transceiver_direction.h"
+#include "api/rtp_transceiver_interface.h"
 
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
@@ -97,14 +100,37 @@ ClientHandler::AddTrackToConnection(
   if (!peer_connection) {
     return nullptr;
   }
-  // Send each track as part of a different stream with the label as id
-  auto err_or_sender =
-      peer_connection->AddTrack(track, {label} /* stream_id */);
-  if (!err_or_sender.ok()) {
-    LOG(ERROR) << "Failed to add track to the peer connection";
+  if (!track) {
+    LOG(ERROR) << "Cannot add null track to the peer connection";
     return nullptr;
   }
-  auto sender = err_or_sender.MoveValue();
+  webrtc::scoped_refptr<webrtc::RtpSenderInterface> sender;
+  if (track->kind() == webrtc::MediaStreamTrackInterface::kVideoKind) {
+    // Display tracks are host-to-client only. Using a kSendOnly transceiver
+    // lets WebRTC offer all video_send_codecs() (e.g. AV1) even when the host
+    // has no matching video decoder.
+    webrtc::RtpTransceiverInit init;
+    init.direction = webrtc::RtpTransceiverDirection::kSendOnly;
+    init.stream_ids = {label};
+    webrtc::RTCErrorOr<webrtc::scoped_refptr<webrtc::RtpTransceiverInterface>>
+        err_or_transceiver = peer_connection->AddTransceiver(track, init);
+    if (!err_or_transceiver.ok()) {
+      LOG(ERROR) << "Failed to add video transceiver to the peer connection: "
+                 << err_or_transceiver.error().message();
+      return nullptr;
+    }
+    sender = err_or_transceiver.MoveValue()->sender();
+  } else {
+    // Send each track as part of a different stream with the label as id
+    webrtc::RTCErrorOr<webrtc::scoped_refptr<webrtc::RtpSenderInterface>>
+        err_or_sender =
+            peer_connection->AddTrack(track, {label} /* stream_id */);
+    if (!err_or_sender.ok()) {
+      LOG(ERROR) << "Failed to add track to the peer connection";
+      return nullptr;
+    }
+    sender = err_or_sender.MoveValue();
+  }
 
   // Set higher bitrate limits for video tracks to improve quality at higher
   // resolutions. Without this, WebRTC defaults to conservative per-track

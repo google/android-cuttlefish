@@ -380,7 +380,15 @@ class DeviceConnection {
         enabledFn(stream);
         stream.getTracks().forEach(track => {
           console.info(`Using ${track.kind} device: ${track.label}`);
-          senders_arr.push(this.#pc.addTrack(track));
+          if (track.kind === 'video') {
+            // Host display transceivers are sendonly (recvonly on the client),
+            // so add a dedicated sendonly transceiver for the client camera
+            // rather than reusing a display transceiver via addTrack().
+            senders_arr.push(
+                this.#pc.addTransceiver(track, {direction: 'sendonly'}).sender);
+          } else {
+            senders_arr.push(this.#pc.addTrack(track));
+          }
           renegotiation_needed = true;
         });
       } catch (e) {
