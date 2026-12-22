@@ -212,7 +212,6 @@ cc_library(
     ],
     includes = [
         ".",
-        "include",
         "src",
         "src/drm",
         "src/drm/drm-uapi",
@@ -256,7 +255,6 @@ cc_binary(
     ],
     includes = [
         ".",
-        "include",
         "server",
         "src",
         "src/drm",
