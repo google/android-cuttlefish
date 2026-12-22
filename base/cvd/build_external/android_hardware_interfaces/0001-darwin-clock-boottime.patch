@@ -1,0 +1,18 @@
+diff --git a/security/keymint/aidl/default/ta/clock.rs b/security/keymint/aidl/default/ta/clock.rs
+--- a/security/keymint/aidl/default/ta/clock.rs
++++ b/security/keymint/aidl/default/ta/clock.rs
+@@ -37,9 +37,13 @@ impl crypto::MonotonicClock for StdClock {
+         let mut time = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+         // Use `CLOCK_BOOTTIME` for consistency with the times used by the Cuttlefish
+         // C++ implementation of Gatekeeper.
++        #[cfg(not(target_os = "macos"))]
++        let clock_id = libc::CLOCK_BOOTTIME;
++        #[cfg(target_os = "macos")]
++        let clock_id = libc::CLOCK_UPTIME_RAW;
+         let rc =
+         // Safety: `time` is a valid structure.
+-            unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut time as *mut libc::timespec) };
++            unsafe { libc::clock_gettime(clock_id, &mut time as *mut libc::timespec) };
+         if rc < 0 {
+             log::warn!("failed to get time!");
+             return crypto::MillisecondsSinceEpoch(0);

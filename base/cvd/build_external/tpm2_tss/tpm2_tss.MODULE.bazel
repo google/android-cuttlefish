@@ -1,0 +1,12 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "tpm2_tss",
+    build_file = "@//build_external/tpm2_tss:BUILD.tpm2_tss.bazel",
+    commit = "b2d9cc978cd12e6b3782025273e98df8206af278",  # 4.2.3
+    patch_strip = 1,
+    patches = [
+        "@//build_external/tpm2_tss:0001-boringssl-support.patch",
+    ],
+    remote = "https://github.com/tpm2-software/tpm2-tss",
+)

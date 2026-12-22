@@ -103,8 +103,7 @@ pub fn ta_main(
     storage_path: String,
     snapshot_socket: std::os::unix::net::UnixStream,
 ) {
-    log::set_logger(&secure_env_common::logger::AndroidCppLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Debug); // Filtering happens elsewhere
+    secure_env_common::logger::init();
     info!(
         "Weaver TA running with infile={}, outfile={}, storage={}",
         infile.as_raw_fd(),

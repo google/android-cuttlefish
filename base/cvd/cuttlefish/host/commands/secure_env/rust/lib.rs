@@ -47,8 +47,7 @@ pub unsafe fn ta_main(
     trm: *mut libc::c_void,
     snapshot_socket: std::os::unix::net::UnixStream,
 ) {
-    log::set_logger(&secure_env_common::logger::AndroidCppLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Debug); // Filtering happens elsewhere
+    secure_env_common::logger::init();
     info!(
         "KeyMint Rust TA running with infile={}, outfile={}, security_level={:?}",
         infile.as_raw_fd(),

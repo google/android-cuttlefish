@@ -22,7 +22,7 @@ MINIJAIL_REV = "7845d89927a82dbdcdee6276837cd0978f69ba19"
 # individual crates in the crosvm dependency chart.
 #
 # See https://bazelbuild.github.io/rules_rust/crate_universe_bzlmod.html
-crosvm_bin = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crosvm_bin = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 crosvm_bin.spec(
     artifact = "bin",
     default_features = False,

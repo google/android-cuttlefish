@@ -1,4 +1,4 @@
-vhost_user_input_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+vhost_user_input_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 vhost_user_input_crates.from_cargo(
     name = "vhost_user_input_crates",
     host_tools = "@rust_host_tools_nightly",

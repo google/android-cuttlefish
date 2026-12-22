@@ -4,6 +4,16 @@ kernel_headers = use_extension("@llvm//kernel/extension:kernel_headers.bzl", "ke
 kernel_headers.configure(default_version = "6.6")
 use_repo(kernel_headers, "kernel_headers")
 
+llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
+llvm.toolchain(
+    name = "llvm_bindgen",
+    llvm_versions = {
+        "": "20.1.3",
+    },
+)
+use_repo(llvm, "llvm_bindgen_llvm")
+
 register_toolchains(
     "@llvm//toolchain:all",
+    "//toolchain:bindgen_toolchain",
 )
