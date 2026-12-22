@@ -161,7 +161,6 @@ secure_env_crates.spec(
 
 secure_env_crates.from_specs(
     name = "secure_env_crates",
-    host_tools = "@rust_host_tools_nightly",
     supported_platform_triples = [
         "aarch64-apple-darwin",
         "aarch64-unknown-linux-gnu",

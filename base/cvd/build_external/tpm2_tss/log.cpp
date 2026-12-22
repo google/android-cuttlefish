@@ -47,10 +47,10 @@ void EmitLog(log_level loglevel, const char* module, const char* file,
       LOG(INFO).AtLocation(safe_file, line) << formatted;
       break;
     case LOGLEVEL_DEBUG:
-      VLOG(1).AtLocation(safe_file, line) << formatted;
+      VLOG(0).AtLocation(safe_file, line) << formatted;
       break;
     case LOGLEVEL_TRACE:
-      VLOG(2).AtLocation(safe_file, line) << formatted;
+      VLOG(1).AtLocation(safe_file, line) << formatted;
       break;
     case LOGLEVEL_WARNING:
     case LOGLEVEL_UNDEFINED:
