@@ -15,7 +15,9 @@
  */
 #pragma once
 
+#include <optional>
 #include <string>
+#include <unordered_map>
 
 namespace cuttlefish {
 
@@ -50,6 +52,8 @@ std::string DefaultQemuBinaryDir();
 std::string HostBinaryPath(const std::string& binary_name);
 std::string HostUsrSharePath(const std::string& file);
 std::string HostQemuBiosPath();
+std::optional<std::string> ResolveAndroidProductOut(
+    const std::unordered_map<std::string, std::string>& envs);
 std::string DefaultGuestImagePath(const std::string& file);
 bool IsValidAndroidHostOutPath(const std::string& path);
 

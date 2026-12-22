@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include <unistd.h>
 
+#include <optional>
 #include <ostream>
 #include <string>
 #include <unordered_map>
@@ -167,11 +168,16 @@ std::string DefaultHostPath(
 
 std::string DefaultProductPath(
     const std::unordered_map<std::string, std::string>& envs) {
-  for (const auto& key : {kAndroidProductOut, "HOME"}) {
-    auto it = envs.find(key);
-    if (it != envs.end()) {
-      return it->second;
-    }
+  if (auto it = envs.find(kAndroidProductOut);
+      it != envs.end() && !it->second.empty()) {
+    return it->second;
+  }
+  if (std::optional<std::string> resolved = ResolveAndroidProductOut(envs);
+      resolved.has_value()) {
+    return *resolved;
+  }
+  if (auto it = envs.find("HOME"); it != envs.end()) {
+    return it->second;
   }
   return CurrentDirectory();
 }
