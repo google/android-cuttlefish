@@ -729,9 +729,7 @@ Result<GuestHwuiRenderer> SelectGuestHwuiRenderer(
     return GuestHwuiRenderer::kUnknown;
   }
 
-  // TODO(b/533056543): after testing Gfxstream's virtual queue support.
-  if (IsGfxstreamGuestAngleMode(gpu_mode) &&
-      gpu_mode != GpuMode::GfxstreamGuestAngleHostSwiftshader) {
+  if (IsGfxstreamGuestAngleMode(gpu_mode)) {
     VLOG(0) << "Selecting SkiaVk as the HWUI renderer for "
             << GpuModeString(gpu_mode)
             << " GPU mode which is GfxstreamGuestAngle* based.";
@@ -765,9 +763,7 @@ Result<GuestRenderEngineBackend> SelectGuestRenderEngineBackend(
     return GuestRenderEngineBackend::kUnknown;
   }
 
-  // TODO(b/533056543): after testing Gfxstream's virtual queue support.
-  if (IsGfxstreamGuestAngleMode(gpu_mode) &&
-      gpu_mode != GpuMode::GfxstreamGuestAngleHostSwiftshader) {
+  if (IsGfxstreamGuestAngleMode(gpu_mode)) {
     VLOG(0) << "Selecting SkiaVkThreaded as the RenderEngine backend for "
             << GpuModeString(gpu_mode)
             << " GPU mode which is GfxstreamGuestAngle* based.";
