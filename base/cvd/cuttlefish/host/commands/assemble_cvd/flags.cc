@@ -700,6 +700,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GpuContextTypesFlag::FromGlobalGflags());
   std::vector<std::string> guest_hwui_renderer_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(guest_hwui_renderer));
+  std::vector<std::string> guest_renderengine_backend_vec =
+      CF_EXPECT(GET_FLAG_STR_VALUE(guest_renderengine_backend));
   std::vector<std::string> guest_renderer_preload_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(guest_renderer_preload));
   std::vector<std::string> guest_vulkan_driver_vec =
@@ -1373,6 +1375,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         gpu_mode, gpu_vhost_user_mode_vec[instance_index],
         vm_manager_flag.Mode(), graphics_availability,
         guest_configs[instance_index], guest_hwui_renderer_vec[instance_index],
+        guest_renderengine_backend_vec[instance_index],
         guest_renderer_preload_vec[instance_index],
         gpu_renderer_features_vec[instance_index]));
     instance.set_enable_gpu_vhost_user(graphics_settings.enable_gpu_vhost_user);
@@ -1385,6 +1388,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_gpu_angle_feature_overrides_disabled(
         graphics_settings.angle_feature_overrides_disabled);
     instance.set_guest_hwui_renderer(graphics_settings.hwui_renderer);
+    instance.set_guest_renderengine_backend(
+        graphics_settings.renderengine_backend);
     instance.set_guest_renderer_preload(
         graphics_settings.guest_renderer_preload);
     instance.set_gpu_gfxstream_transport(graphics_settings.gfxstream_transport);

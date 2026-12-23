@@ -38,6 +38,7 @@
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
@@ -542,6 +543,7 @@ class CuttlefishConfig {
     std::string gpu_renderer_features() const;
     std::string gpu_context_types() const;
     GuestHwuiRenderer guest_hwui_renderer() const;
+    GuestRenderEngineBackend guest_renderengine_backend() const;
     GuestRendererPreload guest_renderer_preload() const;
     std::string guest_vulkan_driver() const;
     bool guest_uses_bgra_framebuffers() const;
@@ -798,6 +800,7 @@ class CuttlefishConfig {
     void set_gpu_renderer_features(const std::string& features);
     void set_gpu_context_types(const std::string& context_types);
     void set_guest_hwui_renderer(GuestHwuiRenderer renderer);
+    void set_guest_renderengine_backend(GuestRenderEngineBackend backend);
     void set_guest_renderer_preload(GuestRendererPreload preload);
     void set_guest_vulkan_driver(const std::string& driver);
     void set_guest_uses_bgra_framebuffers(bool uses_bgra);
