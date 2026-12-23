@@ -50,6 +50,7 @@
 #include "cuttlefish/host/libs/config/external_network_mode.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/config/vhost_user_rtc_clock.h"
@@ -763,6 +764,19 @@ GuestHwuiRenderer CuttlefishConfig::InstanceSpecific::guest_hwui_renderer()
 void CuttlefishConfig::MutableInstanceSpecific::set_guest_hwui_renderer(
     GuestHwuiRenderer renderer) {
   (*Dictionary())[kGuestHwuiRenderer] = ToString(renderer);
+}
+
+static constexpr char kGuestRenderEngineBackend[] =
+    "guest_renderengine_backend";
+GuestRenderEngineBackend
+CuttlefishConfig::InstanceSpecific::guest_renderengine_backend() const {
+  const std::string str = (*Dictionary())[kGuestRenderEngineBackend].asString();
+  return ParseGuestRenderEngineBackend(str).value_or(
+      GuestRenderEngineBackend::kUnknown);
+}
+void CuttlefishConfig::MutableInstanceSpecific::set_guest_renderengine_backend(
+    GuestRenderEngineBackend backend) {
+  (*Dictionary())[kGuestRenderEngineBackend] = ToString(backend);
 }
 
 static constexpr char kGuestRendererPreload[] = "guest_renderer_preload";

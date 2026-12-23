@@ -26,6 +26,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/result/assert.h"
@@ -387,6 +388,47 @@ TEST(BootconfigArgsTest, MultiportConsolesUnsetOmitsArgs) {
               Not(Contains(Key("androidboot.virtio_console_multiport.uwb"))));
   EXPECT_THAT(args,
               Not(Contains(Key("androidboot.virtio_console_multiport.nfc"))));
+}
+
+TEST(BootconfigArgsTest, GuestRenderEngineBackendEmitsConfiguredValue) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::GfxstreamGuestAngle);
+  mutable_instance.set_gpu_gfxstream_transport("virtio-gpu-asg");
+  mutable_instance.set_guest_renderengine_backend(
+      GuestRenderEngineBackend::kSkiaVkThreaded);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(args,
+              Contains(Pair("androidboot.hardware.guest_renderengine_backend",
+                            "skiavkthreaded")));
+}
+
+TEST(BootconfigArgsTest, GuestRenderEngineBackendUnknownOmitsArg) {
+  CuttlefishConfig config;
+  config.set_vm_manager(VmmMode::kCrosvm);
+  CuttlefishConfig::MutableInstanceSpecific mutable_instance =
+      config.ForInstance(1);
+  mutable_instance.set_target_arch(Arch::X86_64);
+  mutable_instance.set_gpu_mode(GpuMode::GuestLavapipe);
+  mutable_instance.set_guest_renderengine_backend(
+      GuestRenderEngineBackend::kUnknown);
+  mutable_instance.set_virtual_disk_paths({"disk.img"});
+
+  const CuttlefishConfig& const_config = config;
+  const std::unordered_map<std::string, std::string> args = CF_ASSERT(
+      BootconfigArgsFromConfig(const_config, const_config.ForInstance(1), {}));
+
+  EXPECT_THAT(
+      args,
+      Not(Contains(Key("androidboot.hardware.guest_renderengine_backend"))));
 }
 
 }  // namespace

@@ -22,6 +22,7 @@
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #ifndef __APPLE__
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #endif
 #include "cuttlefish/host/libs/config/vmm_mode.h"
@@ -46,6 +47,7 @@ struct GraphicsSettings {
   std::string angle_feature_overrides_enabled;
   std::string angle_feature_overrides_disabled;
   GuestHwuiRenderer hwui_renderer;
+  GuestRenderEngineBackend renderengine_backend;
   GuestRendererPreload guest_renderer_preload;
   std::string gfxstream_transport;
   std::string gfxstream_features_string;
@@ -55,6 +57,7 @@ Result<GraphicsSettings> GetGraphicsSettings(
     GpuMode gpu_mode, const std::string& gpu_vhost_user_mode, VmmMode vmm_mode,
     const ::gfxstream::proto::GraphicsAvailability& graphics_availability,
     const GuestConfig& guest_config, const std::string& guest_hwui_renderer,
+    const std::string& guest_renderengine_backend,
     const std::string& guest_renderer_preload,
     const std::string& gpu_renderer_features);
 

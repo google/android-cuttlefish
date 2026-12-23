@@ -48,6 +48,7 @@
 #include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
 #include "cuttlefish/host/libs/config/guest_hwui_renderer.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/guest_renderer_preload.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
@@ -728,9 +729,7 @@ Result<GuestHwuiRenderer> SelectGuestHwuiRenderer(
     return GuestHwuiRenderer::kUnknown;
   }
 
-  // TODO(b/533056543): after testing Gfxstream's virtual queue support.
-  if (IsGfxstreamGuestAngleMode(gpu_mode) &&
-      gpu_mode != GpuMode::GfxstreamGuestAngleHostSwiftshader) {
+  if (IsGfxstreamGuestAngleMode(gpu_mode)) {
     VLOG(0) << "Selecting SkiaVk as the HWUI renderer for "
             << GpuModeString(gpu_mode)
             << " GPU mode which is GfxstreamGuestAngle* based.";
@@ -744,6 +743,40 @@ Result<GuestHwuiRenderer> SelectGuestHwuiRenderer(
   }
 
   return GuestHwuiRenderer::kUnknown;
+}
+
+Result<GuestRenderEngineBackend> SelectGuestRenderEngineBackend(
+    const GpuMode gpu_mode, const GuestConfig& guest_config,
+    const std::string& guest_renderengine_backend_arg) {
+  if (!guest_renderengine_backend_arg.empty()) {
+    const GuestRenderEngineBackend renderengine_backend = CF_EXPECTF(
+        ParseGuestRenderEngineBackend(guest_renderengine_backend_arg),
+        "Failed to parse RenderEngine backend flag: {}",
+        guest_renderengine_backend_arg);
+    VLOG(0) << "Using explicitly provided RenderEngine backend: "
+            << ToString(renderengine_backend);
+    return renderengine_backend;
+  }
+
+  // Only makes sense for Android guests:
+  if (guest_config.android_version_number.empty()) {
+    return GuestRenderEngineBackend::kUnknown;
+  }
+
+  if (IsGfxstreamGuestAngleMode(gpu_mode)) {
+    VLOG(0) << "Selecting SkiaVkThreaded as the RenderEngine backend for "
+            << GpuModeString(gpu_mode)
+            << " GPU mode which is GfxstreamGuestAngle* based.";
+    return GuestRenderEngineBackend::kSkiaVkThreaded;
+  }
+
+  if (gpu_mode == GpuMode::GuestLavapipe || gpu_mode == GpuMode::Venus) {
+    VLOG(0) << "Selecting SkiaVkThreaded as the RenderEngine backend for "
+            << GpuModeString(gpu_mode) << " GPU mode.";
+    return GuestRenderEngineBackend::kSkiaVkThreaded;
+  }
+
+  return GuestRenderEngineBackend::kUnknown;
 }
 
 Result<GuestRendererPreload> SelectGuestRendererPreload(
@@ -782,6 +815,7 @@ std::string SelectGfxstreamTransport(const GuestConfig& guest_config) {
 
 Result<std::string> GetGfxstreamFeatures(
     const GpuMode gpu_mode, const GuestHwuiRenderer hwui_renderer,
+    const GuestRenderEngineBackend renderengine_backend,
     const std::string& gpu_renderer_features_arg,
     const GuestConfig& guest_config,
     const gfxstream::proto::GraphicsAvailability& availability) {
@@ -797,8 +831,10 @@ Result<std::string> GetGfxstreamFeatures(
     features["GlProgramBinaryLinkStatus"] = true;
   }
 
-  if (hwui_renderer == GuestHwuiRenderer::kSkiaVk &&
-      NeedsMultiQueueEmulation(gpu_mode, availability)) {
+  const bool uses_skiavk =
+      hwui_renderer == GuestHwuiRenderer::kSkiaVk ||
+      renderengine_backend == GuestRenderEngineBackend::kSkiaVkThreaded;
+  if (uses_skiavk && NeedsMultiQueueEmulation(gpu_mode, availability)) {
     // SkiaVK requires a second graphics queue for AHB transfers.
     features["VulkanVirtualQueue"] = true;
   }
@@ -973,6 +1009,7 @@ Result<GraphicsSettings> GetGraphicsSettings(
     const VmmMode vmm_mode,
     const ::gfxstream::proto::GraphicsAvailability& graphics_availability,
     const GuestConfig& guest_config, const std::string& guest_hwui_renderer,
+    const std::string& guest_renderengine_backend,
     const std::string& guest_renderer_preload,
     const std::string& gpu_renderer_features) {
   CF_TRACE("GetGraphicsSettings");
@@ -982,6 +1019,8 @@ Result<GraphicsSettings> GetGraphicsSettings(
           SelectGpuVhostUserMode(gpu_mode, gpu_vhost_user_mode, vmm_mode)),
       .hwui_renderer = CF_EXPECT(
           SelectGuestHwuiRenderer(gpu_mode, guest_config, guest_hwui_renderer)),
+      .renderengine_backend = CF_EXPECT(SelectGuestRenderEngineBackend(
+          gpu_mode, guest_config, guest_renderengine_backend)),
   };
   const AngleFeatureOverrides angle_features =
       CF_EXPECT(GetNeededAngleFeatures(gpu_mode, graphics_availability));
@@ -1007,7 +1046,8 @@ Result<GraphicsSettings> GetGraphicsSettings(
         SelectGfxstreamTransport(guest_config);
     graphics_settings.gfxstream_features_string =
         CF_EXPECT(GetGfxstreamFeatures(
-            gpu_mode, graphics_settings.hwui_renderer, gpu_renderer_features,
+            gpu_mode, graphics_settings.hwui_renderer,
+            graphics_settings.renderengine_backend, gpu_renderer_features,
             guest_config, graphics_availability));
   }
 
