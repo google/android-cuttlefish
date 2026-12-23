@@ -168,6 +168,45 @@ else
   echo "Skipping the SRSO drop-in (arch ${arch}, kernel ${kmodver_begin})"
 fi
 
+# Problem: Since Linux 6.17, CONFIG_DAMON_STAT_ENABLED_DEFAULT defaults to y
+# whenever CONFIG_DAMON_STAT=y (including Debian 13 backports such as 7.3.4).
+# Its kdamond thread periodically clears guest-RAM accessed bits via
+# mmu_notifier_clear_young (down to a 5 ms sampling interval under load),
+# causing severe stalls on nested-virtualization GCE Cuttlefish hosts.
+# Workaround: Disable DAMON_STAT at boot via damon_stat.enabled=0 on x86_64
+# images whose kernel enables it by default. It only populates unused
+# root-readable sysfs metrics and can still be enabled at runtime via
+# /sys/module/damon_stat/parameters/enabled. To revert permanently, delete the
+# drop-in, run update-grub and reboot.
+# Measurements: b/599425329.
+# TODO(b/599425329): Remove once Debian disables
+# CONFIG_DAMON_STAT_ENABLED_DEFAULT (or upstream defaults it to n).
+kconfig="/mnt/image/boot/config-${kmodver_begin}"
+if [[ "${arch}" == "amd64" ]]; then
+  if ! sudo test -f "${kconfig}"; then
+    echo "Kernel config ${kconfig} is missing; cannot check CONFIG_DAMON_STAT_ENABLED_DEFAULT"
+    exit 1
+  fi
+  if sudo grep -qx 'CONFIG_DAMON_STAT_ENABLED_DEFAULT=y' "${kconfig}"; then
+    sudo tee /mnt/image/etc/default/grub.d/90_cuttlefish_damon_stat.cfg >/dev/null <<'EOF'
+# Added by Cuttlefish tools/baseimage to disable DAMON_STAT at boot; see
+# b/599425329. Re-enable at runtime via
+# /sys/module/damon_stat/parameters/enabled, or delete this file, run
+# update-grub and reboot to revert permanently.
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT damon_stat.enabled=0"
+EOF
+    sudo chroot /mnt/image /usr/sbin/update-grub
+    if ! sudo grep -qF 'damon_stat.enabled=0' /mnt/image/boot/grub/grub.cfg; then
+      echo "damon_stat.enabled=0 is missing from /boot/grub/grub.cfg"
+      exit 1
+    fi
+  else
+    echo "Skipping the DAMON_STAT drop-in (arch ${arch}, kernel ${kmodver_begin}, not enabled by default)"
+  fi
+else
+  echo "Skipping the DAMON_STAT drop-in (arch ${arch}, kernel ${kmodver_begin})"
+fi
+
 kmodver_end=$(query_kmodver)
 echo "IMAGE ENDS WITH KERNEL: ${kmodver_end}"
 
