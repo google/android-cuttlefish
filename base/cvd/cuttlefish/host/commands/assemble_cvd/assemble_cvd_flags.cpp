@@ -76,6 +76,10 @@ DEFINE_vec(
     guest_hwui_renderer, CF_DEFAULTS_GUEST_HWUI_RENDERER,
     "The default renderer that HWUI should use, one of {skiagl, skiavk}.");
 
+DEFINE_vec(guest_renderengine_backend, CF_DEFAULTS_GUEST_RENDERENGINE_BACKEND,
+           "The default backend that SurfaceFlinger's RenderEngine should use, "
+           "one of {skiaglthreaded, skiavkthreaded}.");
+
 DEFINE_vec(guest_renderer_preload, CF_DEFAULTS_GUEST_RENDERER_PRELOAD,
            "Whether or not Zygote renderer preload is disabled, one of {auto, "
            "enabled, disabled}. Auto will choose whether or not to disable "

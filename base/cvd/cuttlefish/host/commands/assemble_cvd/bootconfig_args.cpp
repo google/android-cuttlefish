@@ -41,6 +41,7 @@
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/gpu_mode.h"
+#include "cuttlefish/host/libs/config/guest_renderengine_backend.h"
 #include "cuttlefish/host/libs/config/secure_hals.h"
 #include "cuttlefish/host/libs/config/vmm_mode.h"
 #include "cuttlefish/host/libs/vm_manager/create_vm_manager.h"
@@ -416,9 +417,11 @@ Result<std::unordered_map<std::string, std::string>> BootconfigArgsFromConfig(
     }
   }
 
-  if (gpu_mode == GpuMode::GuestLavapipe || gpu_mode == GpuMode::Venus) {
+  if (const GuestRenderEngineBackend backend =
+          instance.guest_renderengine_backend();
+      backend != GuestRenderEngineBackend::kUnknown) {
     bootconfig_args["androidboot.hardware.guest_renderengine_backend"] =
-        "skiavkthreaded";
+        ToString(backend);
   }
 
   if (instance.vhal_proxy_server_port()) {

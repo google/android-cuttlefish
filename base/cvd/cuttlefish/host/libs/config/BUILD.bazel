@@ -162,6 +162,7 @@ cc_shared_library(
         ":external_network_mode",
         ":gpu_mode",
         ":guest_hwui_renderer",
+        ":guest_renderengine_backend",
         ":guest_renderer_preload",
         ":mte",
         ":secure_hals",
@@ -200,6 +201,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/config:external_network_mode",
         "//cuttlefish/host/libs/config:gpu_mode",
         "//cuttlefish/host/libs/config:guest_hwui_renderer",
+        "//cuttlefish/host/libs/config:guest_renderengine_backend",
         "//cuttlefish/host/libs/config:guest_renderer_preload",
         "//cuttlefish/host/libs/config:mte",
         "//cuttlefish/host/libs/config:secure_hals",
@@ -401,6 +403,17 @@ cf_cc_library(
     hdrs = ["guest_os.h"],
     deps = [
         "//cuttlefish/host/libs/config:boot_flow",
+    ],
+)
+
+cf_cc_library(
+    name = "guest_renderengine_backend",
+    srcs = ["guest_renderengine_backend.cc"],
+    hdrs = ["guest_renderengine_backend.h"],
+    deps = [
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
     ],
 )
 
