@@ -43,6 +43,7 @@ DECLARE_vec(gpu_capture_binary);
 DECLARE_vec(enable_gpu_udmabuf);
 DECLARE_vec(gpu_renderer_features);
 DECLARE_vec(guest_hwui_renderer);
+DECLARE_vec(guest_renderengine_backend);
 
 DECLARE_vec(guest_renderer_preload);
 
