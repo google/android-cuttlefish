@@ -118,10 +118,26 @@ void AddDevicesParameter(Command& c, const std::vector<Device>& devices) {
   c.AppendToLastParameter("]}");
 }
 
+bool IsPrimaryNetsim(const CuttlefishConfig& config) {
+  return config.netsim_connector_instance_num() == config.netsim_instance_num();
+}
+
 }  // namespace
+
+bool ShouldPassCasimirRfPath(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance) {
+  // TODO(b/589934476): Remove temporary compatibility socket once callers
+  // migrate off raw RF framing. Guard on !instance.start_casimir() so netsimd
+  // does not contend with standalone Casimir in mixed multi-instance launches
+  // (e.g., --enable_host_nfc=false --netsim_nfc=true,false).
+  return EnableNetsimNfc(config) && !instance.start_casimir() &&
+         IsPrimaryNetsim(config);
+}
 
 Result<std::vector<MonitorCommand>> NetsimServerCommands(
     const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
     const CuttlefishConfig::InstanceSpecific& instance,
     GrpcSocketCreator& grpc_socket) {
   std::vector<MonitorCommand> commands;
@@ -205,10 +221,14 @@ Result<std::vector<MonitorCommand>> NetsimServerCommands(
   if (EnableNetsimNfc(config)) {
     netsimd.AddParameter("--grpc_uds_path=",
                          grpc_socket.CreateGrpcSocket("NetsimControlServer"));
+    if (ShouldPassCasimirRfPath(config, instance)) {
+      netsimd.AddParameter("--casimir_rf_path=",
+                           environment.casimir_rf_socket_path());
+    }
   }
 
   // When no connector is requested, add the instance number
-  if (config.netsim_connector_instance_num() == config.netsim_instance_num()) {
+  if (IsPrimaryNetsim(config)) {
     // external instance numbers start at 1 not 0
     netsimd.AddParameter("--instance_num=", config.netsim_instance_num() + 1);
   } else {

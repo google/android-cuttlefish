@@ -24,8 +24,13 @@
 
 namespace cuttlefish {
 
+bool ShouldPassCasimirRfPath(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance);
+
 Result<std::vector<MonitorCommand>> NetsimServerCommands(
     const CuttlefishConfig& config,
+    const CuttlefishConfig::EnvironmentSpecific& environment,
     const CuttlefishConfig::InstanceSpecific& instance,
     GrpcSocketCreator& grpc_socket);
 

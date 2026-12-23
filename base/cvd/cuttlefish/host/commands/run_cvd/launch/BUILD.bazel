@@ -1,4 +1,4 @@
-load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library")
+load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_library", "cf_cc_test")
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -292,6 +292,15 @@ cf_cc_library(
         "//cuttlefish/process:command",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
+    ],
+)
+
+cf_cc_test(
+    name = "netsim_server_test",
+    srcs = ["netsim_server_test.cpp"],
+    deps = [
+        "//cuttlefish/host/commands/run_cvd/launch:netsim_server",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
     ],
 )
 
