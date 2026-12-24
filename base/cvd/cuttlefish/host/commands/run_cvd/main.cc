@@ -225,8 +225,8 @@ Result<std::vector<MonitorCommand>> HostSupportCommands(
                  CF_EXPECT(RootCanalCommands(config, instance, log_tee)));
   AppendCommands(commands,
                  CF_EXPECT(Casimir(config, environment, instance, log_tee)));
-  AppendCommands(
-      commands, CF_EXPECT(NetsimServerCommands(config, instance, grpc_socket)));
+  AppendCommands(commands, CF_EXPECT(NetsimServerCommands(
+                               config, environment, instance, grpc_socket)));
   AppendCommands(commands,
                  CF_EXPECT(SecureEnv(config, instance, snapshot_control_files,
                                      kernel_log_monitor)));
