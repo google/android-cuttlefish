@@ -1,6 +1,7 @@
 name: Darwin boot probe
 
 on:
+  pull_request:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
@@ -77,6 +78,8 @@ jobs:
       run: |
         brew install qemu dosfstools lz4
         qemu-system-x86_64 --version
+        echo "::notice title=displays::$(qemu-system-x86_64 -display help \
+          | tr '\n' ' ')"
         brew list dosfstools
       shell: bash
     - name: Package the macOS host tools
@@ -138,6 +141,8 @@ jobs:
           --bootloader_build=15108624/u-boot_qemu_x86_64 \
           --target_directory="$CF/fetch" --host_substitutions=only
         ls -l "$CF/fetch" "$CF/fetch/bin"
+        printf '\nsupports_bgra_framebuffers=true\n' \
+          >> "$CF/fetch/android-info.txt"
         df -h /tmp
       shell: bash
     - name: cvd create
@@ -163,11 +168,38 @@ jobs:
           --daemon=false --qemu_binary_dir="$qemu_dir" $CF_FLAGS \
           > "$CF/cvd-create.log" 2>&1 &
         cvd_pid=$!
+        mkdir -p "$CF/logs"
+        cat > "$CF/screendump.py" <<'EOF'
+        import json, socket, sys
+        s = socket.socket(socket.AF_UNIX)
+        s.settimeout(30)
+        s.connect(sys.argv[1])
+        f = s.makefile("rw")
+        for cmd, args in (("qmp_capabilities", {}), ("screendump", {
+                "filename": sys.argv[2], "format": "png"})):
+            f.write(json.dumps({"execute": cmd, "arguments": args}))
+            f.flush()
+            # The greeting and events come on the same socket.
+            while "return" not in (reply := json.loads(f.readline())):
+                if "error" in reply:
+                    sys.exit(str(reply))
+        EOF
+        # A screenshot is not worth failing the job over.
+        shoot() {
+          # Fails without the Screen Recording permission.
+          screencapture -x "$CF/logs/desktop-$1.png" \
+            || echo "::warning::screencapture $1 failed"
+          python3 "$CF/screendump.py" \
+            /tmp/cf_avd_*/cvd-1/internal/qemu_monitor.sock \
+            "$CF/logs/screen-$1.png" || true
+        }
         start=$(date +%s)
         rc=1
         for i in $(seq 240); do
           # Annotations survive losing the runner; the log doesn't.
           case $i in 6|30|60|90|120|150|180|210)
+            # A boot that times out takes the device down with it.
+            shoot "$(( i / 6 ))m"
             klog=$(tail -n 3 "$HOME"/cuttlefish/instances/*/kernel.log \
               2>/dev/null | tr -d '\000\r' | cut -c1-200 | tr '\n' '|' \
               || true)
@@ -183,6 +215,9 @@ jobs:
               "$HOME"/cuttlefish/instances/*/kernel.log; then
             echo "boot completed after $(( $(date +%s) - start ))s"
             rc=0
+            # The launcher may not have drawn yet.
+            sleep 30
+            shoot booted
             break
           fi
           if ! kill -0 "$cvd_pid" 2>/dev/null; then
@@ -195,6 +230,11 @@ jobs:
         cvd fleet || true
         ps -axo pid,ppid,etime,command | grep -E 'cf/|qemu-system' \
           | grep -v grep | cut -c1-200 || true
+        echo "::notice title=screenshots::$(sips -g pixelWidth \
+          -g pixelHeight "$CF"/logs/*.png | tr '\n' ' ')"
+        echo "::notice title=format::$(grep -aoh \
+          'display_framebuffer_format=[a-z]*' \
+          "$HOME"/cuttlefish/instances/*/logs/launcher.log | sort | uniq -c)"
         exit $rc
       shell: bash
     - name: Logs
