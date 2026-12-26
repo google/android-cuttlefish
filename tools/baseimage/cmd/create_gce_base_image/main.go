@@ -94,6 +94,9 @@ func main() {
 			if err := gce.UploadBashScript(project, zone, insName, "install_nvidia.sh", scripts.InstallNvidia, sshOpts); err != nil {
 				return fmt.Errorf("error uploading script: %v", err)
 			}
+			if err := gce.UploadBashScript(project, zone, insName, "grub_cmdline.sh", scripts.GrubCmdline, sshOpts); err != nil {
+				return fmt.Errorf("error uploading script: %v", err)
+			}
 			if err := gce.UploadBashScript(project, zone, insName, "create_base_image_main.sh", scripts.CreateBaseImageMain, sshOpts); err != nil {
 				return fmt.Errorf("error uploading script: %v", err)
 			}

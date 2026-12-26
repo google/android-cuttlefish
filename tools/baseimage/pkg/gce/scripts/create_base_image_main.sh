@@ -20,6 +20,9 @@ arch=$(uname -m)
 [ "${arch}" = "x86_64" ] && arch=amd64
 [ "${arch}" = "aarch64" ] && arch=arm64
 
+sudo cp grub_cmdline.sh /mnt/image/tmp/grub_cmdline.sh
+trap 'sudo rm -f /mnt/image/tmp/grub_cmdline.sh' EXIT
+
 sudo apt-get update
 sudo apt-get upgrade -y
 
@@ -27,8 +30,7 @@ sudo apt-get upgrade -y
 echo "pbuilder        pbuilder/mirrorsite     string  https://deb.debian.org/debian" | sudo debconf-set-selections
 
 query_kmodver() {
-  sudo chroot /mnt/image/ /usr/bin/dpkg -l | grep '^ii' | \
-    awk '{print $2}' | grep '^linux-image-[0-9]' | sort -V | tail -n1 | sed 's/linux-image-//'
+  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh kernel-version
 }
 
 kmodver_begin=$(query_kmodver)
@@ -139,6 +141,8 @@ w- /sys/kernel/mm/transparent_hugepage/shmem_enabled - - - - advise
 w- /sys/kernel/mm/transparent_hugepage/defrag - - - - defer
 EOF
 
+expected_grub_params=()
+
 # Problem: On N4D (AMD Zen 5) VMs, Linux 6.12 (6.12.49 and later, as in
 # Debian 13) mitigates SRSO (CVE-2023-20569) with an IBPB on every VMEXIT,
 # which makes nested Cuttlefish boots significantly slower. Linux 6.1
@@ -153,19 +157,38 @@ EOF
 # EAX[31]) to N4D guests, so that the kernel selects "Mitigation: Reduced
 # Speculation" instead.
 if [[ "${arch}" == "amd64" ]] && dpkg --compare-versions "${kmodver_begin}" ge 6.12; then
-  sudo tee /mnt/image/etc/default/grub.d/90_cuttlefish_srso.cfg >/dev/null <<'EOF'
+  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh add-dropin 90_cuttlefish_srso.cfg spec_rstack_overflow=off <<'EOF'
 # Added by Cuttlefish tools/baseimage to disable the SRSO mitigation; see
 # b/578987884. Hosts shared by different users or tests need it: delete
 # this file, run update-grub and reboot.
-GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT spec_rstack_overflow=off"
 EOF
-  sudo chroot /mnt/image /usr/sbin/update-grub
-  if ! sudo grep -q 'spec_rstack_overflow=off' /mnt/image/boot/grub/grub.cfg; then
-    echo "spec_rstack_overflow=off is missing from /boot/grub/grub.cfg"
-    exit 1
-  fi
+  expected_grub_params+=("spec_rstack_overflow=off")
 else
   echo "Skipping the SRSO drop-in (arch ${arch}, kernel ${kmodver_begin})"
+fi
+
+# Problem: Since Linux 6.17, CONFIG_DAMON_STAT_ENABLED_DEFAULT defaults to y
+# whenever CONFIG_DAMON_STAT=y (including Debian 13 backports such as 7.3.4).
+# Its kdamond thread periodically clears and checks guest-RAM accessed bits via
+# mmu_notifier_clear_young and mmu_notifier_test_young (down to a 5 ms sampling
+# interval under load), causing severe stalls on nested-virtualization GCE
+# x86_64 Cuttlefish hosts and unnecessary kvm->mmu_lock write-lock contention
+# on arm64 KVM hosts.
+# Workaround: Disable DAMON_STAT at boot via damon_stat.enabled=0 on images
+# whose kernel enables it by default. It only populates unused root-readable
+# sysfs metrics and can still be enabled at runtime via
+# /sys/module/damon_stat/parameters/enabled. To revert permanently, delete the
+# drop-in, run update-grub and reboot.
+# Measurements: b/599425329.
+# TODO(b/599425329): Remove once Debian disables
+# CONFIG_DAMON_STAT_ENABLED_DEFAULT (or upstream defaults it to n).
+damon_param=$(sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh disable-damon-stat "${kmodver_begin}" tools/baseimage)
+if [[ -n "${damon_param}" ]]; then
+  expected_grub_params+=("${damon_param}")
+fi
+
+if ((${#expected_grub_params[@]} > 0)); then
+  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh update-and-verify "${kmodver_begin}" "${expected_grub_params[@]}"
 fi
 
 kmodver_end=$(query_kmodver)
