@@ -28,6 +28,15 @@
 
 namespace cuttlefish {
 
+struct CrosvmCommonVmFlags {
+  absl::string_view kvm_path;
+  bool use_balloon = false;
+  bool use_rng = false;
+  bool enable_usb = false;
+  bool vhost_user_rtc = false;
+  absl::string_view vhost_user_rtc_socket;
+};
+
 class CrosvmBuilder {
  public:
   static std::string FormatPciArgument(std::optional<pci::Address> pci);
@@ -53,7 +62,7 @@ class CrosvmBuilder {
                             const std::string& output,
                             const std::string& input);
 
-  void AddKvmPath(const std::string& path);
+  void AddCommonVmFlags(const CrosvmCommonVmFlags& flags);
 
   void AddReadOnlyDisk(const std::string& path,
                        std::optional<pci::Address> pci = std::nullopt);
@@ -69,7 +78,8 @@ class CrosvmBuilder {
 
   void AddTap(const std::string& tap_name,
               std::optional<absl::string_view> mac = std::nullopt,
-              const std::optional<pci::Address>& pci = std::nullopt);
+              const std::optional<pci::Address>& pci = std::nullopt,
+              bool vhost_net = false);
   // Adds a vhost-user device to the crosvm command.
   // The max_queue_size parameter represents the maximum number of buffers the
   // virtqueues can hold at a given time and must be a power of 2. It must be

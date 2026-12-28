@@ -36,15 +36,9 @@
 
 namespace cuttlefish {
 
-VhostDeviceRtc::VhostDeviceRtc(
-    LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance)
-    : log_tee_(log_tee), instance_(instance) {}
-
-Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
-  if (!Enabled()) {
-    return {};
-  }
-  const std::string socket_path = VhostUserRtcSocketPath(instance_);
+Result<std::vector<MonitorCommand>> BuildVhostDeviceRtcCommands(
+    LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance,
+    const std::string& socket_path, const std::string& log_tee_name) {
   CF_EXPECT(RemoveFileIfExists(socket_path));
 
   Command command(ProcessRestarterBinary());
@@ -54,7 +48,7 @@ Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
   command.AddParameter("--");
   command.AddParameter(HostBinaryPath("vhost_device_rtc"));
   const std::set<VhostUserRtcClock> clocks =
-      CF_EXPECT(instance_.vhost_user_rtc_available_clocks());
+      CF_EXPECT(instance.vhost_user_rtc_available_clocks());
 
   command.AddParameter("--socket-path");
   command.AddParameter(socket_path);
@@ -67,7 +61,7 @@ Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
   if (!clocks.contains(VhostUserRtcClock::kHostMonotonic)) {
     command.AddParameter("--no-monotonic");
   }
-  if (!instance_.vhost_user_rtc_alarm()) {
+  if (!instance.vhost_user_rtc_alarm()) {
     command.AddParameter("--no-offer-alarm");
   }
   command.AddEnvironmentVariable("RUST_BACKTRACE", "1");
@@ -77,9 +71,22 @@ Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
 
   std::vector<MonitorCommand> commands;
   commands.emplace_back(
-      CF_EXPECT(log_tee_.CreateFullLogTee(command, "vhost_device_rtc")));
+      CF_EXPECT(log_tee.CreateFullLogTee(command, log_tee_name)));
   commands.emplace_back(std::move(command));
   return commands;
+}
+
+VhostDeviceRtc::VhostDeviceRtc(
+    LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance)
+    : log_tee_(log_tee), instance_(instance) {}
+
+Result<std::vector<MonitorCommand>> VhostDeviceRtc::Commands() {
+  if (!Enabled()) {
+    return {};
+  }
+  return BuildVhostDeviceRtcCommands(log_tee_, instance_,
+                                     VhostUserRtcSocketPath(instance_),
+                                     "vhost_device_rtc");
 }
 
 bool VhostDeviceRtc::Enabled() const {

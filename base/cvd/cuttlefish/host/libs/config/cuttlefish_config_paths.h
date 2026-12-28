@@ -16,6 +16,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 
@@ -52,6 +53,7 @@ std::string SwitchesEventsServerPath(const CuttlefishConfig::InstanceSpecific&);
 std::string SwitchesCaptureServerPath(
     const CuttlefishConfig::InstanceSpecific&);
 std::string RestoreAdbdPipeName(const CuttlefishConfig::InstanceSpecific&);
-std::string VhostUserRtcSocketPath(const CuttlefishConfig::InstanceSpecific&);
+std::string VhostUserRtcSocketPath(const CuttlefishConfig::InstanceSpecific&,
+                                   std::string_view suffix = "");
 
 }  // namespace cuttlefish
