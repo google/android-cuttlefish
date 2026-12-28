@@ -239,6 +239,7 @@ cf_cc_test(
     deps = [
         "//cuttlefish/host/commands/cvd/cli/commands:load_configs",
         "//cuttlefish/host/commands/cvd/cli/parser:load_config_cc_proto",
+        "//cuttlefish/host/commands/cvd/instances:instance_manager",
         "//cuttlefish/result:assert",
         "//cuttlefish/result:result_matchers",
     ],
