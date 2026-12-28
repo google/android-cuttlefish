@@ -15,8 +15,11 @@
  */
 
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/poll.h>
 #include <unistd.h>
 
 #include <fstream>
@@ -229,7 +232,7 @@ Result<std::vector<MonitorCommand>> HostSupportCommands(
       commands, CF_EXPECT(NetsimServerCommands(config, instance, grpc_socket)));
   AppendCommands(commands,
                  CF_EXPECT(SecureEnv(config, instance, snapshot_control_files,
-                                     kernel_log_monitor)));
+                                     kernel_log_monitor, log_tee)));
   AppendCommands(commands,
                  CF_EXPECT(SensorsSimulator(instance, sensors_socket_pair,
                                             kernel_log_monitor)));
@@ -254,8 +257,39 @@ Result<std::vector<MonitorCommand>> VmmCommands(
   (void)instance;
   (void)log_tee;
 #endif
-  AppendCommands(
-      commands, CF_EXPECT(vmm.StartCommands(config, adb_config, vmm_deps.all)));
+  auto vmm_commands =
+      CF_EXPECT(vmm.StartCommands(config, adb_config, vmm_deps.all));
+  if (config.secure_env_in_vm() && config.snapshot_path().empty() &&
+      !vmm_commands.empty()) {
+    const std::string ready_fifo_path =
+        instance.PerInstanceInternalPath("secure_env_ready.fifo");
+    vmm_commands.front().command.AddPrerequisite(
+        [ready_fifo_path]() -> Result<void> {
+          LOG(INFO) << "Waiting for secure_env VM to become ready...";
+          int raw_fd =
+              open(ready_fifo_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+          CF_EXPECTF(raw_fd >= 0, "Failed to open {}: {}", ready_fifo_path,
+                     strerror(errno));
+          SharedFD ready_fd = SharedFD::Dup(raw_fd);
+          close(raw_fd);
+          CF_EXPECTF(ready_fd->IsOpen(), "Failed to dup {}: {}",
+                     ready_fifo_path, ready_fd->StrError());
+          std::vector<PollSharedFd> poll_fds = {{
+              .fd = ready_fd,
+              .events = POLLIN,
+              .revents = 0,
+          }};
+          int rc = SharedFD::Poll(poll_fds, 30000);
+          CF_EXPECT(rc > 0, "Timed out waiting for secure_env VM readiness");
+          char ready_byte = 0;
+          size_t n = CF_EXPECT(ready_fd->Read(&ready_byte, 1),
+                               "Failed to read secure_env VM readiness signal");
+          CF_EXPECT_EQ(n, 1u, "Unexpected EOF on secure_env VM readiness pipe");
+          LOG(INFO) << "secure_env VM is ready.";
+          return {};
+        });
+  }
+  AppendCommands(commands, std::move(vmm_commands));
   return commands;
 }
 

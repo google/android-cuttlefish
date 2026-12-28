@@ -217,6 +217,9 @@ class CuttlefishConfig {
   void set_ap_kernel_image(const std::string& ap_kernel_image);
   std::string ap_kernel_image() const;
 
+  void set_secure_env_in_vm(bool secure_env_in_vm);
+  bool secure_env_in_vm() const;
+
   void set_pica_uci_port(int pica_uci_port);
   int pica_uci_port() const;
 

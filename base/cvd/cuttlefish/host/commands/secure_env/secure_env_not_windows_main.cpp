@@ -17,8 +17,10 @@
 #include <keymaster/android_keymaster.h>
 #include <keymaster/contexts/pure_soft_keymaster_context.h>
 #include <keymaster/soft_keymaster_logger.h>
+#include <termios.h>
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_rc.h>
+#include <unistd.h>
 
 #include <functional>
 #include <memory>
@@ -31,6 +33,8 @@
 #include <vector>
 
 #include "absl/log/check.h"
+#include "absl/log/globals.h"
+#include "absl/log/initialize.h"
 #include "absl/log/log.h"
 
 #include "cuttlefish/common/libs/fs/fd.h"
@@ -61,6 +65,7 @@
 #include "cuttlefish/host/commands/secure_env/tpm_resource_manager.h"
 #include "cuttlefish/host/commands/secure_env/weaver/weaver_ta.h"
 #include "cuttlefish/host/commands/secure_env/worker_thread_loop_body.h"
+#include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/logging.h"
 
@@ -110,6 +115,9 @@ DEFINE_string(oemlock_impl, "tpm",
 DEFINE_int32(jcardsim_fd_in, -1, "A pipe for jcardsim communication");
 DEFINE_int32(jcardsim_fd_out, -1, "A pipe for jcardsim communication");
 DEFINE_bool(enable_jcard_simulator, false, "Whether to enable jcardsimulator.");
+DEFINE_int32(
+    ready_fd, -1,
+    "Optional file descriptor to signal readiness once workers start.");
 
 namespace cuttlefish {
 namespace {
@@ -118,9 +126,20 @@ namespace {
 constexpr size_t kOperationTableSize = 16;
 constexpr std::chrono::seconds kRestartLockTimeout(2);
 
+void ConfigureRawIfTty(int fd) {
+  if (isatty(fd)) {
+    struct termios tty;
+    if (tcgetattr(fd, &tty) == 0) {
+      cfmakeraw(&tty);
+      tcsetattr(fd, TCSANOW, &tty);
+    }
+  }
+}
+
 // Dup a command line file descriptor into a SharedFD.
 SharedFD DupFdFlag(gflags::int32 fd) {
   CHECK(fd != -1);
+  ConfigureRawIfTty(fd);
   SharedFD duped = SharedFD::Dup(fd);
   CHECK(duped->IsOpen()) << "Could not dup output fd: " << duped->StrError();
   // The original FD is intentionally kept open so that we can re-exec this
@@ -259,7 +278,12 @@ Result<OemLockComponents> CreateOemLockComponents(
 }  // namespace
 
 Result<void> SecureEnvMain(int argc, char** argv) {
-  DefaultSubprocessLogging(argv);
+  if (CuttlefishConfig::Get() != nullptr) {
+    DefaultSubprocessLogging(argv);
+  } else {
+    absl::InitializeLog();
+    absl::SetStderrThreshold(absl::LogSeverityAtLeast::kInfo);
+  }
   gflags::ParseCommandLineFlags(&argc, &argv, true);
   keymaster::SoftKeymasterLogger km_logger;
 
@@ -321,18 +345,20 @@ Result<void> SecureEnvMain(int argc, char** argv) {
     std::tie(jcardsim_snapshot_socket1, jcardsim_snapshot_socket2) =
         CF_EXPECT(Fd::SocketPair(AF_UNIX, SOCK_STREAM, 0));
   }
-  SharedFD channel_to_run_cvd = DupFdFlag(FLAGS_snapshot_control_fd);
-
-  SnapshotCommandHandler suspend_resume_handler(
-      channel_to_run_cvd,
-      SnapshotCommandHandler::SnapshotSockets{
-          .rust = std::move(rust_snapshot_socket1),
-          .keymaster = std::move(keymaster_snapshot_socket1),
-          .gatekeeper = std::move(gatekeeper_snapshot_socket1),
-          .oemlock = std::move(oemlock_snapshot_socket1),
-          .jcardsim = std::move(jcardsim_snapshot_socket1),
-          .weaver = std::move(weaver_snapshot_socket1),
-      });
+  std::unique_ptr<SnapshotCommandHandler> suspend_resume_handler;
+  if (FLAGS_snapshot_control_fd != -1) {
+    SharedFD channel_to_run_cvd = DupFdFlag(FLAGS_snapshot_control_fd);
+    suspend_resume_handler = std::make_unique<SnapshotCommandHandler>(
+        channel_to_run_cvd,
+        SnapshotCommandHandler::SnapshotSockets{
+            .rust = std::move(rust_snapshot_socket1),
+            .keymaster = std::move(keymaster_snapshot_socket1),
+            .gatekeeper = std::move(gatekeeper_snapshot_socket1),
+            .oemlock = std::move(oemlock_snapshot_socket1),
+            .jcardsim = std::move(jcardsim_snapshot_socket1),
+            .weaver = std::move(weaver_snapshot_socket1),
+        });
+  }
 
   // The guest image may have either the C++ implementation of
   // KeyMint/Keymaster, xor the Rust implementation of KeyMint.  Those different
@@ -346,6 +372,8 @@ Result<void> SecureEnvMain(int argc, char** argv) {
 
   int keymint_in = FLAGS_keymint_fd_in;
   int keymint_out = FLAGS_keymint_fd_out;
+  ConfigureRawIfTty(keymint_in);
+  ConfigureRawIfTty(keymint_out);
   TpmResourceManager* const rm = &resource_manager;
   threads.emplace_back([rm, keymint_in, keymint_out, security_level,
                         rust_snapshot_socket2 =
@@ -473,8 +501,11 @@ Result<void> SecureEnvMain(int argc, char** argv) {
     });
   }
 
-  auto kernel_events_fd = DupFdFlag(FLAGS_kernel_events_fd);
-  threads.emplace_back(StartKernelEventMonitor(kernel_events_fd, oemlock_lock));
+  if (FLAGS_kernel_events_fd != -1) {
+    auto kernel_events_fd = DupFdFlag(FLAGS_kernel_events_fd);
+    threads.emplace_back(
+        StartKernelEventMonitor(kernel_events_fd, oemlock_lock));
+  }
 
   if (kEnableWeaver) {
     LOG(INFO) << "starting Weaver TA implementation in a thread";
@@ -490,6 +521,14 @@ Result<void> SecureEnvMain(int argc, char** argv) {
           weaver_ta_main(weaver_in, weaver_out, weaver_storage_path.c_str(),
                          snapshot_socket_fd);
         });
+  }
+
+  if (FLAGS_ready_fd != -1) {
+    char ready_byte = 'R';
+    if (write(FLAGS_ready_fd, &ready_byte, 1) != 1) {
+      PLOG(WARNING) << "Failed to write readiness signal to fd "
+                    << FLAGS_ready_fd;
+    }
   }
 
   for (auto& t : threads) {

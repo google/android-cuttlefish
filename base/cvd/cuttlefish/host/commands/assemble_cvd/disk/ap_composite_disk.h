@@ -22,6 +22,10 @@
 
 namespace cuttlefish {
 
+Result<void> BuildOpenWrtF2fsOverlay(const std::string& staging_root,
+                                     const std::string& output_path,
+                                     int size_mb = 64);
+
 Result<void> BuildApRootfsDataIfNecessary(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance);

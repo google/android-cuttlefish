@@ -8,6 +8,7 @@ exports_files([
     "shared/rc.local",
 ] + glob([
     "aarch64/**",
+    "secure_env/etc/**",
     "shared/config/*",
     "x86_64/**",
 ]))

@@ -1,3 +1,4 @@
+load("//cuttlefish/bazel:musl.bzl", "musl_amd64_binary")
 load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_binary", "cf_cc_library", "cf_cc_test")
 
 package(
@@ -188,16 +189,24 @@ cf_cc_binary(
         "//cuttlefish/host/commands/secure_env/storage",
         "//cuttlefish/host/commands/secure_env/storage:insecure_json_storage",
         "//cuttlefish/host/commands/secure_env/weaver:weaver_ta",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
         "//cuttlefish/host/libs/config:known_paths",
         "//cuttlefish/host/libs/config:logging",
         "@abseil-cpp//absl/log",
         "@abseil-cpp//absl/log:check",
+        "@abseil-cpp//absl/log:globals",
+        "@abseil-cpp//absl/log:initialize",
         "@android_system_keymaster//:portable",
         "@android_system_keymaster//:puresoftkeymasterdevice_host",
         "@gflags",
         "@tpm2_tss//:tpm2_tss2_esys",
         "@tpm2_tss//:tpm2_tss2_rc",
     ],
+)
+
+musl_amd64_binary(
+    name = "secure_env_musl_amd64",
+    binary = ":secure_env",
 )
 
 cf_cc_binary(

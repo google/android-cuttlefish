@@ -15,7 +15,10 @@
 
 #pragma once
 
+#include <vector>
+
 #include "cuttlefish/host/commands/run_cvd/launch/kernel_log_monitor.h"
+#include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/commands/run_cvd/launch/snapshot_control_files.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/process_monitor/monitor_command.h"
@@ -23,10 +26,10 @@
 
 namespace cuttlefish {
 
-Result<MonitorCommand> SecureEnv(
+Result<std::vector<MonitorCommand>> SecureEnv(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance,
     const SnapshotControlFiles& snapshot_control_files,
-    KernelLogMonitor& kernel_log_monitor);
+    KernelLogMonitor& kernel_log_monitor, LogTeeCreator& log_tee);
 
 }  // namespace cuttlefish

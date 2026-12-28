@@ -195,25 +195,28 @@ Result<void> CvdBootStateMachine::InitializeAndStart(
           << ". This is unrecoverable.";
 
       // Restart network service in OpenWRT, broken on restore.
-      CHECK(FileExists(instance_.grpc_socket_path() +
-                       "/OpenwrtControlServer.sock"))
-          << "unable to find grpc socket for OpenwrtControlServer";
-      auto openwrt_channel = grpc::CreateChannel(
-          "unix:" + instance_.grpc_socket_path() + "/OpenwrtControlServer.sock",
-          grpc::InsecureChannelCredentials());
-      auto stub_ = OpenwrtControlService::NewStub(openwrt_channel);
-      LuciRpcRequest request;
-      request.set_subpath("sys");
-      request.set_method("exec");
-      request.add_params("service network restart");
-      LuciRpcReply response;
-      ClientContext context;
-      grpc::Status status = stub_->LuciRpc(&context, request, &response);
-      CHECK(status.ok()) << "Failed to send network service reset"
-                         << status.error_code() << ": "
-                         << status.error_message();
-      VLOG(0) << "OpenWRT `service network restart` response: "
-              << response.result();
+      if (config_.ForDefaultEnvironment().enable_wifi()) {
+        CHECK(FileExists(instance_.grpc_socket_path() +
+                         "/OpenwrtControlServer.sock"))
+            << "unable to find grpc socket for OpenwrtControlServer";
+        auto openwrt_channel =
+            grpc::CreateChannel("unix:" + instance_.grpc_socket_path() +
+                                    "/OpenwrtControlServer.sock",
+                                grpc::InsecureChannelCredentials());
+        auto stub_ = OpenwrtControlService::NewStub(openwrt_channel);
+        LuciRpcRequest request;
+        request.set_subpath("sys");
+        request.set_method("exec");
+        request.add_params("service network restart");
+        LuciRpcReply response;
+        ClientContext context;
+        grpc::Status status = stub_->LuciRpc(&context, request, &response);
+        CHECK(status.ok()) << "Failed to send network service reset"
+                           << status.error_code() << ": "
+                           << status.error_message();
+        VLOG(0) << "OpenWRT `service network restart` response: "
+                << response.result();
+      }
 
       auto SubtoolPath = [](const std::string& subtool_name) {
         auto my_own_dir = android::base::GetExecutableDirectory();

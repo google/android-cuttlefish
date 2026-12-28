@@ -17,12 +17,18 @@
 #include "cuttlefish/host/commands/assemble_cvd/disk/ap_composite_disk.h"
 
 #include <stddef.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
+#include <fstream>
+#include <ios>
 #include <string>
 #include <vector>
 
 #include "absl/strings/match.h"
+#include "absl/strings/str_format.h"
 #include "absl/strings/string_view.h"
+#include "absl/strings/strip.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/copy.h"
@@ -104,6 +110,42 @@ std::vector<ImagePartition> GetApCompositeDiskConfig(
 
 }  // namespace
 
+Result<void> BuildOpenWrtF2fsOverlay(const std::string& staging_root,
+                                     const std::string& output_path,
+                                     int size_mb) {
+  CF_EXPECT(CreateBlankEmptyImage(output_path, size_mb));
+  CF_EXPECT_EQ(Execute({HostBinaryPath("make_f2fs"), "-U",
+                        "ad4b1460-d756-4655-bb72-6734fbe906d8", "-r", "-T", "0",
+                        output_path}),
+               0);
+
+  const std::string fs_config_path = output_path + ".fs_config";
+  {
+    std::ofstream ofs(fs_config_path, std::ios::binary | std::ios::trunc);
+    CF_EXPECT(ofs.is_open(), "Failed to create " << fs_config_path);
+    CF_EXPECT(WalkDirectory(
+        staging_root, [&](const std::string& path) -> Result<void> {
+          absl::string_view rel(path);
+          CF_EXPECT(absl::ConsumePrefix(&rel, staging_root));
+          if (rel.empty()) {
+            return {};
+          }
+          struct stat st{};
+          CF_EXPECT_EQ(lstat(path.c_str(), &st), 0);
+          ofs << absl::StrFormat("%s 0 0 %04o\n", rel, st.st_mode & 07777);
+          return {};
+        }));
+    CF_EXPECT(ofs.good(), "Failed to write " << fs_config_path);
+  }
+
+  auto sload_res =
+      Execute({HostBinaryPath("sload.f2fs"), "-C", fs_config_path, "-T", "0",
+               "-f", staging_root, "-t", "/", output_path});
+  unlink(fs_config_path.c_str());
+  CF_EXPECT_EQ(sload_res, 0);
+  return {};
+}
+
 Result<void> BuildApRootfsDataIfNecessary(
     const CuttlefishConfig& config,
     const CuttlefishConfig::InstanceSpecific& instance) {
@@ -141,15 +183,7 @@ Result<void> BuildApRootfsDataIfNecessary(
       DefaultHostArtifactsPath("etc/openwrt/" + arch_str + "/apks"), apks_dir));
   CF_EXPECT(Symlink("2", root_dir + "/.fs_state"));
 
-  static constexpr int kApRootfsDataMb = 64;
-  CF_EXPECT(CreateBlankEmptyImage(output_path, kApRootfsDataMb));
-  CF_EXPECT_EQ(Execute({HostBinaryPath("make_f2fs"), "-U",
-                        "ad4b1460-d756-4655-bb72-6734fbe906d8", "-r", "-T", "0",
-                        output_path}),
-               0);
-  CF_EXPECT_EQ(Execute({HostBinaryPath("sload.f2fs"), "-T", "0", "-f", root_dir,
-                        "-t", "/", output_path}),
-               0);
+  CF_EXPECT(BuildOpenWrtF2fsOverlay(root_dir, output_path));
 
   CF_EXPECT(RecursivelyRemoveDirectory(staging_dir));
   return {};

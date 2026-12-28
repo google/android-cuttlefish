@@ -4,6 +4,11 @@ load("//cuttlefish/package/openwrt:openwrt_files.bzl", "OPENWRT_APKS")
 
 _OPENWRT_OVERLAY_FILES = {
     "etc/openwrt/aarch64/INFO": "//cuttlefish/package/openwrt:aarch64/INFO",
+    "etc/openwrt/secure_env/etc/init.d/dnsmasq": "//cuttlefish/package/openwrt:secure_env/etc/init.d/dnsmasq",
+    "etc/openwrt/secure_env/etc/init.d/firewall": "//cuttlefish/package/openwrt:secure_env/etc/init.d/firewall",
+    "etc/openwrt/secure_env/etc/init.d/odhcpd": "//cuttlefish/package/openwrt:secure_env/etc/init.d/odhcpd",
+    "etc/openwrt/secure_env/etc/init.d/secure_env": "//cuttlefish/package/openwrt:secure_env/etc/init.d/secure_env",
+    "etc/openwrt/secure_env/etc/init.d/wpad": "//cuttlefish/package/openwrt:secure_env/etc/init.d/wpad",
     "etc/openwrt/shared/rc.local": "//cuttlefish/package/openwrt:shared/rc.local",
     "etc/openwrt/x86_64/INFO": "//cuttlefish/package/openwrt:x86_64/INFO",
 } | {
@@ -174,6 +179,7 @@ package_files(
         "bin/run_cvd": "//cuttlefish/host/commands/run_cvd",
         "bin/screen_recording_server": "//cuttlefish/host/commands/screen_recording_server",
         "bin/secure_env": "//cuttlefish/host/commands/secure_env",  # TODO: schuffelen - make this more complete
+        "bin/secure_env_musl": "//cuttlefish/host/commands/secure_env:secure_env_musl_amd64",
         "bin/sefcontext_compile": "@selinux//:sefcontext_compile",
         "bin/sensors_simulator": "//cuttlefish/host/commands/sensors_simulator",
         "bin/simg2img": "@android_system_core//:simg2img",

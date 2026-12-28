@@ -558,6 +558,14 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   tmp_config_obj.set_ap_rootfs_image(ap_rootfs_image);
   tmp_config_obj.set_ap_overlay_image(ap_overlay_image);
   tmp_config_obj.set_ap_kernel_image(FLAGS_ap_kernel_image);
+  if (FLAGS_secure_env_in_vm) {
+    CF_EXPECT(!ap_rootfs_image.empty() && !FLAGS_ap_kernel_image.empty(),
+              "--secure_env_in_vm requires --ap_rootfs_image and "
+              "--ap_kernel_image to be set.");
+    CF_EXPECT(VmManagerIsCrosvm(tmp_config_obj),
+              "--secure_env_in_vm is only supported with crosvm.");
+  }
+  tmp_config_obj.set_secure_env_in_vm(FLAGS_secure_env_in_vm);
 
   // get flag default values and store into map
   auto name_to_default_value = CurrentFlagsToDefaultValue();

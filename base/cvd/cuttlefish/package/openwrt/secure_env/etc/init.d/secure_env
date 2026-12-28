@@ -1,0 +1,36 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+
+start() {
+    mkdir -p /etc/secure_env
+    cd /etc/secure_env
+
+    local keymint_impl="tpm"
+    local gatekeeper_impl="tpm"
+    local oemlock_impl="tpm"
+    for arg in $(cat /proc/cmdline); do
+        case "$arg" in
+            keymint_impl=*) keymint_impl="${arg#keymint_impl=}" ;;
+            gatekeeper_impl=*) gatekeeper_impl="${arg#gatekeeper_impl=}" ;;
+            oemlock_impl=*) oemlock_impl="${arg#oemlock_impl=}" ;;
+        esac
+    done
+
+    exec 3>/dev/hvc1
+    exec 4<>/dev/hvc2
+    exec 5<>/dev/hvc3
+    exec 6<>/dev/hvc4
+    exec 7<>/dev/hvc5
+
+    /usr/bin/secure_env \
+        -keymaster_fd_in=4 -keymaster_fd_out=4 \
+        -gatekeeper_fd_in=5 -gatekeeper_fd_out=5 \
+        -oemlock_fd_in=6 -oemlock_fd_out=6 \
+        -keymint_fd_in=7 -keymint_fd_out=7 \
+        -ready_fd=3 \
+        -keymint_impl="$keymint_impl" \
+        -gatekeeper_impl="$gatekeeper_impl" \
+        -oemlock_impl="$oemlock_impl" \
+        >/dev/hvc0 2>&1 &
+}

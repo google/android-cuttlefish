@@ -347,6 +347,14 @@ void CuttlefishConfig::set_ap_kernel_image(const std::string& ap_kernel_image) {
   (*dictionary_)[kApKernelImage] = ap_kernel_image;
 }
 
+static constexpr char kSecureEnvInVm[] = "secure_env_in_vm";
+bool CuttlefishConfig::secure_env_in_vm() const {
+  return (*dictionary_)[kSecureEnvInVm].asBool();
+}
+void CuttlefishConfig::set_secure_env_in_vm(bool secure_env_in_vm) {
+  (*dictionary_)[kSecureEnvInVm] = secure_env_in_vm;
+}
+
 static constexpr char kRootcanalArgs[] = "rootcanal_args";
 void CuttlefishConfig::set_rootcanal_args(const std::string& rootcanal_args) {
   Json::Value args_json_obj(Json::arrayValue);

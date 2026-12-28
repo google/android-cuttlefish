@@ -20,7 +20,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <unistd.h>
 
 #include <memory>
 #include <optional>
@@ -29,12 +31,17 @@
 
 #include "absl/log/log.h"
 #include "absl/strings/match.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
+#include "absl/strings/strip.h"
 
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/files/copy.h"
+#include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/files/sparse_file_sizes.h"
 #include "cuttlefish/host/commands/assemble_cvd/android_build/android_builds.h"
+#include "cuttlefish/host/commands/assemble_cvd/assemble_cvd_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/boot_config.h"
 #include "cuttlefish/host/commands/assemble_cvd/boot_image_utils.h"
 #include "cuttlefish/host/commands/assemble_cvd/disk/access_kregistry.h"
@@ -61,12 +68,15 @@
 #include "cuttlefish/host/commands/assemble_cvd/super_image_mixer.h"
 #include "cuttlefish/host/libs/config/ap_boot_flow.h"
 #include "cuttlefish/host/libs/config/build_archive.h"
+#include "cuttlefish/host/libs/config/config_utils.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config_paths.h"
 #include "cuttlefish/host/libs/config/data_image.h"
 #include "cuttlefish/host/libs/config/fetcher_config.h"
 #include "cuttlefish/host/libs/config/fetcher_configs.h"
 #include "cuttlefish/host/libs/config/file_source.h"
+#include "cuttlefish/host/libs/config/known_paths.h"
+#include "cuttlefish/host/libs/image_aggregator/image_aggregator.h"
 #include "cuttlefish/host/libs/tracing/tracing.h"
 #include "cuttlefish/result/result.h"
 
@@ -244,6 +254,77 @@ Result<void> CreateDynamicDiskFiles(
     if (instance.ap_boot_flow() != APBootFlow::None) {
       ap_disk_builder.OverlayPath(instance.PerInstancePath("ap_overlay.img"));
       CF_EXPECT(ap_disk_builder.BuildOverlayIfNecessary());
+    }
+
+    if (config.secure_env_in_vm()) {
+      const std::string rootfs_data_path =
+          instance.PerInstancePath("secure_env_rootfs_data.img");
+      if (!FLAGS_resume || !FileExists(rootfs_data_path)) {
+        const std::string staging_dir =
+            instance.PerInstanceInternalPath("secure_env_overlay_staging");
+        const std::string upper_dir = staging_dir + "/upper";
+        CF_EXPECT(EnsureDirectoryExists(staging_dir + "/work"));
+        const std::string fs_state_link = staging_dir + "/.fs_state";
+        unlink(fs_state_link.c_str());
+        CF_EXPECT_EQ(symlink("2", fs_state_link.c_str()), 0);
+        CF_EXPECT(EnsureDirectoryExists(upper_dir + "/usr/bin"));
+        CF_EXPECT(EnsureDirectoryExists(upper_dir + "/etc/secure_env"));
+        CF_EXPECT(EnsureDirectoryExists(upper_dir + "/etc/rc.d"));
+
+        const std::string dest_bin = upper_dir + "/usr/bin/secure_env";
+        CF_EXPECT(Copy(SecureEnvMuslBinary(), dest_bin),
+                  "Failed to copy secure_env_musl");
+        CF_EXPECT_EQ(chmod(dest_bin.c_str(), 0755), 0);
+
+        const std::string src_root =
+            DefaultHostArtifactsPath("etc/openwrt/secure_env");
+        CF_EXPECT(WalkDirectory(
+            src_root, [&](const std::string& path) -> Result<void> {
+              absl::string_view rel(path);
+              CF_EXPECT(absl::ConsumePrefix(&rel, src_root));
+              const std::string dst = absl::StrCat(upper_dir, rel);
+              if (DirectoryExists(path)) {
+                return EnsureDirectoryExists(dst);
+              }
+              CF_EXPECT(Copy(path, dst));
+              CF_EXPECT_EQ(chmod(dst.c_str(), 0755), 0);
+              return {};
+            }));
+        const std::string rc_link = upper_dir + "/etc/rc.d/S99secure_env";
+        unlink(rc_link.c_str());
+        CF_EXPECT_EQ(symlink("../init.d/secure_env", rc_link.c_str()), 0);
+
+        CF_EXPECT(BuildOpenWrtF2fsOverlay(staging_dir, rootfs_data_path,
+                                          /*size_mb=*/256));
+      }
+
+      auto secure_env_disk_builder =
+          DiskBuilder()
+              .ReadOnly(FLAGS_use_overlay)
+              .Partitions({
+                  ImagePartition{
+                      .label = "secure_env_rootfs",
+                      .image_file_path = AbsolutePath(config.ap_rootfs_image()),
+                  },
+                  ImagePartition{
+                      .label = "rootfs_data",
+                      .image_file_path = rootfs_data_path,
+                  },
+              })
+              .VmmSupportsCompositeDisks(VmManagerIsCrosvm(config))
+              .CrosvmPath(instance.crosvm_binary())
+              .ConfigPath(instance.PerInstancePath(
+                  "secure_env_composite_disk_config.txt"))
+              .HeaderPath(instance.PerInstancePath(
+                  "secure_env_composite_gpt_header.img"))
+              .FooterPath(instance.PerInstancePath(
+                  "secure_env_composite_gpt_footer.img"))
+              .CompositeDiskPath(
+                  instance.PerInstancePath("secure_env_composite.img"))
+              .OverlayPath(instance.PerInstancePath("secure_env_overlay.img"))
+              .ResumeIfPossible(FLAGS_resume);
+      CF_EXPECT(secure_env_disk_builder.BuildCompositeDiskIfNecessary());
+      CF_EXPECT(secure_env_disk_builder.BuildOverlayIfNecessary());
     }
 
     // Check that the files exist

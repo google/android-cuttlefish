@@ -181,6 +181,11 @@ symlinks: {
 }
 
 symlinks: {
+  target: "/usr/lib/cuttlefish-common/bin/secure_env_musl"
+  link_name: "bin/secure_env_musl"
+}
+
+symlinks: {
   target: "/usr/lib/cuttlefish-common/bin/sensors_simulator"
   link_name: "bin/sensors_simulator"
 }
@@ -360,6 +365,31 @@ symlinks: {
 symlinks: {
   target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/INFO"
   link_name: "etc/openwrt/x86_64/INFO"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/dnsmasq"
+  link_name: "etc/openwrt/secure_env/etc/init.d/dnsmasq"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/firewall"
+  link_name: "etc/openwrt/secure_env/etc/init.d/firewall"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/odhcpd"
+  link_name: "etc/openwrt/secure_env/etc/init.d/odhcpd"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/secure_env"
+  link_name: "etc/openwrt/secure_env/etc/init.d/secure_env"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/wpad"
+  link_name: "etc/openwrt/secure_env/etc/init.d/wpad"
 }
 
 symlinks: {
