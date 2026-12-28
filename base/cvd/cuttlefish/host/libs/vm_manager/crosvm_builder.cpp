@@ -154,8 +154,27 @@ void CrosvmBuilder::AddVirtioConsolePort(int device_num,
                         ",device-num=", device_num);
 }
 
-void CrosvmBuilder::AddKvmPath(const std::string& path) {
-  command_.AddParameter("--hypervisor=kvm[device=", path, "]");
+void CrosvmBuilder::AddCommonVmFlags(const CrosvmCommonVmFlags& flags) {
+  if (!flags.kvm_path.empty()) {
+    command_.AddParameter("--hypervisor=kvm[device=", flags.kvm_path, "]");
+  }
+  // Disable USB passthrough. It isn't needed for any key use cases and it is
+  // not compatible with crosvm suspend-resume support yet (b/266622743).
+  // TODO: Allow it to be turned back on using a flag.
+  if (!flags.enable_usb) {
+    command_.AddParameter("--no-usb");
+  }
+  command_.AddParameter("--core-scheduling=false");
+  command_.AddParameter("--vhost-user-connect-timeout-ms=", 30 * 1000);
+  if (!flags.use_balloon) {
+    command_.AddParameter("--no-balloon");
+  }
+  if (!flags.use_rng) {
+    command_.AddParameter("--no-rng");
+  }
+  if (flags.vhost_user_rtc) {
+    AddVhostUser("rtc", std::string(flags.vhost_user_rtc_socket));
+  }
 }
 
 void CrosvmBuilder::AddReadOnlyDisk(const std::string& path,
@@ -192,9 +211,10 @@ void CrosvmBuilder::AddSerial(const std::string& output,
 
 void CrosvmBuilder::AddTap(const std::string& tap_name,
                            std::optional<absl::string_view> mac,
-                           const std::optional<pci::Address>& pci) {
+                           const std::optional<pci::Address>& pci,
+                           bool vhost_net) {
   command_.AddParameter("--net=tap-name=", tap_name, MacCrosvmArgument(mac),
-                        FormatPciArgument(pci));
+                        FormatPciArgument(pci), vhost_net ? ",vhost-net" : "");
 }
 
 void CrosvmBuilder::AddVhostUser(const std::string& type,

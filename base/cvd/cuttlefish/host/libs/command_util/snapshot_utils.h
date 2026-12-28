@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 
 #include "json/value.h"
 
@@ -42,6 +43,10 @@ Result<Json::Value> CreateMetaInfo(const CuttlefishConfig& config,
 
 Result<std::string> InstanceGuestSnapshotPath(const Json::Value& meta_json,
                                               const std::string& instance_id);
+Result<std::string> GuestSnapshotRestoreArg(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    std::string_view suffix = "");
 std::string SnapshotMetaJsonPath(const std::string& snapshot_path);
 Result<Json::Value> LoadMetaJson(const std::string& snapshot_path);
 

@@ -43,7 +43,6 @@
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
-#include "cuttlefish/common/libs/utils/json.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
 #include "cuttlefish/files/directory_exists.h"
@@ -229,12 +228,13 @@ void ConfigureTapDevices(CrosvmBuilder& crosvm_cmd,
     const pci::Address ethernet_pci =
         pci::Address(0, VmManager::kNetPciDeviceNum, 2);
     crosvm_cmd.AddTap(instance.mobile_tap_name(), instance.mobile_mac(),
-                      mobile_pci);
+                      mobile_pci, instance.vhost_net());
     crosvm_cmd.AddTap(instance.ethernet_tap_name(), instance.ethernet_mac(),
-                      ethernet_pci);
+                      ethernet_pci, instance.vhost_net());
 
     if (!config.virtio_mac80211_hwsim() && instance.has_wifi_card()) {
-      crosvm_cmd.AddTap(instance.wifi_tap_name());
+      crosvm_cmd.AddTap(instance.wifi_tap_name(), /*mac=*/std::nullopt,
+                        /*pci=*/std::nullopt, instance.vhost_net());
     }
   }
 }
@@ -626,21 +626,8 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
   // Use the process_restarter "-first_time_argument" flag to only do this for
   // the first invocation. If the guest requests a restart, we don't want crosvm
   // to restore again. It should reboot normally.
-  std::string first_time_argument;
-  if (IsRestoring(config)) {
-    const std::string snapshot_dir_path = config.snapshot_path();
-    auto meta_info_json = CF_EXPECT(LoadMetaJson(snapshot_dir_path));
-    const std::vector<std::string> selectors{kGuestSnapshotField,
-                                             instance.id()};
-    const auto guest_snapshot_dir_suffix =
-        CF_EXPECT(GetValue<std::string>(meta_info_json, selectors));
-    // guest_snapshot_dir_suffix is a relative to
-    // the snapshot_path
-    const auto restore_path = snapshot_dir_path + "/" +
-                              guest_snapshot_dir_suffix + "/" +
-                              kGuestSnapshotBase;
-    first_time_argument = "--restore=" + restore_path;
-  }
+  const std::string first_time_argument =
+      CF_EXPECT(GuestSnapshotRestoreArg(config, instance));
 
   const bool gpu_capture_enabled = !instance.gpu_capture_binary().empty();
   if (!gpu_capture_enabled) {
@@ -665,10 +652,6 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
                                   instance.crosvm_file_backed_mapping());
   }
 
-  if (!config.kvm_path().empty()) {
-    crosvm_cmd.AddKvmPath(config.kvm_path());
-  }
-
   // A pkvm guest needs to boot at virtual EL2; crosvm verifies host support
   // (KVM_CAP_ARM_EL2, GICv3 irqchip) and fails to start otherwise.
   if (instance.enable_pkvm()) {
@@ -679,33 +662,10 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
     crosvm_cmd.Cmd().AddParameter("--no-smt");
   }
 
-  // Disable USB passthrough. It isn't needed for any key use cases and it is
-  // not compatible with crosvm suspend-resume support yet (b/266622743).
-  // TODO: Allow it to be turned back on using a flag.
-  if (!instance.enable_usb()) {
-    crosvm_cmd.Cmd().AddParameter("--no-usb");
-  }
-
-  crosvm_cmd.Cmd().AddParameter("--core-scheduling=false");
-
-  crosvm_cmd.Cmd().AddParameter("--vhost-user-connect-timeout-ms=", 30 * 1000);
-
-  if (instance.vhost_net()) {
-    crosvm_cmd.Cmd().AddParameter("--vhost-net");
-  }
-
   if (config.virtio_mac80211_hwsim() &&
       !environment.vhost_user_mac80211_hwsim().empty()) {
     crosvm_cmd.AddVhostUser("mac80211-hwsim",
                             environment.vhost_user_mac80211_hwsim());
-  }
-
-  if (!instance.crosvm_use_balloon()) {
-    crosvm_cmd.Cmd().AddParameter("--no-balloon");
-  }
-
-  if (!instance.crosvm_use_rng()) {
-    crosvm_cmd.Cmd().AddParameter("--no-rng");
   }
 
   if (instance.gdb_port() > 0) {
@@ -842,9 +802,14 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
     }
   }
 
-  if (instance.vhost_user_rtc()) {
-    crosvm_cmd.AddVhostUser("rtc", VhostUserRtcSocketPath(instance));
-  }
+  crosvm_cmd.AddCommonVmFlags({
+      .kvm_path = config.kvm_path(),
+      .use_balloon = instance.crosvm_use_balloon(),
+      .use_rng = instance.crosvm_use_rng(),
+      .enable_usb = instance.enable_usb(),
+      .vhost_user_rtc = instance.vhost_user_rtc(),
+      .vhost_user_rtc_socket = VhostUserRtcSocketPath(instance),
+  });
 
   // /dev/hvc0 = kernel console
   // If kernel log is enabled, the virtio-console port will be specified as

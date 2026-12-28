@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
@@ -24,6 +25,10 @@
 #include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+Result<std::vector<MonitorCommand>> BuildVhostDeviceRtcCommands(
+    LogTeeCreator& log_tee, const CuttlefishConfig::InstanceSpecific& instance,
+    const std::string& socket_path, const std::string& log_tee_name);
 
 class VhostDeviceRtc : public vm_manager::VmmDependencyCommand {
  public:

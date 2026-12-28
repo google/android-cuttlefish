@@ -23,10 +23,12 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include "absl/log/log.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
 #include "absl/strings/strip.h"
 #include "json/value.h"
@@ -209,6 +211,23 @@ Result<std::string> InstanceGuestSnapshotPath(const Json::Value& meta_json,
   auto snapshot_path_direct_parent = snapshot_path + "/" + guest_snapshot_dir;
   VLOG(0) << "Returning snapshot path : " << snapshot_path_direct_parent;
   return snapshot_path_direct_parent;
+}
+
+Result<std::string> GuestSnapshotRestoreArg(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance,
+    std::string_view suffix) {
+  if (!IsRestoring(config)) {
+    return "";
+  }
+  const std::string snapshot_dir_path = config.snapshot_path();
+  const Json::Value meta_info_json = CF_EXPECT(LoadMetaJson(snapshot_dir_path));
+  const std::vector<std::string> selectors{kGuestSnapshotField, instance.id()};
+  const std::string guest_snapshot_dir_suffix =
+      CF_EXPECT(GetValue<std::string>(meta_info_json, selectors));
+  return absl::StrCat("--restore=", snapshot_dir_path, "/",
+                      guest_snapshot_dir_suffix, "/", kGuestSnapshotBase,
+                      suffix);
 }
 
 Result<Json::Value> CreateMetaInfo(const CuttlefishConfig& cuttlefish_config,

@@ -83,30 +83,27 @@ static std::string GetSocketPath(
   return vm_name_to_control_sock_.at(name);
 }
 
-static Result<void> SuspendCrosvm(const std::string& vm_sock_path) {
-  const auto crosvm_bin_path = SubtoolPath("crosvm");
-  std::vector<std::string> command_args{crosvm_bin_path, "suspend",
-                                        vm_sock_path, "--full"};
+static Result<void> RunCrosvmControl(
+    const std::vector<std::string>& command_args, const std::string& action) {
   auto infop = CF_EXPECT(Execute(command_args, SubprocessOptions(), WEXITED));
   CF_EXPECT_EQ(infop.si_code, CLD_EXITED);
   // NOLINTBEGIN(misc-include-cleaner): expects a symbol for si_status
-  CF_EXPECTF(infop.si_status == 0, "crosvm suspend returns non zero code {}",
+  CF_EXPECTF(infop.si_status == 0, "crosvm {} returns non zero code {}", action,
              infop.si_status);
   // NOLINTEND(misc-include-cleaner)
   return {};
 }
 
+static Result<void> SuspendCrosvm(const std::string& vm_sock_path) {
+  const auto crosvm_bin_path = SubtoolPath("crosvm");
+  return RunCrosvmControl({crosvm_bin_path, "suspend", vm_sock_path, "--full"},
+                          "suspend");
+}
+
 static Result<void> ResumeCrosvm(const std::string& vm_sock_path) {
   const auto crosvm_bin_path = SubtoolPath("crosvm");
-  std::vector<std::string> command_args{crosvm_bin_path, "resume", vm_sock_path,
-                                        "--full"};
-  auto infop = CF_EXPECT(Execute(command_args, SubprocessOptions(), WEXITED));
-  // NOLINTBEGIN(misc-include-cleaner): expects a symbol for si_status
-  CF_EXPECT_EQ(infop.si_code, CLD_EXITED);
-  CF_EXPECTF(infop.si_status == 0, "crosvm resume returns non zero code {}",
-             infop.si_status);
-  // NOLINTEND(misc-include-cleaner)
-  return {};
+  return RunCrosvmControl({crosvm_bin_path, "resume", vm_sock_path, "--full"},
+                          "resume");
 }
 
 Result<void> ServerLoopImpl::SuspendGuest() {

@@ -16,6 +16,7 @@
 #include "cuttlefish/host/libs/config/cuttlefish_config_paths.h"
 
 #include <string>
+#include <string_view>
 
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
@@ -147,8 +148,9 @@ std::string RestoreAdbdPipeName(const CuttlefishConfig::InstanceSpecific& ins) {
 }
 
 std::string VhostUserRtcSocketPath(
-    const CuttlefishConfig::InstanceSpecific& ins) {
-  return ins.PerInstanceInternalUdsPath("vhost-user-rtc.sock");
+    const CuttlefishConfig::InstanceSpecific& ins, std::string_view suffix) {
+  return ins.PerInstanceInternalUdsPath("vhost-user-rtc" + std::string(suffix) +
+                                        ".sock");
 }
 
 }  // namespace cuttlefish
