@@ -63,6 +63,7 @@ class CrosvmBuilder {
                             const std::string& input);
 
   void AddCommonVmFlags(const CrosvmCommonVmFlags& flags);
+  void AddSandbox(bool enable_sandbox, const std::string& seccomp_policy_dir);
 
   void AddReadOnlyDisk(const std::string& path,
                        std::optional<pci::Address> pci = std::nullopt);

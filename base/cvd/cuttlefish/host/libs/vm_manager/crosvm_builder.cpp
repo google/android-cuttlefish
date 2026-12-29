@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
@@ -28,6 +29,8 @@
 
 #include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/common/libs/utils/json.h"
+#include "cuttlefish/files/directory_exists.h"
+#include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
 #include "cuttlefish/host/libs/config/mte.h"
 #include "cuttlefish/host/libs/vm_manager/crosvm_cpu.h"
@@ -174,6 +177,21 @@ void CrosvmBuilder::AddCommonVmFlags(const CrosvmCommonVmFlags& flags) {
   }
   if (flags.vhost_user_rtc) {
     AddVhostUser("rtc", std::string(flags.vhost_user_rtc_socket));
+  }
+}
+
+void CrosvmBuilder::AddSandbox(bool enable_sandbox,
+                               const std::string& seccomp_policy_dir) {
+  if (enable_sandbox) {
+    const bool seccomp_exists = DirectoryExists(seccomp_policy_dir);
+    const bool var_empty_available = DirectoryExists(kCrosvmVarEmptyDir);
+    if (seccomp_exists && var_empty_available) {
+      command_.AddParameter("--seccomp-policy-dir=", seccomp_policy_dir);
+    } else {
+      VLOG(0) << "Relying on crosvm built-in sandboxing";
+    }
+  } else {
+    command_.AddParameter("--disable-sandbox");
   }
 }
 

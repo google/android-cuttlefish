@@ -29,7 +29,6 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/log.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
 #include "android-base/file.h"
@@ -45,7 +44,6 @@
 #include "cuttlefish/common/libs/utils/in_sandbox.h"
 #include "cuttlefish/common/libs/utils/known_paths.h"
 #include "cuttlefish/common/libs/utils/wait_for_unix_socket.h"
-#include "cuttlefish/files/directory_exists.h"
 #include "cuttlefish/files/file_exists.h"
 #include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/libs/command_util/snapshot_utils.h"
@@ -775,19 +773,8 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
                                   ",size=", FileSize(PstorePath(instance)));
   }
 
-  if (instance.enable_sandbox()) {
-    const bool seccomp_exists = DirectoryExists(instance.seccomp_policy_dir());
-    const std::string& var_empty_dir = kCrosvmVarEmptyDir;
-    const bool var_empty_available = DirectoryExists(var_empty_dir);
-    if (seccomp_exists && var_empty_available) {
-      crosvm_cmd.Cmd().AddParameter("--seccomp-policy-dir=",
-                                    instance.seccomp_policy_dir());
-    } else {
-      VLOG(0) << "Relying on crosvm built-in sandboxing";
-    }
-  } else {
-    crosvm_cmd.Cmd().AddParameter("--disable-sandbox");
-  }
+  crosvm_cmd.AddSandbox(instance.enable_sandbox(),
+                        instance.seccomp_policy_dir());
 
   if (instance.vsock_guest_cid() >= 2) {
     if (instance.vhost_user_vsock()) {
