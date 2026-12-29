@@ -22,9 +22,6 @@ var MountAttachedDisk string
 //go:embed create_base_image_main.sh
 var CreateBaseImageMain string
 
-//go:embed grub_cmdline.sh
-var GrubCmdline string
-
 //go:embed install_nvidia.sh
 var InstallNvidia string
 
