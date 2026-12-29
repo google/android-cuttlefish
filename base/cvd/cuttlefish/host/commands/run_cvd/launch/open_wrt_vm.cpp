@@ -49,12 +49,7 @@ Result<std::vector<MonitorCommand>> BuildOpenWrtCrosvmVm(
       instance.PerInstanceInternalUdsPath(options.control_socket_name),
       instance.crosvm_binary());
 
-  if (instance.enable_sandbox()) {
-    vm_cmd.Cmd().AddParameter("--seccomp-policy-dir=",
-                              instance.seccomp_policy_dir());
-  } else {
-    vm_cmd.Cmd().AddParameter("--disable-sandbox");
-  }
+  vm_cmd.AddSandbox(instance.enable_sandbox(), instance.seccomp_policy_dir());
 
   vm_cmd.AddReadWriteDisk(instance.PerInstancePath(options.overlay_disk_name));
   vm_cmd.AddSerialConsoleReadOnly(
