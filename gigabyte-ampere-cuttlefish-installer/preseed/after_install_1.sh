@@ -57,6 +57,15 @@ has_backports=$(apt-cache policy | grep "${DEBIAN_DISTRIBUTION}-backports")
 # falls back to normal VHE operation. Without a GICv3-class vGIC the flag is
 # fatal - KVM initialization fails and /dev/kvm never appears.
 sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT=\"\(.*\)\"/GRUB_CMDLINE_LINUX_DEFAULT=\"\1 kvm-arm.mode=nested\"/' /etc/default/grub
+# Disable DAMON_STAT at boot (b/599425329): on >=6.17 kernels, kdamond takes
+# write_lock(&kvm->mmu_lock) during aging for unused sysfs metrics. Harmless on
+# older kernels (unknown dotted module params are ignored).
+# TODO(b/599425329): Remove once Debian disables CONFIG_DAMON_STAT_ENABLED_DEFAULT.
+mkdir -p /etc/default/grub.d || exit 1
+cat > /etc/default/grub.d/90_cuttlefish_damon_stat.cfg <<'EOF' || exit 1
+# Disable DAMON_STAT at boot (b/599425329). Delete, run update-grub, and reboot to revert.
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT damon_stat.enabled=0"
+EOF
 if [ x"$has_backports" != x"" ]; then
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-headers-arm64
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-image-arm64

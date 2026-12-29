@@ -357,6 +357,13 @@ jobs:
     - name: Check iptables points to iptables-legacy
       run: |
         sshpass -p cuttlefish ssh -o "StrictHostKeyChecking no" -o "UserKnownHostsFile /dev/null" -p 33322 vsoc-01@localhost 'update-alternatives --display iptables' | grep "link currently points to /usr/sbin/iptables-legacy"
+    - name: Check DAMON_STAT disabled
+      run: |
+        sshpass -p cuttlefish ssh -o "StrictHostKeyChecking no" -o "UserKnownHostsFile /dev/null" -p 33322 vsoc-01@localhost 'sh -e' <<'EOF'
+        tr ' ' '\n' < /proc/cmdline | grep -qx 'damon_stat.enabled=0'
+        enabled=$(echo cuttlefish | sudo -S -k cat /sys/module/damon_stat/parameters/enabled)
+        test "${enabled}" = "N"
+        EOF
     - name: Test Java version
       run: |
         #sshpass -p cuttlefish ssh -o "StrictHostKeyChecking no" -o "UserKnownHostsFile /dev/null" -p 33322 vsoc-01@localhost 'java --version'
