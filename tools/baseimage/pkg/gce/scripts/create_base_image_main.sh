@@ -20,9 +20,6 @@ arch=$(uname -m)
 [ "${arch}" = "x86_64" ] && arch=amd64
 [ "${arch}" = "aarch64" ] && arch=arm64
 
-sudo cp grub_cmdline.sh /mnt/image/tmp/grub_cmdline.sh
-trap 'sudo rm -f /mnt/image/tmp/grub_cmdline.sh' EXIT
-
 sudo apt-get update
 sudo apt-get upgrade -y
 
@@ -30,7 +27,12 @@ sudo apt-get upgrade -y
 echo "pbuilder        pbuilder/mirrorsite     string  https://deb.debian.org/debian" | sudo debconf-set-selections
 
 query_kmodver() {
-  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh kernel-version
+  local nl='
+'
+  sudo chroot /mnt/image /usr/bin/dpkg-query -W -f='${db:Status-Status} ${Package}'"${nl}" 'linux-image-[0-9]*' 2>/dev/null |
+    awk '$1 == "installed" && $2 !~ /-dbg(sym)?$/ { sub(/^linux-image-/, "", $2); sub(/-unsigned$/, "", $2); print $2 }' |
+    LC_ALL=C sort -V |
+    tail -n1
 }
 
 kmodver_begin=$(query_kmodver)
@@ -157,10 +159,12 @@ expected_grub_params=()
 # EAX[31]) to N4D guests, so that the kernel selects "Mitigation: Reduced
 # Speculation" instead.
 if [[ "${arch}" == "amd64" ]] && dpkg --compare-versions "${kmodver_begin}" ge 6.12; then
-  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh add-dropin 90_cuttlefish_srso.cfg spec_rstack_overflow=off <<'EOF'
+  sudo mkdir -p /mnt/image/etc/default/grub.d
+  sudo tee /mnt/image/etc/default/grub.d/90_cuttlefish_srso.cfg >/dev/null <<'EOF'
 # Added by Cuttlefish tools/baseimage to disable the SRSO mitigation; see
 # b/578987884. Hosts shared by different users or tests need it: delete
 # this file, run update-grub and reboot.
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT spec_rstack_overflow=off"
 EOF
   expected_grub_params+=("spec_rstack_overflow=off")
 else
@@ -182,13 +186,35 @@ fi
 # Measurements: b/599425329.
 # TODO(b/599425329): Remove once Debian disables
 # CONFIG_DAMON_STAT_ENABLED_DEFAULT (or upstream defaults it to n).
-damon_param=$(sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh disable-damon-stat "${kmodver_begin}" tools/baseimage)
-if [[ -n "${damon_param}" ]]; then
-  expected_grub_params+=("${damon_param}")
+kconfig="/mnt/image/boot/config-${kmodver_begin}"
+if ! sudo test -f "${kconfig}" || ! sudo test -r "${kconfig}"; then
+  echo "Kernel config ${kconfig} is missing or unreadable; cannot check CONFIG_DAMON_STAT_ENABLED_DEFAULT"
+  exit 1
+fi
+if sudo grep -qx 'CONFIG_DAMON_STAT=y' "${kconfig}" &&
+  sudo grep -qx 'CONFIG_DAMON_STAT_ENABLED_DEFAULT=y' "${kconfig}"; then
+  sudo mkdir -p /mnt/image/etc/default/grub.d
+  sudo tee /mnt/image/etc/default/grub.d/90_cuttlefish_damon_stat.cfg >/dev/null <<'EOF'
+# Added by Cuttlefish tools/baseimage to disable DAMON_STAT at boot; see
+# b/599425329. Re-enable at runtime via
+# /sys/module/damon_stat/parameters/enabled, or delete this file, run
+# update-grub and reboot to revert permanently.
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT damon_stat.enabled=0"
+EOF
+  expected_grub_params+=("damon_stat.enabled=0")
+else
+  echo "Skipping the DAMON_STAT drop-in (kernel ${kmodver_begin}, not enabled by default)"
 fi
 
 if ((${#expected_grub_params[@]} > 0)); then
-  sudo chroot /mnt/image /bin/sh /tmp/grub_cmdline.sh update-and-verify "${kmodver_begin}" "${expected_grub_params[@]}"
+  sudo chroot /mnt/image /usr/sbin/update-grub
+  for param in "${expected_grub_params[@]}"; do
+    param_regex=${param//./[.]}
+    if ! sudo grep -qE '^[[:space:]]*linux[[:space:]].*[[:space:]]'"${param_regex}"'([[:space:]]|$)' /mnt/image/boot/grub/grub.cfg; then
+      echo "${param} is missing from /boot/grub/grub.cfg"
+      exit 1
+    fi
+  done
 fi
 
 kmodver_end=$(query_kmodver)
