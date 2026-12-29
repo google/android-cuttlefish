@@ -65,11 +65,21 @@ cf_cc_library(
     hdrs = ["ap_composite_disk.h"],
     deps = [
         "//cuttlefish/common/libs/utils:files",
+        "//cuttlefish/files:copy",
+        "//cuttlefish/files:directory_exists",
+        "//cuttlefish/files:file_exists",
+        "//cuttlefish/files:recursively_remove_directory",
         "//cuttlefish/host/commands/assemble_cvd:assemble_cvd_flags",
         "//cuttlefish/host/commands/assemble_cvd:disk_builder",
         "//cuttlefish/host/libs/config:ap_boot_flow",
+        "//cuttlefish/host/libs/config:config_utils",
         "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:data_image",
         "//cuttlefish/host/libs/image_aggregator",
+        "//cuttlefish/posix:symlink",
+        "//cuttlefish/process:execute",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/strings",
     ],
 )
 

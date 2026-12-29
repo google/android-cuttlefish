@@ -211,6 +211,9 @@ class CuttlefishConfig {
   void set_ap_rootfs_image(const std::string& ap_rootfs_image);
   std::string ap_rootfs_image() const;
 
+  void set_ap_overlay_image(const std::string& ap_overlay_image);
+  std::string ap_overlay_image() const;
+
   void set_ap_kernel_image(const std::string& ap_kernel_image);
   std::string ap_kernel_image() const;
 

@@ -287,6 +287,7 @@ Result<std::set<std::string>> PreservingOnResume(
   preserving.insert("overlay.img");
   preserving.insert("ap_composite.img");
   preserving.insert("ap_composite_disk_config.txt");
+  preserving.insert("ap_rootfs_data.img");
   preserving.insert("ap_composite_gpt_footer.img");
   preserving.insert("ap_composite_gpt_header.img");
   preserving.insert("ap_overlay.img");

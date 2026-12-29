@@ -18,8 +18,13 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/disk_builder.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+Result<void> BuildApRootfsDataIfNecessary(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance);
 
 DiskBuilder ApCompositeDiskBuilder(
     const CuttlefishConfig& config,

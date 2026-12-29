@@ -1,5 +1,28 @@
 load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_binary")
 load("//cuttlefish/package:rules.bzl", "package_executable", "package_files")
+load("//cuttlefish/package/openwrt:openwrt_files.bzl", "OPENWRT_APKS")
+
+_OPENWRT_OVERLAY_FILES = {
+    "etc/openwrt/aarch64/INFO": "//cuttlefish/package/openwrt:aarch64/INFO",
+    "etc/openwrt/shared/rc.local": "//cuttlefish/package/openwrt:shared/rc.local",
+    "etc/openwrt/x86_64/INFO": "//cuttlefish/package/openwrt:x86_64/INFO",
+} | {
+    "etc/openwrt/shared/config/" + cfg: "//cuttlefish/package/openwrt:shared/config/" + cfg
+    for cfg in [
+        "attendedsysupgrade",
+        "dhcp",
+        "firewall",
+        "network",
+        "system",
+        "wireless",
+    ]
+} | {
+    "etc/openwrt/{}/apks/{}".format(
+        dest.split("/", 1)[0],
+        dest.rsplit("/", 1)[1],
+    ): "//cuttlefish/package/openwrt:" + dest
+    for dest in OPENWRT_APKS
+}
 
 package(
     default_visibility = ["//:android_cuttlefish"],
@@ -154,6 +177,7 @@ package_files(
         "bin/sefcontext_compile": "@selinux//:sefcontext_compile",
         "bin/sensors_simulator": "//cuttlefish/host/commands/sensors_simulator",
         "bin/simg2img": "@android_system_core//:simg2img",
+        "bin/sload.f2fs": "@f2fs_tools//:sload.f2fs",
         "bin/snapshot_util_cvd": "//cuttlefish/host/commands/snapshot_util_cvd",
         "bin/socket_vsock_proxy": "//cuttlefish/host/commands/socket_vsock_proxy",
         "bin/tcp_connector": "//cuttlefish/host/commands/tcp_connector",
@@ -201,6 +225,12 @@ package_files(
         "etc/modem_simulator/files/iccprofile_for_sim1.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/iccprofile_for_sim1.xml",
         "etc/modem_simulator/files/iccprofile_for_sim1_for_CtsCarrierApiTestCases.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/iccprofile_for_sim1_for_CtsCarrierApiTestCases.xml",
         "etc/modem_simulator/files/numeric_operator.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/numeric_operator.xml",
+        "etc/openwrt/images/HOW_TO_GET_SOURCE_CODE": "//cuttlefish/package/openwrt:HOW_TO_GET_SOURCE_CODE",
+        "etc/openwrt/images/LICENSE": "//cuttlefish/package/openwrt:LICENSE",
+        "etc/openwrt/images/openwrt_kernel_aarch64": "//cuttlefish/package/openwrt:aarch64/images/openwrt-25.12.7-armsr-armv8-generic-kernel.bin",
+        "etc/openwrt/images/openwrt_kernel_x86_64": "//cuttlefish/package/openwrt:x86_64/images/openwrt-25.12.7-x86-64-generic-kernel.bin",
+        "etc/openwrt/images/openwrt_rootfs_base_aarch64": "//cuttlefish/package/openwrt:openwrt_rootfs_base_aarch64",
+        "etc/openwrt/images/openwrt_rootfs_base_x86_64": "//cuttlefish/package/openwrt:openwrt_rootfs_base_x86_64",
         "lib64/libminijailpreload.so": "//build_external/crosvm:libminijailpreload.so",
         "lib64/libvirglrenderer.so.1": "@virglrenderer//:libvirglrenderer.so.1",
         "usr/share/webrtc/assets/client.html": "//cuttlefish/host/frontend/webrtc/html_client:client.html",
@@ -218,7 +248,7 @@ package_files(
         "usr/share/webrtc/assets/js/rootcanal.js": "//cuttlefish/host/frontend/webrtc/html_client:js/rootcanal.js",
         "usr/share/webrtc/assets/js/touch.js": "//cuttlefish/host/frontend/webrtc/html_client:js/touch.js",
         "usr/share/webrtc/assets/style.css": "//cuttlefish/host/frontend/webrtc/html_client:style.css",
-    },
+    } | _OPENWRT_OVERLAY_FILES,
     visibility = ["//:android_cuttlefish"],
 )
 

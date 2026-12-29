@@ -140,6 +140,7 @@ DECLARE_string(vhost_user_mac80211_hwsim);
 DECLARE_string(wmediumd_config);
 
 DECLARE_string(ap_rootfs_image);
+DECLARE_string(ap_overlay_image);
 DECLARE_string(ap_kernel_image);
 
 DECLARE_vec(record_screen);

@@ -549,7 +549,14 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
         std::vector<std::string>(absl::StrSplit(FLAGS_ap_rootfs_image, ','))[0];
   }
 
+  std::string ap_overlay_image = "";
+  if (!FLAGS_ap_overlay_image.empty()) {
+    ap_overlay_image = std::vector<std::string>(
+        absl::StrSplit(FLAGS_ap_overlay_image, ','))[0];
+  }
+
   tmp_config_obj.set_ap_rootfs_image(ap_rootfs_image);
+  tmp_config_obj.set_ap_overlay_image(ap_overlay_image);
   tmp_config_obj.set_ap_kernel_image(FLAGS_ap_kernel_image);
 
   // get flag default values and store into map
@@ -1720,26 +1727,31 @@ void SetDefaultFlagsForGem5() {
 }
 
 void SetDefaultFlagsForOpenwrt(Arch target_arch) {
+  std::string arch_str;
   if (target_arch == Arch::X86_64) {
-    SetCommandLineOptionWithMode(
-        "ap_kernel_image",
-        DefaultHostArtifactsPath("etc/openwrt/images/openwrt_kernel_x86_64")
-            .c_str(),
-        google::FlagSettingMode::SET_FLAGS_DEFAULT);
-    SetCommandLineOptionWithMode(
-        "ap_rootfs_image",
-        DefaultHostArtifactsPath("etc/openwrt/images/openwrt_rootfs_x86_64")
-            .c_str(),
-        google::FlagSettingMode::SET_FLAGS_DEFAULT);
+    arch_str = "x86_64";
   } else if (target_arch == Arch::Arm64) {
-    SetCommandLineOptionWithMode(
-        "ap_kernel_image",
-        DefaultHostArtifactsPath("etc/openwrt/images/openwrt_kernel_aarch64")
-            .c_str(),
-        google::FlagSettingMode::SET_FLAGS_DEFAULT);
+    arch_str = "aarch64";
+  } else {
+    return;
+  }
+  SetCommandLineOptionWithMode(
+      "ap_kernel_image",
+      DefaultHostArtifactsPath("etc/openwrt/images/openwrt_kernel_" + arch_str)
+          .c_str(),
+      google::FlagSettingMode::SET_FLAGS_DEFAULT);
+  const std::string base_rootfs = DefaultHostArtifactsPath(
+      "etc/openwrt/images/openwrt_rootfs_base_" + arch_str);
+  const std::string shared_rc_local =
+      DefaultHostArtifactsPath("etc/openwrt/shared/rc.local");
+  if (FileExists(base_rootfs) && FileExists(shared_rc_local)) {
+    SetCommandLineOptionWithMode("ap_rootfs_image", base_rootfs.c_str(),
+                                 google::FlagSettingMode::SET_FLAGS_DEFAULT);
+  } else {
     SetCommandLineOptionWithMode(
         "ap_rootfs_image",
-        DefaultHostArtifactsPath("etc/openwrt/images/openwrt_rootfs_aarch64")
+        DefaultHostArtifactsPath("etc/openwrt/images/openwrt_rootfs_" +
+                                 arch_str)
             .c_str(),
         google::FlagSettingMode::SET_FLAGS_DEFAULT);
   }

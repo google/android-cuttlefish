@@ -218,6 +218,7 @@ Result<void> CreateDynamicDiskFiles(
 
     auto ap_disk_builder = ApCompositeDiskBuilder(config, instance);
     if (instance.ap_boot_flow() != APBootFlow::None) {
+      CF_EXPECT(BuildApRootfsDataIfNecessary(config, instance));
       CF_EXPECT(ap_disk_builder.BuildCompositeDiskIfNecessary());
     }
 
