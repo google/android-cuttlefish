@@ -50,7 +50,7 @@ pub use device::{EmulatedCamera, FrameSource};
 pub use format::Yuv420m;
 pub use memory::{BufferMemoryHandler, QbufRequest, QueuedBuffer};
 pub use pipeline::Pipeline;
-pub use render_params::{Gain, RenderParams, TestPattern};
+pub use render_params::{Exposure, Gain, RenderParams, TestPattern};
 
 /// Errors returned by [`serve`].
 #[derive(Debug, Error)]

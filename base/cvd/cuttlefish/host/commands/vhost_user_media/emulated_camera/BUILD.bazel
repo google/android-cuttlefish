@@ -11,6 +11,7 @@ rust_library(
     srcs = [
         "src/capture_channel.rs",
         "src/control.rs",
+        "src/controls/exposure_absolute.rs",
         "src/controls/exposure_bias.rs",
         "src/controls/gain.rs",
         "src/controls/image_stabilization.rs",

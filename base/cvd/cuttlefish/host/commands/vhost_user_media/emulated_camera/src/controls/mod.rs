@@ -12,12 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+pub mod exposure_absolute;
 pub mod exposure_bias;
 pub mod gain;
 pub mod image_stabilization;
 pub mod lens_facing;
 pub mod test_pattern;
 
+pub use exposure_absolute::ExposureAbsoluteControl;
 pub use exposure_bias::ExposureBiasControl;
 pub use gain::GainControl;
 pub use image_stabilization::ImageStabilizationControl;

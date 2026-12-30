@@ -40,7 +40,7 @@ impl FramePattern for Pipeline {
     ) -> Result<(), i32> {
         // The exposure bias lengthens or shortens the exposure, as auto-exposure would.
         let sensor = Sensor {
-            exposure_s: self.sensor.exposure_s * params.exposure_bias.factor(),
+            exposure_s: params.exposure.as_seconds() * params.exposure_bias.factor(),
             stabilized: params.image_stabilization,
             ..self.sensor
         };
