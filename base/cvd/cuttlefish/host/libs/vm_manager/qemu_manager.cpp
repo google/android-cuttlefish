@@ -394,7 +394,12 @@ Result<std::vector<MonitorCommand>> QemuManager::StartCommands(
                         ",debug-threads=on");
 
   std::string machine = is_x86 ? "pc,nvdimm=on" : "virt";
-  if (is_arm) {
+  if (arch_ == Arch::Arm) {
+    CF_EXPECTF(instance.cpus() <= 8,
+               "32-bit ARM QEMU with GICv2 supports at most 8 CPUs, got {}",
+               instance.cpus());
+    machine += ",gic-version=2";
+  } else if (arch_ == Arch::Arm64) {
     machine += ",gic-version=3";
   }
   if (instance.mte() == Mte::kOn) {
