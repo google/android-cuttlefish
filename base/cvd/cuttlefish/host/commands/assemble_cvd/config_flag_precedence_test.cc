@@ -30,6 +30,7 @@
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
+#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/host/commands/assemble_cvd/assemble_cvd_flags.h"
 #include "cuttlefish/host/commands/assemble_cvd/display.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/blank_data_image_mb.h"
@@ -38,6 +39,7 @@
 #include "cuttlefish/host/commands/assemble_cvd/flags/system_image_dir.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/touchpad.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/use_sdcard.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/x_res.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/y_res.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
@@ -170,7 +172,11 @@ TEST_F(ConfigFlagPrecedenceTest, AsymmetricMultiInstancePresetsPadWithUnset) {
   EXPECT_TRUE(sdcard->ForIndex(1));
   EXPECT_FALSE(sdcard->ForIndex(2));
 
-  Result<MemoryMbFlag> mem = MemoryMbFlag::FromGlobalGflags({}, *applied);
+  GuestConfig default_guest;
+  default_guest.target_arch = Arch::X86_64;
+  Result<VmManagerFlag> vmm = VmManagerFlag::FromGlobalGflags({default_guest});
+  ASSERT_THAT(vmm, IsOk());
+  Result<MemoryMbFlag> mem = MemoryMbFlag::FromGlobalGflags({}, *applied, *vmm);
   ASSERT_THAT(mem, IsOk());
   EXPECT_EQ(mem->ForIndex(0), 4096);
   EXPECT_EQ(mem->ForIndex(1), 8192);
@@ -336,6 +342,8 @@ TEST_F(ConfigFlagPrecedenceTest, PerInstanceUnsetPreservesSiblingDefaults) {
 
 TEST_F(ConfigFlagPrecedenceTest, GuestConfigFlagPrecedence) {
   std::vector<GuestConfig> guests(2);
+  guests[0].target_arch = Arch::X86_64;
+  guests[1].target_arch = Arch::X86_64;
   guests[0].memory_mb = 3072;
   guests[1].memory_mb = 3072;
   guests[0].use_sdcard = true;
@@ -348,7 +356,9 @@ TEST_F(ConfigFlagPrecedenceTest, GuestConfigFlagPrecedence) {
     gflags::FlagSaver scoped_saver;
     auto applied = RunApplyConfigFlags({"config=auto\n", "config=glasses\n"});
     ASSERT_THAT(applied, IsOk());
-    auto mem = MemoryMbFlag::FromGlobalGflags(guests, *applied);
+    Result<VmManagerFlag> vmm = VmManagerFlag::FromGlobalGflags(guests);
+    ASSERT_THAT(vmm, IsOk());
+    auto mem = MemoryMbFlag::FromGlobalGflags(guests, *applied, *vmm);
     auto sdcard = UseSdcardFlag::FromGlobalGflags(guests, *applied);
     auto vhal = EnableVhalProxyServerFlag::FromGlobalGflags(guests, *applied);
     ASSERT_THAT(mem, IsOk());
@@ -366,7 +376,9 @@ TEST_F(ConfigFlagPrecedenceTest, GuestConfigFlagPrecedence) {
     auto applied = RunApplyConfigFlags({"config=phone\n", "config=phone\n"},
                                        {"--config=auto,glasses"});
     ASSERT_THAT(applied, IsOk());
-    auto mem = MemoryMbFlag::FromGlobalGflags(guests, *applied);
+    Result<VmManagerFlag> vmm = VmManagerFlag::FromGlobalGflags(guests);
+    ASSERT_THAT(vmm, IsOk());
+    auto mem = MemoryMbFlag::FromGlobalGflags(guests, *applied, *vmm);
     auto sdcard = UseSdcardFlag::FromGlobalGflags(guests, *applied);
     auto vhal = EnableVhalProxyServerFlag::FromGlobalGflags(guests, *applied);
     ASSERT_THAT(mem, IsOk());
@@ -501,6 +513,49 @@ TEST_F(ConfigFlagPrecedenceTest, BlankDataImageMbPrecedence) {
   EXPECT_THAT(resolve({"config=phone\n", "config=phone\n", "config=phone\n"},
                       {"--config=phone,phone,large_data"}, "unset,2048"),
               IsOkAndValue(::testing::ElementsAre(4096, 2048, 16384)));
+}
+
+TEST_F(ConfigFlagPrecedenceTest, Arm32QemuCapsMemoryMbAfterPrecedence) {
+  auto resolve = [&](Arch arch, const char* vmm, std::vector<std::string> infos,
+                     std::optional<int> guest_mem = std::nullopt,
+                     const char* cli_val =
+                         nullptr) -> Result<std::vector<int>> {
+    gflags::FlagSaver scoped_saver;
+    CF_EXPECT(!gflags::SetCommandLineOption("vm_manager", vmm).empty());
+    if (cli_val != nullptr) {
+      CF_EXPECT(!gflags::SetCommandLineOption("memory_mb", cli_val).empty());
+    }
+    std::vector<GuestConfig> guests(infos.size());
+    for (GuestConfig& g : guests) {
+      g.target_arch = arch;
+      g.memory_mb = guest_mem;
+    }
+    ArgsWithAppliedConfig applied = CF_EXPECT(RunApplyConfigFlags(infos));
+    VmManagerFlag vm_manager =
+        CF_EXPECT(VmManagerFlag::FromGlobalGflags(guests));
+    MemoryMbFlag flag =
+        CF_EXPECT(MemoryMbFlag::FromGlobalGflags(guests, applied, vm_manager));
+    return flag.AsVector();
+  };
+
+  // Preset (phone=4096, glasses=1536), guest_config, and explicit CLI all cap
+  // values above kMaxArm32QemuMemoryMb for Arch::Arm under QEMU.
+  EXPECT_THAT(
+      resolve(Arch::Arm, "qemu_cli", {"config=phone\n", "config=glasses\n"}),
+      IsOkAndValue(::testing::ElementsAre(kMaxArm32QemuMemoryMb, 1536)));
+  EXPECT_THAT(resolve(Arch::Arm, "qemu_cli", {"config=glasses\n"},
+                      /*guest_mem=*/4096),
+              IsOkAndValue(::testing::ElementsAre(kMaxArm32QemuMemoryMb)));
+  EXPECT_THAT(
+      resolve(Arch::Arm, "qemu_cli", {"config=glasses\n", "config=glasses\n"},
+              std::nullopt, "4096,2048"),
+      IsOkAndValue(::testing::ElementsAre(kMaxArm32QemuMemoryMb, 2048)));
+
+  // Non-ARM32 and non-QEMU guests are not capped.
+  EXPECT_THAT(resolve(Arch::Arm64, "qemu_cli", {"config=phone\n"}),
+              IsOkAndValue(::testing::ElementsAre(4096)));
+  EXPECT_THAT(resolve(Arch::Arm, "crosvm", {"config=phone\n"}),
+              IsOkAndValue(::testing::ElementsAre(4096)));
 }
 
 }  // namespace

@@ -600,8 +600,8 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
       CF_EXPECT(GET_FLAG_INT_VALUE(refresh_rate_hz));
   std::vector<std::string> overlays_vec =
       CF_EXPECT(GET_FLAG_STR_VALUE(overlays));
-  MemoryMbFlag memory_mb_values =
-      CF_EXPECT(MemoryMbFlag::FromGlobalGflags(guest_configs, applied_args));
+  MemoryMbFlag memory_mb_values = CF_EXPECT(MemoryMbFlag::FromGlobalGflags(
+      guest_configs, applied_args, vm_manager_flag));
   std::vector<int> camera_server_port_vec =
       CF_EXPECT(GET_FLAG_INT_VALUE(camera_server_port));
   std::vector<int> vsock_guest_cid_vec =

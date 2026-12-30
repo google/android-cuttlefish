@@ -16,15 +16,20 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/flags/memory_mb.h"
 
+#include <stddef.h>
+
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "gflags/gflags.h"
 
+#include "cuttlefish/common/libs/utils/host_info.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/flag_base.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/from_gflags.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags/guest_config_defaults.h"
+#include "cuttlefish/host/commands/assemble_cvd/flags/vm_manager.h"
 #include "cuttlefish/host/commands/assemble_cvd/flags_defaults.h"
 #include "cuttlefish/host/commands/assemble_cvd/guest_config.h"
 #include "cuttlefish/host/libs/config/args_with_applied_config.h"
@@ -38,12 +43,39 @@ namespace {
 
 constexpr char kFlagName[] = "memory_mb";
 
+Result<FromGflags<int>> ParseGlobalMemoryMb() {
+  const gflags::CommandLineFlagInfo flag_info =
+      gflags::GetCommandLineFlagInfoOrDie(kFlagName);
+  return IntFromGlobalGflags(flag_info, kFlagName);
+}
+
+void CapMemoryMbForArm32Qemu(const std::vector<GuestConfig>& guest_configs,
+                             const VmManagerFlag& vm_manager,
+                             std::vector<int>& values) {
+  if (!VmManagerIsQemu(vm_manager)) {
+    return;
+  }
+  for (size_t i = 0; i < guest_configs.size(); ++i) {
+    if (guest_configs[i].target_arch == Arch::Arm &&
+        values[i] > kMaxArm32QemuMemoryMb) {
+      // Compatibility workaround for prebuilt 32-bit ARM U-Boot binaries where
+      // ram_size/ram_top are 32-bit ulong: capping with a warning avoids
+      // breaking callers (such as config_phone.json or automated runners) that
+      // pass 4096 MiB uniformly.
+      LOG(WARNING) << "Capping memory_mb for instance " << i << " from "
+                   << values[i] << " to " << kMaxArm32QemuMemoryMb
+                   << " for 32-bit ARM QEMU guest to avoid 32-bit physical "
+                      "address wrap above 4 GiB";
+      values[i] = kMaxArm32QemuMemoryMb;
+    }
+  }
+}
+
 }  // namespace
 
 Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
     const std::vector<GuestConfig>& guest_configs) {
-  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
-  FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
+  FromGflags<int> result = CF_EXPECT(ParseGlobalMemoryMb());
   CF_EXPECT(ApplyGuestConfigDefaults(
       result, guest_configs, [](const GuestConfig& g) { return g.memory_mb; }));
   return MemoryMbFlag(std::move(result.values), result.is_default,
@@ -52,12 +84,13 @@ Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
 
 Result<MemoryMbFlag> MemoryMbFlag::FromGlobalGflags(
     const std::vector<GuestConfig>& guest_configs,
-    const ArgsWithAppliedConfig& applied_args) {
-  const auto flag_info = gflags::GetCommandLineFlagInfoOrDie(kFlagName);
-  FromGflags<int> result = CF_EXPECT(IntFromGlobalGflags(flag_info, kFlagName));
+    const ArgsWithAppliedConfig& applied_args,
+    const VmManagerFlag& vm_manager) {
+  FromGflags<int> result = CF_EXPECT(ParseGlobalMemoryMb());
   CF_EXPECT(ApplyGuestConfigDefaults(
       result, guest_configs, applied_args, kFlagName,
       [](const GuestConfig& g) { return g.memory_mb; }));
+  CapMemoryMbForArm32Qemu(guest_configs, vm_manager, result.values);
   return MemoryMbFlag(std::move(result.values), result.is_default,
                       std::move(result.is_default_values));
 }

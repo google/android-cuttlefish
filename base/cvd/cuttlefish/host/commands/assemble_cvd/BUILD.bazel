@@ -567,6 +567,7 @@ cf_cc_test(
     name = "config_flag_precedence_test",
     srcs = ["config_flag_precedence_test.cc"],
     deps = [
+        "//cuttlefish/common/libs/utils:host_info",
         "//cuttlefish/host/commands/assemble_cvd:assemble_cvd_flags",
         "//cuttlefish/host/commands/assemble_cvd:display",
         "//cuttlefish/host/commands/assemble_cvd:guest_config",
@@ -576,6 +577,7 @@ cf_cc_test(
         "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
         "//cuttlefish/host/commands/assemble_cvd/flags:touchpad",
         "//cuttlefish/host/commands/assemble_cvd/flags:use_sdcard",
+        "//cuttlefish/host/commands/assemble_cvd/flags:vm_manager",
         "//cuttlefish/host/commands/assemble_cvd/flags:x_res",
         "//cuttlefish/host/commands/assemble_cvd/flags:y_res",
         "//cuttlefish/host/libs/config:apply_config_flags",
