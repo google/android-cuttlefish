@@ -50,6 +50,12 @@ runs:
     run: |
       ./tests/test-after-install-script-kernel.sh
       sh after_install_1_kernel.sh
+      dpkg-query -W 'linux-image-7.*' 'linux-headers-7.*'
+      if [ "${EMULATE_NVIDIA_GPU}" = "true" ] && [ "${EMULATE_AMD_GPU}" != "true" ]; then
+        dkms status
+        dkms status | grep -qE '^nvidia/[^,]+,[[:space:]]*7\.[^,]+,.*installed($| )'
+        test -x /usr/bin/nvidia-smi
+      fi
       apt-show-versions linux-image-arm64
       apt-show-versions linux-headers-arm64
       apt-show-versions firmware-amd-graphics
