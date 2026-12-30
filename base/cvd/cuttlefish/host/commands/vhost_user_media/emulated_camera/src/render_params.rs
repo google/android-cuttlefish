@@ -53,6 +53,43 @@ impl Default for Gain {
     }
 }
 
+/// Sensor exposure time in units of 100 microseconds, as defined by
+/// `V4L2_CID_EXPOSURE_ABSOLUTE`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Exposure(i32);
+
+impl Exposure {
+    /// 100 microseconds.
+    pub const MIN: i32 = 1;
+    /// 100 milliseconds.
+    pub const MAX: i32 = 1000;
+    /// 1.5 milliseconds, matching [`crate::sensor::Sensor::DEFAULT_EXPOSURE_S`].
+    pub const DEFAULT: i32 = 15;
+
+    pub fn new(value: i32) -> Result<Self, libc::c_int> {
+        if value < Self::MIN || value > Self::MAX {
+            Err(libc::ERANGE)
+        } else {
+            Ok(Exposure(value))
+        }
+    }
+
+    pub fn value(&self) -> i32 {
+        self.0
+    }
+
+    /// Exposure time in seconds.
+    pub fn as_seconds(&self) -> f32 {
+        self.0 as f32 * 1e-4
+    }
+}
+
+impl Default for Exposure {
+    fn default() -> Self {
+        Exposure(Self::DEFAULT)
+    }
+}
+
 /// Exposure bias, also called exposure compensation.
 ///
 /// EV stands for exposure value: +1 EV doubles the light reaching the sensor, -1 EV halves it,
@@ -222,6 +259,8 @@ impl Default for Crop {
 pub struct RenderParams {
     /// Luma scaling, `Gain::MIN` is 1.0x.
     pub gain: Gain,
+    /// Base exposure time applied by [`crate::device::FrameSource::EmulatedScene`].
+    pub exposure: Exposure,
     /// Exposure bias applied by [`crate::device::FrameSource::EmulatedScene`].
     pub exposure_bias: ExposureBias,
     /// Pattern rendered by [`crate::device::FrameSource::TestPatterns`].
