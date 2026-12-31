@@ -26,9 +26,9 @@ write_files:
     permissions: '0644'
     owner: root:root
     content: |
-      # Frozen snapshot: pins the kernel and NVIDIA versions installed by
-      # after_install_1.sh; bump the timestamp and those versions together.
-      deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20260315T022902Z/ trixie-backports main contrib non-free non-free-firmware
+      # Frozen snapshot: pins the kernel version installed by after_install_1.sh;
+      # bump the timestamp and kernel version together.
+      deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20261218T024810Z/ trixie-backports main contrib non-free non-free-firmware
   - path: /root/after_install_1.sh
     permissions: '0755'
     owner: root:root
@@ -62,11 +62,16 @@ write_files:
 
       # Install kernel
       DEBIAN_DISTRIBUTION="$(lsb_release -c -s)"
-      KERNEL_ABI="6.18.15+deb13-arm64"
-      KERNEL_DEB_VERSION="6.18.15-1~bpo13+1"
-      NVIDIA_DEB_VERSION="550.163.01-4~bpo13+1"
-      apt-get -o Acquire::Retries=5 update
-      apt-get install -y -o Acquire::Retries=5 \
+      KERNEL_ABI="7.3.4+deb13-arm64"
+      KERNEL_DEB_VERSION="7.3.4-1~bpo13+1"
+      # Keep NVIDIA_VERSION in sync with tools/baseimage/pkg/gce/scripts/install_nvidia.sh.
+      NVIDIA_VERSION="580.196.07"
+      trap 'rm -f /etc/apt/sources.list.d/debian-snapshot.list' EXIT
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      apt-get -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update || exit 1
+      apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 \
+        "linux-base/${DEBIAN_DISTRIBUTION}-backports" \
         "linux-image-${KERNEL_ABI}=${KERNEL_DEB_VERSION}" \
         "linux-headers-${KERNEL_ABI}=${KERNEL_DEB_VERSION}" || exit 1
 
@@ -80,14 +85,50 @@ write_files:
         # dpkg-reconfigure -fnoninteractive "grub-efi-${DEBIAN_ARCH}"
         echo "AMD GPU detected — skipping GPU driver installation."
       elif [ x"$nvidia_gpu" != x"" ]; then
-        # Install nvidia driver, pinned to the version validated against the
-        # pinned kernel.
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Acquire::Retries=5 \
-          -t "${DEBIAN_DISTRIBUTION}-backports" \
-          "nvidia-open-kernel-dkms=${NVIDIA_DEB_VERSION}" \
-          "nvidia-driver=${NVIDIA_DEB_VERSION}" || exit 1
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q firmware-misc-nonfree
-        apt-mark hold nvidia-open-kernel-dkms nvidia-driver
+        # Install NVIDIA R580 LTS open kernel module driver validated against
+        # the pinned Linux 7.3 kernel.
+        NVIDIA_INSTALLER_DIR="NVIDIA-Linux-aarch64-${NVIDIA_VERSION}"
+        if [ ! -d /dev/fd ]; then
+          ln -sf /proc/self/fd /dev/fd
+        fi
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+          -o Acquire::Retries=5 \
+          curl ca-certificates gcc make dkms libglvnd-dev libc6-dev pkg-config || exit 1
+        NVIDIA_WORKDIR=$(mktemp -d) || exit 1
+        (
+          set -e
+          trap 'rm -rf "${NVIDIA_WORKDIR}"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          curl -fsSL --retry 7 --retry-all-errors -o "${NVIDIA_WORKDIR}/${NVIDIA_INSTALLER_DIR}.run" \
+            "https://us.download.nvidia.com/tesla/${NVIDIA_VERSION}/${NVIDIA_INSTALLER_DIR}.run"
+          chmod a+x "${NVIDIA_WORKDIR}/${NVIDIA_INSTALLER_DIR}.run"
+          "${NVIDIA_WORKDIR}/${NVIDIA_INSTALLER_DIR}.run" -x --target "${NVIDIA_WORKDIR}/${NVIDIA_INSTALLER_DIR}"
+          cd "${NVIDIA_WORKDIR}/${NVIDIA_INSTALLER_DIR}"
+          ./nvidia-installer \
+            --silent \
+            --no-backup \
+            --no-wine-files \
+            --install-libglvnd \
+            --dkms \
+            --kernel-module-type=open \
+            --no-nouveau-check \
+            -k "${KERNEL_ABI}"
+        )
+        # Capture $? separately: "( ... ) || exit $?" disables set -e in POSIX sh.
+        nvidia_rc=$?
+        [ "${nvidia_rc}" -eq 0 ] || exit "${nvidia_rc}"
+        mkdir -p /etc/modprobe.d || exit 1
+        cat > /etc/modprobe.d/nvidia-blacklists-nouveau.conf <<'EOF' || exit 1
+      blacklist nouveau
+      options nouveau modeset=0
+      EOF
+        if command -v update-initramfs >/dev/null 2>&1; then
+          update-initramfs -u -k "${KERNEL_ABI}" || exit 1
+        fi
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+          -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 \
+          firmware-misc-nonfree || exit 1
       fi
       rm -f /etc/apt/sources.list.d/debian-snapshot.list
       # End of Install kernel
