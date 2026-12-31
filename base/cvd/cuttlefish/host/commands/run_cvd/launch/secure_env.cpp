@@ -48,7 +48,7 @@ Result<MonitorCommand> SecureEnv(
   // Android images.
   command.AddParameter(
       "--undefok=jcardsim_fd_out,jcardsim_fd_in,weaver_fd_out,weaver_fd_in,"
-      "weaver_storage_path,enable_jcard_simulator");
+      "weaver_storage_path,enable_jcard_simulator,jcardsim_storage_dir");
 
   std::vector<std::string> fifo_paths = {
       instance.PerInstanceInternalPath("keymaster_fifo_vm.in"),
@@ -101,6 +101,8 @@ Result<MonitorCommand> SecureEnv(
   bool enable_jcard_simulator =
       secure_hals.count(SecureHal::kGuestStrongboxInsecure) > 0;
   command.AddParameter("--enable_jcard_simulator=", enable_jcard_simulator);
+  command.AddParameter("-jcardsim_storage_dir=",
+                       instance.PerInstanceInternalPath("jcardsim_state"));
 
   return command;
 }

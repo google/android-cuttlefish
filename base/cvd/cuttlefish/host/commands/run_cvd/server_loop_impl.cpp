@@ -443,6 +443,15 @@ bool ServerLoopImpl::PowerwashFiles() {
   if (!mkdir_res.has_value()) {
     LOG(ERROR) << "Failed to recreate ti50 directory: " << mkdir_res.error();
   }
+  const std::string jcardsim_state_dir =
+      instance_.PerInstanceInternalPath("jcardsim_state");
+  if (DirectoryExists(jcardsim_state_dir, /* follow_symlinks */ false)) {
+    const Result<void> rm_res = RecursivelyRemoveDirectory(jcardsim_state_dir);
+    if (!rm_res.has_value()) {
+      LOG(ERROR) << "Failed to remove jcardsim_state directory: "
+                 << rm_res.error();
+    }
+  }
 
   const std::string kregistry_path = AccessKregistryPath(instance_);
   unlink(kregistry_path.c_str());

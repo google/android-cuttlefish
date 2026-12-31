@@ -128,6 +128,7 @@ sandbox2::PolicyBuilder RunCvdPolicy(const HostInfo& host) {
       .AllowInotify()
       .AllowMkdir()
       .AllowPipe()
+      .AllowReaddir()  // PowerwashFiles recursively removes jcardsim_state
       .AllowSafeFcntl()
       .AllowSelect()
       .AllowSyscall(__NR_accept)

@@ -35,20 +35,23 @@ sandbox2::PolicyBuilder SecureEnvPolicy(const HostInfo& host) {
       .AllowDup()
       .AllowFork()    // Something is using clone, not sure what
       .AllowGetIDs()  // For getuid
+      .AllowMkdir()   // jcardsim_state directory
+      .AllowRename()  // jcardsim_state atomic replace
       .AllowSafeFcntl()
       .AllowSelect()
       .AllowSyscall(__NR_accept)
       .AllowSyscall(__NR_execve)  // to exec itself
+      .AllowSyscall(__NR_fsync)   // jcardsim_state durability
       // Something is using arguments not allowed by AllowGetRandom()
       .AllowSyscall(__NR_getrandom)
       .AllowSyscall(__NR_madvise)
+      .AllowSyscall(__NR_socketpair)
       // statx not covered by AllowStat()
       .AllowSyscall(__NR_statx)
-      .AllowSyscall(__NR_socketpair)
       .AllowSyscall(__NR_tgkill)
-      .AllowUnlink()  // keymint_secure_deletion_data
       .AllowTCGETS()
-      .AllowTime();
+      .AllowTime()
+      .AllowUnlink();  // keymint_secure_deletion_data, jcardsim .tmp
 }
 
 }  // namespace cuttlefish::process_sandboxer
