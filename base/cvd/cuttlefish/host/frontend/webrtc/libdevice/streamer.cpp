@@ -62,6 +62,8 @@ constexpr auto kOpenwrtAddrField = "openwrt_addr";
 constexpr auto kAdbPortField = "adb_port";
 constexpr auto kControlEnvProxyServerPathField =
     "control_env_proxy_server_path";
+constexpr auto kWebsocketDisplaySocketPathField =
+    "websocket_display_socket_path";
 constexpr auto kControlPanelButtonCommand = "command";
 constexpr auto kControlPanelButtonTitle = "title";
 constexpr auto kControlPanelButtonIconName = "icon_name";
@@ -447,6 +449,10 @@ void Streamer::Impl::OnOpen() {
     device_info[kAdbPortField] = config_.adb_port;
     device_info[kControlEnvProxyServerPathField] =
         config_.control_env_proxy_server_path;
+    if (!config_.websocket_display_socket_path.empty()) {
+      device_info[kWebsocketDisplaySocketPathField] =
+          config_.websocket_display_socket_path;
+    }
     Json::Value custom_control_panel_buttons(Json::arrayValue);
     for (const auto& button : custom_control_panel_buttons_) {
       Json::Value button_entry;

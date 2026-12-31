@@ -44,14 +44,19 @@ class StreamerSockets {
 
   SharedFD frames_server() const { return frames_server_; }
   SharedFD display_server() const { return display_server_; }
+  SharedFD websocket_display_server() const {
+    return websocket_display_server_;
+  }
 
  private:
   StreamerSockets(InputPaths input_paths, SharedFD frames_server,
-                  SharedFD display_server, SharedFD audio_server);
+                  SharedFD display_server, SharedFD websocket_display_server,
+                  SharedFD audio_server);
 
   InputPaths input_paths_;
   SharedFD frames_server_;
   SharedFD display_server_;
+  SharedFD websocket_display_server_;
   SharedFD audio_server_;
 };
 

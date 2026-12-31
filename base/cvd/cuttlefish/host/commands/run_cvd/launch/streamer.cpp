@@ -117,10 +117,13 @@ bool WebRtcEnabled(const CuttlefishConfig& config,
 }  // namespace
 
 StreamerSockets::StreamerSockets(InputPaths input_paths, SharedFD frames_server,
-                                 SharedFD display_server, SharedFD audio_server)
+                                 SharedFD display_server,
+                                 SharedFD websocket_display_server,
+                                 SharedFD audio_server)
     : input_paths_(std::move(input_paths)),
       frames_server_(std::move(frames_server)),
       display_server_(std::move(display_server)),
+      websocket_display_server_(std::move(websocket_display_server)),
       audio_server_(std::move(audio_server)) {}
 
 Result<std::optional<StreamerSockets>> StreamerSockets::Create(
@@ -141,6 +144,14 @@ Result<std::optional<StreamerSockets>> StreamerSockets::Create(
     CF_EXPECT(display_server->IsOpen(), display_server->StrError());
   }
 
+  SharedFD websocket_display_server;
+  if (instance.use_websocket()) {
+    websocket_display_server = SharedFD::SocketLocalServer(
+        instance.WebsocketDisplaySocketPath(), false, SOCK_STREAM, 0666);
+    CF_EXPECT(websocket_display_server->IsOpen(),
+              websocket_display_server->StrError());
+  }
+
   SharedFD audio_server;
   if (instance.enable_audio()) {
     const std::string path = instance.audio_server_path();
@@ -150,7 +161,9 @@ Result<std::optional<StreamerSockets>> StreamerSockets::Create(
   }
 
   return StreamerSockets(std::move(input_paths), std::move(frames_server),
-                         std::move(display_server), std::move(audio_server));
+                         std::move(display_server),
+                         std::move(websocket_display_server),
+                         std::move(audio_server));
 }
 
 void StreamerSockets::AppendCommandArguments(
@@ -250,6 +263,12 @@ Result<std::vector<MonitorCommand>> WebRtcServerCommands(
         Command(HostBinaryPath("cvd_display_server"))
             .AddParameter("--frame_server_fd=", sockets.frames_server())
             .AddParameter("--display_server_fd=", sockets.display_server()));
+  }
+  if (instance.use_websocket()) {
+    commands.emplace_back(
+        Command(HostBinaryPath("cvd_websocket_streamer"))
+            .AddParameter("--server_fd=", sockets.websocket_display_server()),
+        /* is_critical= */ false);
   }
 
   // TODO get from launcher params

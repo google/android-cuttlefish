@@ -1,0 +1,48 @@
+load("//cuttlefish/bazel:rules.bzl", "cf_cc_binary", "cf_cc_library")
+
+package(
+    default_visibility = ["//:android_cuttlefish"],
+)
+
+cf_cc_library(
+    name = "protocol",
+    hdrs = ["protocol.h"],
+)
+
+cf_cc_library(
+    name = "display_streamer",
+    srcs = ["display_streamer.cpp"],
+    hdrs = ["display_streamer.h"],
+    deps = [
+        ":protocol",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/host/frontend/webrtc:libcuttlefish_webrtc_cvd_abgr_video_frame_buffer",
+        "//cuttlefish/host/frontend/webrtc/libcommon:abgr_buffer",
+        "//cuttlefish/host/frontend/webrtc/libcommon:builtin_encoder_provider",
+        "//cuttlefish/host/frontend/webrtc/libcommon:composite_encoder_factory",
+        "//cuttlefish/host/frontend/webrtc/libcommon:extra_codec_providers",
+        "//cuttlefish/host/libs/display_server:display_server_frame_source",
+        "//cuttlefish/host/libs/screen_connector:video_frame_buffer",
+        "//cuttlefish/host/libs/wayland:wayland_server_callbacks",
+        "//cuttlefish/posix:strerror",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/log",
+        "@libdrm//:libdrm_fourcc",
+        "@libwebrtc",
+    ],
+)
+
+cf_cc_binary(
+    name = "cvd_websocket_streamer",
+    srcs = ["main.cpp"],
+    deps = [
+        ":display_streamer",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/host/libs/config:cuttlefish_config",
+        "//cuttlefish/host/libs/config:logging",
+        "@abseil-cpp//absl/log",
+        "@gflags",
+    ],
+)
