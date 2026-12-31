@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -389,4 +390,44 @@ func TestExecOnAllCuttlefishHosts(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestResolveProductOut(t *testing.T) {
+	t.Run("from ANDROID_PRODUCT_OUT", func(t *testing.T) {
+		t.Setenv("ANDROID_PRODUCT_OUT", "/from/env")
+		t.Setenv("ANDROID_BUILD_TOP", "")
+		t.Setenv("TARGET_PRODUCT", "")
+		if got := resolveProductOut("/cwd"); got != "/from/env" {
+			t.Errorf("resolveProductOut() = %q; want %q", got, "/from/env")
+		}
+	})
+
+	t.Run("via android_product_out helper", func(t *testing.T) {
+		top := t.TempDir()
+		want := filepath.Join(top, "out", "target", "product", "vsoc_x86_64")
+		binDir := filepath.Join(top, "build", "soong", "bin")
+		if err := os.MkdirAll(binDir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		helper := filepath.Join(binDir, "android_product_out")
+		script := fmt.Sprintf("#!/bin/sh\n[ \"$TARGET_PRODUCT\" = \"cf_x86_64\" ] && echo %q\n", want)
+		if err := os.WriteFile(helper, []byte(script), 0755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("ANDROID_PRODUCT_OUT", "")
+		t.Setenv("ANDROID_BUILD_TOP", top)
+		t.Setenv("TARGET_PRODUCT", "cf_x86_64")
+		if got := resolveProductOut("/cwd"); got != want {
+			t.Errorf("resolveProductOut() = %q; want %q", got, want)
+		}
+	})
+
+	t.Run("fallback to currentDir when unset or helper fails", func(t *testing.T) {
+		t.Setenv("ANDROID_PRODUCT_OUT", "")
+		t.Setenv("ANDROID_BUILD_TOP", t.TempDir())
+		t.Setenv("TARGET_PRODUCT", "cf_x86_64")
+		if got := resolveProductOut("/cwd"); got != "/cwd" {
+			t.Errorf("resolveProductOut() = %q; want %q", got, "/cwd")
+		}
+	})
 }
