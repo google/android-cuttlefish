@@ -289,10 +289,11 @@ std::shared_ptr<AudioHandler> SetupAudio(
   auto audio_server = CreateAudioServer();
   auto audio_source = streamer.GetAudioSource();
 
+  const std::string tap_dir = instance.PerInstancePath("audio_tap");
   if (tuner_source) {
     return std::make_shared<AudioHandler>(
         std::move(audio_server), std::move(audio_sink), audio_source,
-        std::move(tuner_source), streams, mixer_settings);
+        std::move(tuner_source), streams, mixer_settings, tap_dir);
   }
   if (!FLAGS_tuner_pcm_socket_path.empty()) {
     LOG(WARNING) << "--tuner_pcm_socket_path is set, but the guest audio "
@@ -300,7 +301,7 @@ std::shared_ptr<AudioHandler> SetupAudio(
   }
   return std::make_shared<AudioHandler>(std::move(audio_server),
                                         std::move(audio_sink), audio_source,
-                                        streams, mixer_settings);
+                                        streams, mixer_settings, tap_dir);
 }
 
 int CuttlefishMain() {
