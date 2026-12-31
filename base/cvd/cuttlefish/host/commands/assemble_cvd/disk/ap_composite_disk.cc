@@ -62,7 +62,7 @@ DiskBuilder ApCompositeDiskBuilder(
       .HeaderPath(instance.PerInstancePath("ap_composite_gpt_header.img"))
       .FooterPath(instance.PerInstancePath("ap_composite_gpt_footer.img"))
       .CompositeDiskPath(instance.ap_composite_disk_path())
-      .ResumeIfPossible(FLAGS_resume);
+      .Resume(FLAGS_resume);
 }
 
 }  // namespace cuttlefish
