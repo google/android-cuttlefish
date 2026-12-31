@@ -78,7 +78,6 @@ bazel_dep(name = "zlib", version = "1.4")
 bazel_dep(name = "zstd", version = "1.6.0")
 
 include("//build_external:build_external.MODULE.bazel")
-include("//cuttlefish/host/commands/append_squashfs_overlay:append_squashfs_overlay.MODULE.bazel")
 include("//cuttlefish/host/commands/vhost_user_input:vhost_user_input.MODULE.bazel")
 include("//cuttlefish/host/commands/vhost_user_media:vhost_user_media.MODULE.bazel")
 include("//cuttlefish/host/commands/vhost_user_sound:vhost_user_sound.MODULE.bazel")
