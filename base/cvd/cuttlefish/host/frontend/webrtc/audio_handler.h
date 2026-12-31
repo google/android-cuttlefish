@@ -37,6 +37,7 @@ class AudioHandler : public AudioServerExecutor {
     std::mutex mtx;
     std::vector<uint8_t> holding_buffer;
     uint32_t sample_rate = 0;
+    uint8_t format = 0;
     uint8_t bits_per_sample = 0;
     uint8_t channels = 0;
     bool active = false;
