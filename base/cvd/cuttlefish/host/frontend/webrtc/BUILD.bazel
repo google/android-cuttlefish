@@ -74,6 +74,8 @@ cf_cc_library(
     deps = [
         ":libcuttlefish_webrtc_audio_mixer",
         ":libcuttlefish_webrtc_audio_settings",
+        ":libcuttlefish_webrtc_audio_tap",
+        ":libcuttlefish_webrtc_pcm_volume",
         "//cuttlefish/host/frontend/webrtc/libcommon:audio_source",
         "//cuttlefish/host/frontend/webrtc/libdevice:audio_sink",
         "//cuttlefish/host/libs/audio_connector",
@@ -89,6 +91,59 @@ cf_cc_library(
 cf_cc_test(
     name = "audio_handler_test",
     srcs = ["audio_handler_test.cpp"],
+    # libvpx (via libwebrtc) defines hidden symbols in a separate asm library,
+    # which can't be resolved across shared objects.
+    linkstatic = True,
+    deps = [
+        ":libcuttlefish_webrtc_audio_handler",
+        ":libcuttlefish_webrtc_audio_settings",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/utils:cf_endian",
+        "//cuttlefish/host/frontend/webrtc/libcommon:audio_source",
+        "//cuttlefish/host/frontend/webrtc/libdevice:audio_frame_buffer",
+        "//cuttlefish/host/frontend/webrtc/libdevice:audio_sink",
+        "//cuttlefish/host/libs/audio_connector",
+    ],
+)
+
+cf_cc_library(
+    name = "libcuttlefish_webrtc_audio_tap",
+    srcs = ["audio_tap.cpp"],
+    hdrs = ["audio_tap.h"],
+    deps = [
+        "@abseil-cpp//absl/log",
+    ],
+)
+
+cf_cc_test(
+    name = "audio_tap_test",
+    srcs = ["audio_tap_test.cpp"],
+    deps = [
+        ":libcuttlefish_webrtc_audio_tap",
+    ],
+)
+
+cf_cc_test(
+    name = "audio_handler_tap_test",
+    srcs = ["audio_handler_tap_test.cpp"],
+    # libvpx (via libwebrtc) defines hidden symbols in a separate asm library,
+    # which can't be resolved across shared objects.
+    linkstatic = True,
+    deps = [
+        ":libcuttlefish_webrtc_audio_handler",
+        ":libcuttlefish_webrtc_audio_settings",
+        "//cuttlefish/common/libs/fs",
+        "//cuttlefish/common/libs/utils:cf_endian",
+        "//cuttlefish/host/frontend/webrtc/libcommon:audio_source",
+        "//cuttlefish/host/frontend/webrtc/libdevice:audio_frame_buffer",
+        "//cuttlefish/host/frontend/webrtc/libdevice:audio_sink",
+        "//cuttlefish/host/libs/audio_connector",
+    ],
+)
+
+cf_cc_test(
+    name = "audio_handler_topology_test",
+    srcs = ["audio_handler_topology_test.cpp"],
     # libvpx (via libwebrtc) defines hidden symbols in a separate asm library,
     # which can't be resolved across shared objects.
     linkstatic = True,
@@ -145,6 +200,24 @@ cf_cc_library(
     name = "libcuttlefish_webrtc_audio_settings",
     hdrs = ["audio_settings.h"],
     deps = ["//cuttlefish/host/libs/audio:channel_layout"],
+)
+
+cf_cc_library(
+    name = "libcuttlefish_webrtc_pcm_volume",
+    srcs = ["pcm_volume.cpp"],
+    hdrs = ["pcm_volume.h"],
+    deps = [
+        "//cuttlefish/host/libs/audio_connector",
+    ],
+)
+
+cf_cc_test(
+    name = "pcm_volume_test",
+    srcs = ["pcm_volume_test.cpp"],
+    deps = [
+        ":libcuttlefish_webrtc_pcm_volume",
+        "//cuttlefish/host/libs/audio_connector",
+    ],
 )
 
 cf_cc_library(

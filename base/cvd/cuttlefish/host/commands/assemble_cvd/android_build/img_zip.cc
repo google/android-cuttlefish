@@ -109,8 +109,9 @@ class ImgZipImpl : public AndroidBuild {
         CF_EXPECT(archive_.MemberContents("cuttlefish-guest-config.txtpb"));
 
     config::GuestConfigFile proto_config;
-    CF_EXPECT(
-        google::protobuf::TextFormat::ParseFromString(contents, &proto_config));
+    google::protobuf::TextFormat::Parser parser;
+    parser.AllowUnknownField(true);
+    CF_EXPECT(parser.ParseFromString(contents, &proto_config));
 
     return proto_config;
   }

@@ -110,12 +110,23 @@ message Audio {
       Volume volume_control = 2;
       bool duck_control_enabled = 3;
       bool fade_balance_control_enabled = 4;
+      // When true, expose standard ALSA mixer control names
+      // ("Master Playback Switch"/"Master Playback Volume" or
+      // "Capture Switch"/"Capture Volume") with ALSA switch polarity
+      // (1 = unmuted, 0 = muted) applied across all streams in this direction.
+      bool standard_alsa_names = 5;
     }
 
     message Stream {
       uint32 id = 1;
       ChannelLayout channel_layout = 2;
       Controls controls = 3;
+      // Explicit virtio-snd hda_fn_nid (ALSA PCM device index, e.g.
+      // /dev/snd/pcmC0D<N>). Defaults to `id` when unset.
+      uint32 pcm_device_id = 4;
+      // Number of virtio-snd substreams exposed under this PCM device.
+      // Defaults to 1 when unset.
+      uint32 substreams_count = 5;
     }
     repeated Stream capture_streams = 1;
     repeated Stream playback_streams = 2;
