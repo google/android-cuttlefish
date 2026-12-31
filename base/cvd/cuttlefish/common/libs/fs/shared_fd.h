@@ -143,8 +143,6 @@ class SharedFD {
   static int Poll(std::vector<PollSharedFd>& fds, int timeout);
   static SharedFD SocketLocalClient(const std::string& name, bool is_abstract,
                                     int in_type);
-  static SharedFD SocketLocalServer(const std::string& name, bool is_abstract,
-                                    int in_type, mode_t mode);
 
 #ifdef __linux__
   // For binding in vsock, svm_cid from `cid` param would be either

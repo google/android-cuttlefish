@@ -15,11 +15,13 @@
 
 #include "cuttlefish/host/commands/run_cvd/launch/casimir.h"
 
+#include <sys/socket.h>  // IWYU pragma: keep: SOCK_STREAM
+
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "cuttlefish/common/libs/fs/shared_fd.h"
+#include "cuttlefish/common/libs/fs/fd.h"
 #include "cuttlefish/host/commands/run_cvd/launch/log_tee_creator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/known_paths.h"
@@ -38,13 +40,11 @@ Result<std::vector<MonitorCommand>> Casimir(
     return {};
   }
 
-  SharedFD nci_server = SharedFD::SocketLocalServer(
-      environment.casimir_nci_socket_path(), false, SOCK_STREAM, 0600);
-  CF_EXPECTF(nci_server->IsOpen(), "{}", nci_server->StrError());
+  Fd nci_server = CF_EXPECT(Fd::SocketLocalServer(
+      environment.casimir_nci_socket_path(), false, SOCK_STREAM, 0600));
 
-  SharedFD rf_server = SharedFD::SocketLocalServer(
-      environment.casimir_rf_socket_path(), false, SOCK_STREAM, 0600);
-  CF_EXPECTF(rf_server->IsOpen(), "{}", rf_server->StrError());
+  Fd rf_server = CF_EXPECT(Fd::SocketLocalServer(
+      environment.casimir_rf_socket_path(), false, SOCK_STREAM, 0600));
 
   Command casimir = Command(ProcessRestarterBinary())
                         .AddParameter("-when_killed")
@@ -53,9 +53,9 @@ Result<std::vector<MonitorCommand>> Casimir(
                         .AddParameter("--")
                         .AddParameter(CasimirBinary())
                         .AddParameter("--nci-unix-fd")
-                        .AddParameter(nci_server)
+                        .AddParameter(std::move(nci_server))
                         .AddParameter("--rf-unix-fd")
-                        .AddParameter(rf_server);
+                        .AddParameter(std::move(rf_server));
 
   for (auto const& arg : config.casimir_args()) {
     casimir.AddParameter(arg);

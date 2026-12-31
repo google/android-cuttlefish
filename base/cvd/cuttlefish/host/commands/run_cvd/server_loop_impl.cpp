@@ -122,10 +122,9 @@ Result<std::unique_ptr<ServerLoopImpl>> ServerLoopImpl::Create(
     const SnapshotControlFiles& snapshot_control_files,
     WebRtcController& webrtc_controller) {
   const std::string launcher_monitor_path = LauncherMonitorSocketPath(instance);
-  SharedFD server = SharedFD::SocketLocalServer(launcher_monitor_path.c_str(),
-                                                false, SOCK_STREAM, 0666);
-  CF_EXPECTF(server->IsOpen(), "Error when opening launcher server: {}",
-             server->StrError());
+  Fd server = CF_EXPECT(
+      Fd::SocketLocalServer(launcher_monitor_path, false, SOCK_STREAM, 0666),
+      "Error when opening launcher server");
   return std::unique_ptr<ServerLoopImpl>(
       new ServerLoopImpl(config, instance, snapshot_control_files,
                          webrtc_controller, std::move(server)));

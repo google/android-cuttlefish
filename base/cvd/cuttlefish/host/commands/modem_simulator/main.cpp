@@ -14,7 +14,10 @@
 // limitations under the License.
 
 #include <signal.h>
+#include <sys/socket.h>
 #include <unistd.h>
+
+#include <utility>
 
 #include "absl/log/check.h"
 #include "absl/log/log.h"
@@ -30,6 +33,7 @@
 #include "cuttlefish/host/commands/modem_simulator/modem_simulator.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/log_names/log_names.h"
+#include "cuttlefish/result/result_type.h"
 
 // we can start multiple modems simultaneously; each modem
 // will listen to one server fd for incoming sms/phone call
@@ -125,12 +129,14 @@ int ModemSimulatorMain(int argc, char** argv) {
   std::string monitor_socket_name =
       fmt::format("modem_simulator{}", instance.modem_simulator_host_id());
 
-  auto monitor_socket = SharedFD::SocketLocalServer(monitor_socket_name.c_str(),
-                                                    true, SOCK_STREAM, 0666);
-  if (!monitor_socket->IsOpen()) {
-    LOG(ERROR) << "Unable to create monitor socket for modem simulator";
+  Result<Fd, int> monitor_socket_res =
+      Fd::SocketLocalServer(monitor_socket_name, true, SOCK_STREAM, 0666);
+  if (!monitor_socket_res.has_value()) {
+    LOG(ERROR) << "Unable to create monitor socket for modem simulator: "
+               << monitor_socket_res.error();
     std::exit(kServerError);
   }
+  const SharedFD monitor_socket = std::move(*monitor_socket_res);
 
   // Server loop
   while (true) {

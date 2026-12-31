@@ -384,6 +384,8 @@ cf_cc_test(
         ":libcuttlefish_webrtc_tuner_audio_source",
         "//cuttlefish/common/libs/fs",
         "//cuttlefish/common/libs/fs:fd",
+        "//cuttlefish/result",
+        "//cuttlefish/result:assert",
     ],
 )
 
