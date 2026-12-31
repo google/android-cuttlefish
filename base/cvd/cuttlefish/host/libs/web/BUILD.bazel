@@ -459,6 +459,7 @@ cf_cc_library(
         "//cuttlefish/host/libs/web/http_client:http_json",
         "//cuttlefish/host/libs/web/http_client:url_escape",
         "//cuttlefish/io:write_exact",
+        "//cuttlefish/pretty:json",
         "//cuttlefish/process:execute",
         "//cuttlefish/result",
         "@abseil-cpp//absl/strings",
