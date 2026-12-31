@@ -33,6 +33,7 @@
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/common/libs/utils/tee_logging.h"
 #include "cuttlefish/host/commands/run_cvd/boot_state_machine.h"
+#include "cuttlefish/host/commands/run_cvd/launch/ambient_compute_server.h"
 #include "cuttlefish/host/commands/run_cvd/launch/automotive_proxy.h"
 #include "cuttlefish/host/commands/run_cvd/launch/bluetooth_connector.h"
 #include "cuttlefish/host/commands/run_cvd/launch/car_audiocontrol_proxy.h"
@@ -201,6 +202,7 @@ Result<std::vector<MonitorCommand>> HostSupportCommands(
   AppendCommands(commands,
                  CF_EXPECT(VirtualTunerServer(instance, grpc_socket)));
 #endif
+  AppendCommands(commands, CF_EXPECT(AmbientComputeServer(instance, log_tee)));
   AppendCommands(commands, CF_EXPECT(CasimirControlServer(
                                config, environment, instance, grpc_socket)));
   AppendCommands(commands, CF_EXPECT(ScreenRecordingServer(grpc_socket)));

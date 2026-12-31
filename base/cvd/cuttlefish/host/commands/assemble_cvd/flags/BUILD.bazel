@@ -21,6 +21,42 @@ package(
 cf_build_test(name = "flags_build_test")
 
 cf_cc_library(
+    name = "ambient_compute_server_binary",
+    srcs = ["ambient_compute_server_binary.cc"],
+    hdrs = ["ambient_compute_server_binary.h"],
+    deps = [
+        "//cuttlefish/files:directory_exists",
+        "//cuttlefish/files:file_exists",
+        "//cuttlefish/host/commands/assemble_cvd:flags_defaults",
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:flag_base",
+        "//cuttlefish/host/commands/assemble_cvd/flags:from_gflags",
+        "//cuttlefish/host/commands/assemble_cvd/flags:guest_config_defaults",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/host/libs/config:config_utils",
+        "//cuttlefish/result",
+        "@abseil-cpp//absl/log",
+        "@gflags",
+    ],
+)
+
+cf_cc_test(
+    name = "ambient_compute_server_binary_test",
+    srcs = ["ambient_compute_server_binary_test.cc"],
+    deps = [
+        "//cuttlefish/host/commands/assemble_cvd:guest_config",
+        "//cuttlefish/host/commands/assemble_cvd/flags:ambient_compute_server_binary",
+        "//cuttlefish/host/commands/assemble_cvd/flags:system_image_dir",
+        "//cuttlefish/host/libs/config:apply_config_flags",
+        "//cuttlefish/host/libs/config:args_with_applied_config",
+        "//cuttlefish/result",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:result_matchers",
+        "@gflags",
+    ],
+)
+
+cf_cc_library(
     name = "android_efi_loader",
     srcs = ["android_efi_loader.cc"],
     hdrs = ["android_efi_loader.h"],

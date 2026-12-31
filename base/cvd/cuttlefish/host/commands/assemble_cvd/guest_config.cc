@@ -353,6 +353,10 @@ Result<void> ParseGuestConfigTextProto(const std::string& guest_config_path,
     guest_config.vhal_proxy_server_enabled =
         services_config.vhal_proxy_server_enabled();
   }
+  if (services_config.has_ambient_compute_server_binary()) {
+    guest_config.ambient_compute_server_binary =
+        services_config.ambient_compute_server_binary();
+  }
 
   return {};
 }
@@ -448,6 +452,10 @@ Result<void> ParseGuestConfigTxt(const std::string& guest_config_path,
   CF_EXPECT(ValidateMultiportConsoles(multiport_consoles));
   guest_config.multiport_consoles = std::move(multiport_consoles);
   guest_config.ti50_emulator = MapGetResult(info, "ti50_emulator").value_or("");
+  if (auto ambient_it = info.find("ambient_compute_server_binary");
+      ambient_it != info.end()) {
+    guest_config.ambient_compute_server_binary = ambient_it->second;
+  }
 
   if (const Result<std::string> res =
           MapGetResult(info, "output_audio_streams_count");
@@ -556,6 +564,8 @@ PrettyStruct Pretty(const GuestConfig& config, PrettyAdlPlaceholder) {
       .Member("use_sdcard", config.use_sdcard)
       .Member("memory_mb", config.memory_mb)
       .Member("vhal_proxy_server_enabled", config.vhal_proxy_server_enabled)
+      .Member("ambient_compute_server_binary",
+              config.ambient_compute_server_binary)
       .Member("open_dice", config.open_dice);
 }
 
