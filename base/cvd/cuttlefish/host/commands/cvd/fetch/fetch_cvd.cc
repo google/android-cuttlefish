@@ -21,6 +21,7 @@
 
 #include <functional>
 #include <future>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -33,10 +34,13 @@
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 #include "fmt/format.h"
+#include "google/protobuf/text_format.h"
 
 #include "cuttlefish/common/libs/utils/archive.h"
 #include "cuttlefish/common/libs/utils/contains.h"
+#include "cuttlefish/common/libs/utils/environment.h"
 #include "cuttlefish/common/libs/utils/files.h"
+#include "cuttlefish/host/commands/assemble_cvd/proto/guest_config.pb.h"
 #include "cuttlefish/host/commands/cvd/fetch/build_strings.h"
 #include "cuttlefish/host/commands/cvd/fetch/builds.h"
 #include "cuttlefish/host/commands/cvd/fetch/download_flags.h"
@@ -171,15 +175,33 @@ Result<void> UpdateTargetsWithBuilds(BuildApi<BuildString, Build>& build_api,
   return {};
 }
 
-Result<Build> GetHostBuild(BuildApi<BuildString, Build>& build_api,
-                           const HostToolsTarget& host_target,
-                           const std::optional<Build>& fallback_host_build) {
-  std::optional<Build> host_package_build = CF_EXPECT(
-      GetBuildHelper(build_api, host_target.build_string, kDefaultBuildTarget));
-  if (host_package_build.has_value()) {
-    return host_package_build.value();
+bool HostMatchesDefaultBuildString(
+    const HostToolsTarget& host_target,
+    const std::optional<BuildString>& fallback_host_build_string) {
+  return host_target.build_string.has_value() &&
+         fallback_host_build_string.has_value() &&
+         WithFallbackTarget(*host_target.build_string, kDefaultBuildTarget) ==
+             WithFallbackTarget(*fallback_host_build_string,
+                                kDefaultBuildTarget);
+}
+
+Result<Build> GetHostBuild(
+    BuildApi<BuildString, Build>& build_api, const HostToolsTarget& host_target,
+    const std::optional<BuildString>& fallback_host_build_string,
+    const std::optional<Build>& fallback_host_build) {
+  if (host_target.build_string.has_value()) {
+    if (fallback_host_build.has_value() &&
+        HostMatchesDefaultBuildString(host_target,
+                                      fallback_host_build_string)) {
+      return *fallback_host_build;
+    }
+    const std::optional<Build> host_package_build = CF_EXPECT(GetBuildHelper(
+        build_api, host_target.build_string, kDefaultBuildTarget));
+    if (host_package_build.has_value()) {
+      return *host_package_build;
+    }
   } else if (fallback_host_build.has_value()) {
-    return fallback_host_build.value();
+    return *fallback_host_build;
   }
   return CF_ERR(
       "Either `--host_package_build` or `--default_build` needs to be "
@@ -515,16 +537,10 @@ Result<void> FetchChromeOsTarget(
   return {};
 }
 
-Result<void> FetchTarget(FetchContext& fetch_context,
-                         const DownloadFlags& flags,
-                         const bool keep_downloaded_archives) {
-  CF_TRACE("FetchTarget");
-
-  if (std::optional<FetchBuildContext> context = fetch_context.DefaultBuild()) {
-    bool has_system_build = fetch_context.SystemBuild().has_value();
-    CF_EXPECT(FetchDefaultTarget(*context, keep_downloaded_archives, flags,
-                                 has_system_build));
-  }
+Result<void> FetchRemainingTargetBuilds(FetchContext& fetch_context,
+                                        const DownloadFlags& flags,
+                                        const bool keep_downloaded_archives) {
+  CF_TRACE("FetchRemainingTargetBuilds");
 
   if (std::optional<FetchBuildContext> context = fetch_context.SystemBuild()) {
     CF_EXPECT(FetchSystemTarget(*context, flags.download_img_zip,
@@ -569,6 +585,50 @@ Result<void> FetchTarget(FetchContext& fetch_context,
   return {};
 }
 
+bool AllTargetsHaveDefaultImageZip(const std::vector<Target>& targets) {
+  if (targets.empty()) {
+    return false;
+  }
+  for (const Target& target : targets) {
+    if (!target.builds.default_build.has_value() ||
+        !target.download_flags.download_img_zip) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool IsTargetDefaultLauncherCompatible(const Target& target,
+                                       const FetcherConfig& config) {
+  constexpr char kGuestConfigFilename[] = "cuttlefish-guest-config.txtpb";
+  const std::map<std::string, CvdFile> files = config.get_cvd_files();
+  const std::map<std::string, CvdFile>::const_iterator it =
+      files.find(kGuestConfigFilename);
+  if (it == files.end() || it->second.source != FileSource::DEFAULT_BUILD) {
+    return false;
+  }
+  const std::string path =
+      fmt::format("{}/{}", target.directories.root, kGuestConfigFilename);
+  const Result<std::string> contents = ReadFileContents(path);
+  if (!contents.has_value()) {
+    LOG(WARNING) << "Failed to check default_launcher_compatible for '"
+                 << target.directories.root
+                 << "'; falling back to host package download: "
+                 << contents.error();
+    return false;
+  }
+  config::GuestConfigFile proto_config;
+  google::protobuf::TextFormat::Parser parser;
+  parser.AllowUnknownField(true);
+  if (!parser.ParseFromString(*contents, &proto_config)) {
+    LOG(WARNING) << "Failed to check default_launcher_compatible for '"
+                 << target.directories.root << "'; failed to parse '" << path
+                 << "'; falling back to host package download";
+    return false;
+  }
+  return proto_config.default_launcher_compatible();
+}
+
 Result<FetchResult> Fetch(const FetchFlags& flags,
                           const std::string& cache_base_path,
                           const HostToolsTarget& host_target,
@@ -587,20 +647,34 @@ Result<FetchResult> Fetch(const FetchFlags& flags,
   FetchTracer tracer;
   FetchTracer::Trace prefetch_trace = tracer.NewTrace("PreFetch actions");
   CF_EXPECT(UpdateTargetsWithBuilds(downloaders.Builds(), targets));
+  std::optional<BuildString> fallback_host_build_string = std::nullopt;
   std::optional<Build> fallback_host_build = std::nullopt;
   if (!targets.empty()) {
+    fallback_host_build_string = targets[0].build_strings.default_build;
     fallback_host_build = targets[0].builds.default_build;
   }
-  const Build host_target_build = CF_EXPECT(
-      GetHostBuild(downloaders.Builds(), host_target, fallback_host_build));
+  const Build host_target_build =
+      CF_EXPECT(GetHostBuild(downloaders.Builds(), host_target,
+                             fallback_host_build_string, fallback_host_build));
   prefetch_trace.CompletePhase("GetBuilds");
 
+  const bool force_symlink_only =
+      flags.host_substitutions == std::vector<std::string>{"only"};
+  const bool can_symlink = CanSymlinkHostPackage();
+  const bool has_substitution_override =
+      !flags.host_substitutions.empty() ||
+      StringFromEnv("LOCAL_DEBIAN_SUBSTITUTION_MARKER_FILE").has_value();
+  const bool has_explicit_host_package_override =
+      host_target.build_string.has_value() &&
+      !HostMatchesDefaultBuildString(host_target, fallback_host_build_string);
+  const bool fetch_host_eagerly =
+      !force_symlink_only &&
+      (flags.keep_downloaded_archives || has_substitution_override ||
+       !can_symlink || !AllTargetsHaveDefaultImageZip(targets) ||
+       has_explicit_host_package_override);
+
   std::future<Result<void>> host_package_future;
-  if (flags.host_substitutions == std::vector<std::string>{"only"}) {
-    host_package_future =
-        std::async(std::launch::async, SymlinkHostPackage,
-                   std::cref(host_target.host_tools_directory));
-  } else {
+  const auto start_host_package_fetch = [&]() -> Result<void> {
     CF_EXPECT(CheckHostPackagePresent(host_target_build));
     host_package_future = std::async(
         std::launch::async, FetchHostPackage, std::ref(downloaders.Builds()),
@@ -608,16 +682,37 @@ Result<FetchResult> Fetch(const FetchFlags& flags,
         std::cref(host_target.host_tools_directory),
         std::cref(flags.keep_downloaded_archives),
         std::cref(flags.host_substitutions), tracer.NewTrace("Host Package"));
+    return {};
+  };
+  if (force_symlink_only) {
+    host_package_future =
+        std::async(std::launch::async, SymlinkHostPackage,
+                   std::cref(host_target.host_tools_directory));
+  } else if (fetch_host_eagerly) {
+    CF_EXPECT(start_host_package_fetch());
   }
+
+  bool all_targets_compatible = !targets.empty();
   size_t count = 1;
   FetchResult fetch_result;
-  for (const auto& target : targets) {
+  for (const Target& target : targets) {
     FetcherConfig config;
     FetchContext fetch_context(downloaders.Builds(), target.directories,
                                target.builds, config, tracer);
     LOG(INFO) << "Starting fetch to \"" << target.directories.root << "\"";
-    CF_EXPECT(FetchTarget(fetch_context, target.download_flags,
-                          flags.keep_downloaded_archives));
+    if (std::optional<FetchBuildContext> context =
+            fetch_context.DefaultBuild()) {
+      const bool has_system_build = fetch_context.SystemBuild().has_value();
+      CF_EXPECT(FetchDefaultTarget(*context, flags.keep_downloaded_archives,
+                                   target.download_flags, has_system_build));
+    }
+    if (!host_package_future.valid() &&
+        !IsTargetDefaultLauncherCompatible(target, config)) {
+      all_targets_compatible = false;
+      CF_EXPECT(start_host_package_fetch());
+    }
+    CF_EXPECT(FetchRemainingTargetBuilds(fetch_context, target.download_flags,
+                                         flags.keep_downloaded_archives));
 
     if (target.builds.chrome_os) {
       CF_EXPECT(FetchChromeOsTarget(
@@ -635,8 +730,17 @@ Result<FetchResult> Fetch(const FetchFlags& flags,
               << "' (" << count << " out of " << targets.size() << ")";
     count++;
   }
-  VLOG(0) << "Waiting for host package fetch";
-  CF_EXPECT(host_package_future.get());
+  if (host_package_future.valid()) {
+    VLOG(0) << "Waiting for host package fetch";
+    CF_EXPECT(host_package_future.get());
+  } else if (can_symlink && all_targets_compatible) {
+    LOG(INFO) << "All targets declare default_launcher_compatible; symlinking "
+                 "installed cuttlefish-common host package";
+    CF_EXPECT(SymlinkHostPackage(host_target.host_tools_directory));
+  } else {
+    CF_EXPECT(start_host_package_fetch());
+    CF_EXPECT(host_package_future.get());
+  }
   VLOG(0) << "Performance stats:\n" << tracer.ToStyledString();
   fetch_result.fetch_size_bytes = tracer.TotalSizeBytes();
 

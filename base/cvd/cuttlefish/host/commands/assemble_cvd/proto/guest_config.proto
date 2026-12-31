@@ -266,4 +266,8 @@ message GuestConfigFile {
   Lights lights = 8;
 
   Services services = 9;
+
+  // Whether this guest is compatible with the host's installed
+  // cuttlefish-common runtime without downloading cvd-host_package.tar.gz.
+  bool default_launcher_compatible = 10;
 }

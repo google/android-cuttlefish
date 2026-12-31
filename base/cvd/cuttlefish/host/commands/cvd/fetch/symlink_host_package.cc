@@ -24,7 +24,7 @@
 
 #include "cuttlefish/common/libs/utils/files.h"
 #include "cuttlefish/files/directory_exists.h"
-#include "cuttlefish/posix/symlink.h"
+#include "cuttlefish/posix/readlink.h"
 #include "cuttlefish/result/expect.h"
 #include "cuttlefish/result/result_type.h"
 
@@ -47,6 +47,8 @@ Result<std::string> GetCuttlefishCommonDir() {
 
 }  // namespace
 
+bool CanSymlinkHostPackage() { return GetCuttlefishCommonDir().has_value(); }
+
 // TODO(schuffelen): deduplicate with substitute.cc
 Result<void> SymlinkHostPackage(const std::string& target_dir) {
   const std::string common_dir = CF_EXPECT(GetCuttlefishCommonDir());
@@ -62,7 +64,11 @@ Result<void> SymlinkHostPackage(const std::string& target_dir) {
     if (DirectoryExists(path)) {
       CF_EXPECT(EnsureDirectoryExists(full_target_path));
     } else {
-      CF_EXPECT(Symlink(path, full_target_path));
+      if (const Result<std::string> existing = ReadLink(full_target_path);
+          existing.has_value() && *existing == path) {
+        return {};
+      }
+      CF_EXPECT(EnsureSymlink(path, full_target_path));
     }
     return {};
   };

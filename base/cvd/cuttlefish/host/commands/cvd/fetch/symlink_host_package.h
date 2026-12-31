@@ -21,6 +21,7 @@
 
 namespace cuttlefish {
 
+bool CanSymlinkHostPackage();
 Result<void> SymlinkHostPackage(const std::string& target_dir);
 
 }  // namespace cuttlefish
