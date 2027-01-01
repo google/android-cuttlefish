@@ -30,6 +30,9 @@
 
 namespace cuttlefish {
 
+Result<InstanceGroupParams> BuildLoadConfigInstanceGroupParams(
+    const cvd::config::EnvironmentSpecification& env_spec);
+
 /*
 cvd load component is responsible of loading, translation and creation of
 cuttlefish instances based on input json configuration file
