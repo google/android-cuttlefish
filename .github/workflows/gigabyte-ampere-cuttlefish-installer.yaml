@@ -5,10 +5,12 @@ on:
     paths:
       - '.github/workflows/gigabyte-ampere-cuttlefish-installer.yaml'
       - 'gigabyte-ampere-cuttlefish-installer/**'
+      - 'tools/baseimage/pkg/gce/scripts/install_nvidia.sh'
   push:
     paths:
       - '.github/workflows/gigabyte-ampere-cuttlefish-installer.yaml'
       - 'gigabyte-ampere-cuttlefish-installer/**'
+      - 'tools/baseimage/pkg/gce/scripts/install_nvidia.sh'
 
 permissions:
   contents: read

@@ -70,14 +70,19 @@ if [ x"$has_backports" != x"" ]; then
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-headers-arm64
     apt install -y -t "${DEBIAN_DISTRIBUTION}-backports" linux-image-arm64
 else
-    KERNEL_ABI="6.18.15+deb13-arm64"
-    KERNEL_DEB_VERSION="6.18.15-1~bpo13+1"
+    KERNEL_ABI="7.3.4+deb13-arm64"
+    KERNEL_DEB_VERSION="7.3.4-1~bpo13+1"
     retry apt-get -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
-        -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update
+        -o APT::Get::List-Cleanup=false \
+        -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update || exit 1
     retry apt-get install -y -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
         -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 \
+        "linux-base/${DEBIAN_DISTRIBUTION}-backports" \
         "linux-image-${KERNEL_ABI}=${KERNEL_DEB_VERSION}" \
         "linux-headers-${KERNEL_ABI}=${KERNEL_DEB_VERSION}" || exit 1
+    # Reconcile normal APT lists and drop temporary snapshot indexes before
+    # installing subsequent packages (e.g. NVIDIA build deps).
+    retry apt-get -o Acquire::Retries=5 update || exit 1
 fi
 
 # Install nVidia or AMD GPU driver
@@ -100,16 +105,14 @@ elif [ x"$nvidia_gpu" != x"" ]; then
         DEBIAN_FRONTEND=noninteractive apt-get install -y -t "${DEBIAN_DISTRIBUTION}-backports" -q --force-yes nvidia-driver
         DEBIAN_FRONTEND=noninteractive apt-get install -y -t "${DEBIAN_DISTRIBUTION}-backports" -q --force-yes firmware-misc-nonfree
     else
-        NVIDIA_DEB_VERSION="550.163.01-4~bpo13+1"
-        retry apt-get -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
-            -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 update
-        retry env DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dir::Etc::SourceParts="${DEBIAN_SNAPSHOT_DIR}" \
-            -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 -o Acquire::https::Pipeline-Depth=0 \
-            -t ${DEBIAN_DISTRIBUTION}-backports \
-            "nvidia-open-kernel-dkms=${NVIDIA_DEB_VERSION}" \
-            "nvidia-driver=${NVIDIA_DEB_VERSION}" || exit 1
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q firmware-misc-nonfree
-        apt-mark hold nvidia-open-kernel-dkms nvidia-driver
+        INSTALL_NVIDIA_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+        INSTALL_NVIDIA_SH="${INSTALL_NVIDIA_DIR}/install_nvidia.sh"
+        if [ ! -f "${INSTALL_NVIDIA_SH}" ]; then
+            echo "NVIDIA installer helper ${INSTALL_NVIDIA_SH} is missing" >&2
+            exit 1
+        fi
+        /usr/bin/bash "${INSTALL_NVIDIA_SH}" --kernel-version "${KERNEL_ABI}" --kernel-module-type=open || exit 1
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Acquire::Retries=5 firmware-misc-nonfree || exit 1
     fi
 fi
 # End of Install kernel
