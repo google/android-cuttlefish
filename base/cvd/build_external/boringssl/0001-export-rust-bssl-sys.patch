@@ -1,0 +1,14 @@
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -220,3 +220,10 @@ bssl_cc_test(
+         "@googletest//:gtest",
+     ],
+ )
++
++exports_files(
++    [
++        "rust/bssl-sys/src/lib.rs",
++        "rust/bssl-sys/wrapper.h",
++    ],
++)

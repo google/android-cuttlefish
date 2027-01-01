@@ -1,4 +1,4 @@
-casimir_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+casimir_crates = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", isolate = True)
 casimir_crates.spec(
     features = ["openssl"],
     package = "grpcio-sys",

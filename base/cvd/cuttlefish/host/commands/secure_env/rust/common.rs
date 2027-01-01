@@ -29,10 +29,35 @@ const SNAPSHOT_SOCKET_MESSAGE_RESUME: u8 = 3;
 
 /// Runs the main loop for a Cuttlefish TA, handling requests and snapshot signals.
 pub fn run_ta_loop<F>(
+    infile: File,
+    outfile: File,
+    snapshot_socket: UnixStream,
+    max_size: usize,
+    process: F,
+) where
+    F: FnMut(&[u8]) -> Vec<u8>,
+{
+    run_ta_loop_inner(infile, outfile, snapshot_socket, max_size, false, process);
+}
+
+pub fn run_ta_loop_framed<F>(
+    infile: File,
+    outfile: File,
+    snapshot_socket: UnixStream,
+    max_size: usize,
+    process: F,
+) where
+    F: FnMut(&[u8]) -> Vec<u8>,
+{
+    run_ta_loop_inner(infile, outfile, snapshot_socket, max_size, true, process);
+}
+
+fn run_ta_loop_inner<F>(
     mut infile: File,
     mut outfile: File,
     mut snapshot_socket: UnixStream,
     max_size: usize,
+    split_frames: bool,
     mut process: F,
 ) where
     F: FnMut(&[u8]) -> Vec<u8>,
@@ -81,24 +106,39 @@ pub fn run_ta_loop<F>(
             let rsp = process(req_data);
             trace!("<- TA: send data: (len={})", rsp.len());
 
-            // Send the response message down the pipe, as a 4-byte BE length followed by the message.
-            let rsp_len: u32 = match rsp.len().try_into() {
-                Ok(l) => l,
-                Err(_e) => {
-                    error!("FATAL: Response too long (len={})", rsp.len());
+            let frames: Vec<Vec<u8>> = if split_frames {
+                match kmr_ta::split_rsp(&rsp, max_size) {
+                    Ok(f) => f,
+                    Err(e) => {
+                        error!("FATAL: Failed to split TA response: {e:?}");
+                        return;
+                    }
+                }
+            } else {
+                vec![rsp]
+            };
+
+            for frame in frames {
+                // Send each response frame down the pipe, as a 4-byte BE length followed by the
+                // frame data.
+                let frame_len: u32 = match frame.len().try_into() {
+                    Ok(l) => l,
+                    Err(_e) => {
+                        error!("FATAL: Response frame too long (len={})", frame.len());
+                        return;
+                    }
+                };
+                let frame_len_data = frame_len.to_be_bytes();
+                if let Err(e) = outfile.write_all(&frame_len_data[..]) {
+                    error!("FATAL: Failed to write response length to connection: {e:?}");
                     return;
                 }
-            };
-            let rsp_len_data = rsp_len.to_be_bytes();
-            if let Err(e) = outfile.write_all(&rsp_len_data[..]) {
-                error!("FATAL: Failed to write response length to connection: {e:?}");
-                return;
-            }
-            if let Err(e) = outfile.write_all(&rsp) {
-                error!(
-                    "FATAL: Failed to write response data of length {rsp_len} to connection: {e:?}"
-                );
-                return;
+                if let Err(e) = outfile.write_all(&frame) {
+                    error!(
+                        "FATAL: Failed to write response data of length {frame_len} to connection: {e:?}"
+                    );
+                    return;
+                }
             }
             let _ = outfile.flush();
 
