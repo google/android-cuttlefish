@@ -126,10 +126,16 @@ Result<void> ServerLoopImpl::SuspendGuest() {
     if (vm_sock.empty()) {
       return CF_ERR("The vm_manager " << main_vmm << " is not supported yet");
     }
-    return SuspendCrosvm(vm_sock);
+    CF_EXPECT(SuspendCrosvm(vm_sock));
   } else {
     return CF_ERR("The vm_manager " << main_vmm << " is not supported yet");
   }
+  if (config_.secure_env_in_vm()) {
+    CF_EXPECT(SuspendCrosvm(instance_.PerInstanceInternalUdsPath(
+                  "secure_env_control.sock")),
+              "failed to suspend secure_env crosvm instance.");
+  }
+  return {};
 }
 
 Result<void> ServerLoopImpl::ResumeGuest() {
@@ -144,6 +150,11 @@ Result<void> ServerLoopImpl::ResumeGuest() {
     }
     CF_EXPECT(ResumeCrosvm(openwrt_sock),
               "failed to resume openwrt crosvm instance.");
+  }
+  if (config_.secure_env_in_vm()) {
+    CF_EXPECT(ResumeCrosvm(instance_.PerInstanceInternalUdsPath(
+                  "secure_env_control.sock")),
+              "failed to resume secure_env crosvm instance.");
   }
   const auto main_vmm = config_.vm_manager();
   if (VmManagerIsCrosvm(main_vmm)) {
@@ -237,6 +248,15 @@ Result<void> ServerLoopImpl::TakeCrosvmGuestSnapshot(
     VLOG(0) << "Guest snapshot for openwrt instance #" << instance_.id()
             << " should have been stored in " << snapshots_parent_dir
             << "_openwrt";
+  }
+  if (config_.secure_env_in_vm()) {
+    const std::string secure_env_sock =
+        instance_.PerInstanceInternalUdsPath("secure_env_control.sock");
+    std::vector<std::string> secure_env_snapshot_args{
+        crosvm_bin, "snapshot", "take", snapshot_guest_param + "_secure_env",
+        secure_env_sock};
+    CF_EXPECT(Execute(secure_env_snapshot_args) == 0,
+              "Executing secure_env crosvm snapshot command failed");
   }
   const auto control_socket_path =
       CF_EXPECT(VmControlSocket(), "Failed to find crosvm control.sock path.");

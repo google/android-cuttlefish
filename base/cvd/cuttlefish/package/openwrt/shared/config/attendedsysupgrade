@@ -1,0 +1,8 @@
+config server 'server'
+	option url 'https://sysupgrade.openwrt.org'
+
+config client 'client'
+	option advanced_mode '0'
+	option auto_search '0'
+	option login_check_for_upgrades '0'
+	option upgrade_packages '0'

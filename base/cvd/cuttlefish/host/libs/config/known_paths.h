@@ -55,6 +55,7 @@ std::string ProcessRestarterBinary();
 std::string RootCanalBinary();
 std::string ScreenRecordingServerBinary();
 std::string SecureEnvBinary();
+std::string SecureEnvMuslBinary();
 std::string SensorsSimulatorBinary();
 std::string Simg2ImgBinary();
 std::string SocketVsockProxyBinary();

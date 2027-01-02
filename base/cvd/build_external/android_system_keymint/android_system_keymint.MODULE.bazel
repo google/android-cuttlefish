@@ -1,0 +1,8 @@
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+
+git_repository(
+    name = "android_system_keymint",
+    build_file = "@//build_external/android_system_keymint:BUILD.android_system_keymint.bazel",
+    commit = "aebfc98fa37d83fdfa32ddc998ab2c2cb747a4a0",
+    remote = "https://android.googlesource.com/platform/system/keymint",
+)

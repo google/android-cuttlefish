@@ -77,3 +77,27 @@ musl_arm64_binary = _make_musl_rule(
         "@rust_musl_darwin_arm64__aarch64-unknown-linux-musl__stable//:toolchain",
     ],
 )
+
+def _musl_bindgen_clang_flags_for_arch(target_triple, libc_dir):
+    zig_sdk_root = Label("@zig_sdk//:BUILD.bazel").workspace_root
+    zig_config_root = zig_sdk_root.removesuffix("zig_sdk") + "zig_config"
+    return [
+        "--target=" + target_triple,
+        "-isystem" + zig_config_root + "/lib/include",
+        "-isystem" + zig_config_root + "/lib/libc/include/" + libc_dir,
+        "-isystem" + zig_config_root + "/lib/libc/include/generic-musl",
+        "-isystem" + zig_config_root + "/lib/libc/include/any-linux-any",
+    ]
+
+def musl_bindgen_clang_flags():
+    return select({
+        "//cuttlefish/bazel:aarch64_musl": _musl_bindgen_clang_flags_for_arch(
+            "aarch64-unknown-linux-musl",
+            "aarch64-linux-musl",
+        ),
+        "//cuttlefish/bazel:x86_64_musl": _musl_bindgen_clang_flags_for_arch(
+            "x86_64-unknown-linux-musl",
+            "x86_64-linux-musl",
+        ),
+        "//conditions:default": [],
+    })

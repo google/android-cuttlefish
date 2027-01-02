@@ -18,8 +18,17 @@
 
 #include "cuttlefish/host/commands/assemble_cvd/disk_builder.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
+#include "cuttlefish/result/result.h"
 
 namespace cuttlefish {
+
+Result<void> BuildOpenWrtF2fsOverlay(const std::string& staging_root,
+                                     const std::string& output_path,
+                                     int size_mb = 64);
+
+Result<void> BuildApRootfsDataIfNecessary(
+    const CuttlefishConfig& config,
+    const CuttlefishConfig::InstanceSpecific& instance);
 
 DiskBuilder ApCompositeDiskBuilder(
     const CuttlefishConfig& config,

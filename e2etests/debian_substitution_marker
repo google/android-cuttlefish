@@ -181,6 +181,11 @@ symlinks: {
 }
 
 symlinks: {
+  target: "/usr/lib/cuttlefish-common/bin/secure_env_musl"
+  link_name: "bin/secure_env_musl"
+}
+
+symlinks: {
   target: "/usr/lib/cuttlefish-common/bin/sensors_simulator"
   link_name: "bin/sensors_simulator"
 }
@@ -306,6 +311,558 @@ symlinks: {
 }
 
 symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/HOW_TO_GET_SOURCE_CODE"
+  link_name: "etc/openwrt/images/HOW_TO_GET_SOURCE_CODE"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/LICENSE"
+  link_name: "etc/openwrt/images/LICENSE"
+}
+
+
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/openwrt_kernel_aarch64"
+  link_name: "etc/openwrt/images/openwrt_kernel_aarch64"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/openwrt_kernel_x86_64"
+  link_name: "etc/openwrt/images/openwrt_kernel_x86_64"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/openwrt_rootfs_base_aarch64"
+  link_name: "etc/openwrt/images/openwrt_rootfs_base_aarch64"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/images/openwrt_rootfs_base_x86_64"
+  link_name: "etc/openwrt/images/openwrt_rootfs_base_x86_64"
+}
+
+symlinks: {
   target: "/usr/lib/cuttlefish-common/lib64/vulkan.pastel.so"
   link_name: "lib64/vulkan.pastel.so"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/bin/make_f2fs"
+  link_name: "bin/make_f2fs"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/bin/sload.f2fs"
+  link_name: "bin/sload.f2fs"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/INFO"
+  link_name: "etc/openwrt/aarch64/INFO"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/INFO"
+  link_name: "etc/openwrt/x86_64/INFO"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/dnsmasq"
+  link_name: "etc/openwrt/secure_env/etc/init.d/dnsmasq"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/firewall"
+  link_name: "etc/openwrt/secure_env/etc/init.d/firewall"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/odhcpd"
+  link_name: "etc/openwrt/secure_env/etc/init.d/odhcpd"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/secure_env"
+  link_name: "etc/openwrt/secure_env/etc/init.d/secure_env"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/secure_env/etc/init.d/wpad"
+  link_name: "etc/openwrt/secure_env/etc/init.d/wpad"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/rc.local"
+  link_name: "etc/openwrt/shared/rc.local"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/attendedsysupgrade"
+  link_name: "etc/openwrt/shared/config/attendedsysupgrade"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/dhcp"
+  link_name: "etc/openwrt/shared/config/dhcp"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/firewall"
+  link_name: "etc/openwrt/shared/config/firewall"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/network"
+  link_name: "etc/openwrt/shared/config/network"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/system"
+  link_name: "etc/openwrt/shared/config/system"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/shared/config/wireless"
+  link_name: "etc/openwrt/shared/config/wireless"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/hostapd-common-2025.08.26~ca266cc2-r11.apk"
+  link_name: "etc/openwrt/aarch64/apks/hostapd-common-2025.08.26~ca266cc2-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/hostapd-openssl-2025.08.26~ca266cc2-r11.apk"
+  link_name: "etc/openwrt/aarch64/apks/hostapd-openssl-2025.08.26~ca266cc2-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/iw-6.17-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/iw-6.17-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/iwinfo-2026.12.16~fddb8642-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/iwinfo-2026.12.16~fddb8642-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-cfg80211-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-cfg80211-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-aead-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-aead-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-ccm-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-ccm-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-cmac-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-cmac-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-ctr-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-ctr-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-gcm-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-gcm-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-geniv-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-geniv-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-gf128-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-gf128-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-ghash-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-ghash-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-hmac-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-hmac-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-manager-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-manager-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-null-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-null-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-rng-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-rng-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-seqiv-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-seqiv-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-sha256-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-sha256-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-sha3-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-sha3-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-crypto-sha512-6.12.122-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-crypto-sha512-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-mac80211-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-mac80211-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/kmod-mac80211-hwsim-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/kmod-mac80211-hwsim-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/liblua5.1.5-5.1.5-r11.apk"
+  link_name: "etc/openwrt/aarch64/apks/liblua5.1.5-5.1.5-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/liblucihttp-lua-2023.03.15~9b5b683f-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/liblucihttp-lua-2023.03.15~9b5b683f-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/libopenssl-conf-3.5.10-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/libopenssl-conf-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/libopenssl-legacy-3.5.10-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/libopenssl-legacy-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/libopenssl3-3.5.10-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/libopenssl3-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/libubus-lua-2026.06.28~24864e78-r2.apk"
+  link_name: "etc/openwrt/aarch64/apks/libubus-lua-2026.06.28~24864e78-r2.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/lua-5.1.5-r11.apk"
+  link_name: "etc/openwrt/aarch64/apks/lua-5.1.5-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-base-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-base-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-ip-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-ip-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-ipkg-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-ipkg-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-json-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-json-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-jsonc-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-jsonc-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lib-nixio-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lib-nixio-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-lua-runtime-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-lua-runtime-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/luci-mod-rpc-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/aarch64/apks/luci-mod-rpc-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/ucode-mod-digest-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/aarch64/apks/ucode-mod-digest-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/ucode-mod-lua-1.apk"
+  link_name: "etc/openwrt/aarch64/apks/ucode-mod-lua-1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/ucode-mod-nl80211-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/aarch64/apks/ucode-mod-nl80211-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/ucode-mod-rtnl-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/aarch64/apks/ucode-mod-rtnl-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/wifi-scripts-1.0-r2.apk"
+  link_name: "etc/openwrt/aarch64/apks/wifi-scripts-1.0-r2.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/aarch64/apks/wireless-regdb-2026.09.03-r1.apk"
+  link_name: "etc/openwrt/aarch64/apks/wireless-regdb-2026.09.03-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/hostapd-common-2025.08.26~ca266cc2-r11.apk"
+  link_name: "etc/openwrt/x86_64/apks/hostapd-common-2025.08.26~ca266cc2-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/hostapd-openssl-2025.08.26~ca266cc2-r11.apk"
+  link_name: "etc/openwrt/x86_64/apks/hostapd-openssl-2025.08.26~ca266cc2-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/iw-6.17-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/iw-6.17-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/iwinfo-2026.12.16~fddb8642-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/iwinfo-2026.12.16~fddb8642-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-cfg80211-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-cfg80211-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-aead-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-aead-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-ccm-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-ccm-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-cmac-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-cmac-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-ctr-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-ctr-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-gcm-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-gcm-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-geniv-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-geniv-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-gf128-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-gf128-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-ghash-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-ghash-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-hmac-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-hmac-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-manager-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-manager-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-null-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-null-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-rng-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-rng-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-seqiv-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-seqiv-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-sha256-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-sha256-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-sha3-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-sha3-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-crypto-sha512-6.12.122-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-crypto-sha512-6.12.122-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-mac80211-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-mac80211-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/kmod-mac80211-hwsim-6.12.122.6.18.67-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/kmod-mac80211-hwsim-6.12.122.6.18.67-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/liblua5.1.5-5.1.5-r11.apk"
+  link_name: "etc/openwrt/x86_64/apks/liblua5.1.5-5.1.5-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/liblucihttp-lua-2023.03.15~9b5b683f-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/liblucihttp-lua-2023.03.15~9b5b683f-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/libopenssl-conf-3.5.10-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/libopenssl-conf-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/libopenssl-legacy-3.5.10-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/libopenssl-legacy-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/libopenssl3-3.5.10-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/libopenssl3-3.5.10-r1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/libubus-lua-2026.06.28~24864e78-r2.apk"
+  link_name: "etc/openwrt/x86_64/apks/libubus-lua-2026.06.28~24864e78-r2.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/lua-5.1.5-r11.apk"
+  link_name: "etc/openwrt/x86_64/apks/lua-5.1.5-r11.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-base-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-base-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-ip-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-ip-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-ipkg-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-ipkg-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-json-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-json-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-jsonc-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-jsonc-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lib-nixio-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lib-nixio-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-lua-runtime-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-lua-runtime-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/luci-mod-rpc-26.363.61380~1d5ca2b.apk"
+  link_name: "etc/openwrt/x86_64/apks/luci-mod-rpc-26.363.61380~1d5ca2b.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/ucode-mod-digest-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/x86_64/apks/ucode-mod-digest-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/ucode-mod-lua-1.apk"
+  link_name: "etc/openwrt/x86_64/apks/ucode-mod-lua-1.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/ucode-mod-nl80211-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/x86_64/apks/ucode-mod-nl80211-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/ucode-mod-rtnl-2026.07.09~b885dd0f-r5.apk"
+  link_name: "etc/openwrt/x86_64/apks/ucode-mod-rtnl-2026.07.09~b885dd0f-r5.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/wifi-scripts-1.0-r2.apk"
+  link_name: "etc/openwrt/x86_64/apks/wifi-scripts-1.0-r2.apk"
+}
+
+symlinks: {
+  target: "/usr/lib/cuttlefish-common/etc/openwrt/x86_64/apks/wireless-regdb-2026.09.03-r1.apk"
+  link_name: "etc/openwrt/x86_64/apks/wireless-regdb-2026.09.03-r1.apk"
 }

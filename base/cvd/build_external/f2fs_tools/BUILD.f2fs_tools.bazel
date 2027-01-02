@@ -5,41 +5,60 @@ package(
     default_visibility = ["@//:android_cuttlefish"],
 )
 
+_FSCK_MAIN_SRCS = [
+    "fsck/common.h",
+    "fsck/compress.h",
+    "fsck/defrag.c",
+    "fsck/dict.c",
+    "fsck/dict.h",
+    "fsck/dir.c",
+    "fsck/dqblk_v2.h",
+    "fsck/dump.c",
+    "fsck/f2fs.h",
+    "fsck/fsck.c",
+    "fsck/fsck.h",
+    "fsck/main.c",
+    "fsck/mkquota.c",
+    "fsck/mount.c",
+    "fsck/node.c",
+    "fsck/node.h",
+    "fsck/quotaio.c",
+    "fsck/quotaio.h",
+    "fsck/quotaio_tree.c",
+    "fsck/quotaio_tree.h",
+    "fsck/quotaio_v2.c",
+    "fsck/quotaio_v2.h",
+    "fsck/segment.c",
+    "fsck/xattr.c",
+    "fsck/xattr.h",
+]
+
 cc_binary(
     name = "fsck.f2fs",
-    srcs = [
-        "fsck/common.h",
-        "fsck/compress.h",
-        "fsck/defrag.c",
-        "fsck/dict.c",
-        "fsck/dict.h",
-        "fsck/dir.c",
-        "fsck/dqblk_v2.h",
-        "fsck/dump.c",
-        "fsck/f2fs.h",
-        "fsck/fsck.c",
-        "fsck/fsck.h",
-        "fsck/main.c",
-        "fsck/mkquota.c",
-        "fsck/mount.c",
-        "fsck/node.c",
-        "fsck/node.h",
-        "fsck/quotaio.c",
-        "fsck/quotaio.h",
-        "fsck/quotaio_tree.c",
-        "fsck/quotaio_tree.h",
-        "fsck/quotaio_v2.c",
-        "fsck/quotaio_v2.h",
+    srcs = _FSCK_MAIN_SRCS + [
         "fsck/resize.c",
-        "fsck/segment.c",
-        "fsck/xattr.c",
-        "fsck/xattr.h",
     ],
     local_defines = [
         "WITH_RESIZE",
     ],
     deps = [
         ":libf2fs_format_utils",
+    ],
+)
+
+cc_binary(
+    name = "sload.f2fs",
+    srcs = _FSCK_MAIN_SRCS + [
+        "fsck/compress.c",
+        "fsck/sload.c",
+    ],
+    local_defines = [
+        "WITH_SLOAD",
+    ],
+    deps = [
+        ":libf2fs_format_utils",
+        "@lz4",
+        "@selinux//:libselinux",
     ],
 )
 

@@ -488,6 +488,12 @@ bool ServerLoopImpl::PowerwashFiles() {
                                            instance_.ap_composite_disk_path(),
                                            VmManagerIsCrosvm(config_)));
   }
+  if (config_.secure_env_in_vm()) {
+    overlay_files.emplace_back(
+        OverlayFile("secure_env_overlay.img",
+                    instance_.PerInstancePath("secure_env_composite.img"),
+                    VmManagerIsCrosvm(config_)));
+  }
   for (const auto& overlay_file : overlay_files) {
     std::string overlay_path = instance_.PerInstancePath(overlay_file.name);
     const std::string& composite_disk_path = overlay_file.composite_disk_path;

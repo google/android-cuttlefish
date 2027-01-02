@@ -1,0 +1,98 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_proc_macro")
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+rust_proc_macro(
+    name = "kmr_derive",
+    srcs = glob(["derive/src/**/*.rs"]),
+    crate_name = "kmr_derive",
+    edition = "2021",
+    deps = [
+        "@secure_env_crates//:proc-macro2",
+        "@secure_env_crates//:quote",
+        "@secure_env_crates//:syn",
+    ],
+)
+
+rust_library(
+    name = "kmr_wire",
+    srcs = glob(["wire/src/**/*.rs"]),
+    crate_name = "kmr_wire",
+    edition = "2021",
+    proc_macro_deps = [
+        ":kmr_derive",
+        "@secure_env_crates//:enumn",
+    ],
+    deps = [
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+        "@secure_env_crates//:coset",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:zeroize",
+    ],
+)
+
+rust_library(
+    name = "kmr_common",
+    srcs = glob(["common/src/**/*.rs"]),
+    crate_name = "kmr_common",
+    edition = "2021",
+    proc_macro_deps = [
+        ":kmr_derive",
+        "@secure_env_crates//:enumn",
+    ],
+    deps = [
+        ":kmr_wire",
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+        "@secure_env_crates//:coset",
+        "@secure_env_crates//:der",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:pkcs1",
+        "@secure_env_crates//:pkcs8",
+        "@secure_env_crates//:sec1",
+        "@secure_env_crates//:spki",
+        "@secure_env_crates//:zeroize",
+    ],
+)
+
+rust_library(
+    name = "kmr_crypto_boring",
+    srcs = glob(["boringssl/src/**/*.rs"]),
+    crate_name = "kmr_crypto_boring",
+    edition = "2021",
+    rustc_flags = ["--cfg=soong"],
+    deps = [
+        ":kmr_common",
+        ":kmr_wire",
+        "@@//build_external/boringssl:bssl_sys",
+        "@android_rust_openssl//:openssl",
+        "@secure_env_crates//:foreign-types",
+        "@secure_env_crates//:libc",
+        "@secure_env_crates//:log",
+    ],
+)
+
+rust_library(
+    name = "kmr_ta",
+    srcs = glob(["ta/src/**/*.rs"]),
+    crate_name = "kmr_ta",
+    edition = "2021",
+    proc_macro_deps = [
+        ":kmr_derive",
+    ],
+    deps = [
+        ":kmr_common",
+        ":kmr_wire",
+        "@secure_env_crates//:ciborium",
+        "@secure_env_crates//:ciborium-io",
+        "@secure_env_crates//:coset",
+        "@secure_env_crates//:der",
+        "@secure_env_crates//:flagset",
+        "@secure_env_crates//:log",
+        "@secure_env_crates//:spki",
+        "@secure_env_crates//:x509-cert",
+    ],
+)

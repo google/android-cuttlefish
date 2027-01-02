@@ -26,7 +26,7 @@ use kmr_ta_nonsecure::{boringssl_crypto_impls, rpc, soft};
 use kmr_wire::keymint::SecurityLevel;
 use kmr_wire::rpc::MINIMUM_SUPPORTED_KEYS_IN_CSR;
 use log::{error, info};
-use secure_env_common::run_ta_loop;
+use secure_env_common::run_ta_loop_framed;
 use std::os::fd::AsRawFd;
 
 mod sdd;
@@ -47,8 +47,7 @@ pub unsafe fn ta_main(
     trm: *mut libc::c_void,
     snapshot_socket: std::os::unix::net::UnixStream,
 ) {
-    log::set_logger(&secure_env_common::logger::AndroidCppLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Debug); // Filtering happens elsewhere
+    secure_env_common::logger::init();
     info!(
         "KeyMint Rust TA running with infile={}, outfile={}, security_level={:?}",
         infile.as_raw_fd(),
@@ -126,7 +125,7 @@ pub unsafe fn ta_main(
         vec![kmr_ta::KeyMintHalVersion::V5, kmr_ta::KeyMintHalVersion::V6];
     let mut ta = KeyMintTa::new_with_config(hw_info, RpcInfo::V3(rpc_info_v3), imp, dev, config);
 
-    run_ta_loop(infile, outfile, snapshot_socket, kmr_wire::DEFAULT_MAX_SIZE, |req| {
+    run_ta_loop_framed(infile, outfile, snapshot_socket, kmr_wire::DEFAULT_MAX_SIZE, |req| {
         ta.process(req)
     });
 }

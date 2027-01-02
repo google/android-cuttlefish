@@ -290,8 +290,12 @@ DEFINE_string(wmediumd_config, CF_DEFAULTS_WMEDIUMD_CONFIG,
 
 DEFINE_string(ap_rootfs_image, CF_DEFAULTS_AP_ROOTFS_IMAGE,
               "rootfs image for AP instance");
+DEFINE_string(ap_overlay_image, CF_DEFAULTS_AP_OVERLAY_IMAGE,
+              "f2fs rootfs_data overlay image for AP instance");
 DEFINE_string(ap_kernel_image, CF_DEFAULTS_AP_KERNEL_IMAGE,
               "kernel image for AP instance");
+DEFINE_bool(secure_env_in_vm, false,
+            "Run secure_env inside a per-instance OpenWrt VM");
 
 DEFINE_vec(record_screen, fmt::format("{}", CF_DEFAULTS_RECORD_SCREEN),
            "Enable screen recording. "

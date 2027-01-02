@@ -330,12 +330,29 @@ void CuttlefishConfig::set_ap_rootfs_image(const std::string& ap_rootfs_image) {
   (*dictionary_)[kApRootfsImage] = ap_rootfs_image;
 }
 
+static constexpr char kApOverlayImage[] = "ap_overlay_image";
+std::string CuttlefishConfig::ap_overlay_image() const {
+  return (*dictionary_)[kApOverlayImage].asString();
+}
+void CuttlefishConfig::set_ap_overlay_image(
+    const std::string& ap_overlay_image) {
+  (*dictionary_)[kApOverlayImage] = ap_overlay_image;
+}
+
 static constexpr char kApKernelImage[] = "ap_kernel_image";
 std::string CuttlefishConfig::ap_kernel_image() const {
   return (*dictionary_)[kApKernelImage].asString();
 }
 void CuttlefishConfig::set_ap_kernel_image(const std::string& ap_kernel_image) {
   (*dictionary_)[kApKernelImage] = ap_kernel_image;
+}
+
+static constexpr char kSecureEnvInVm[] = "secure_env_in_vm";
+bool CuttlefishConfig::secure_env_in_vm() const {
+  return (*dictionary_)[kSecureEnvInVm].asBool();
+}
+void CuttlefishConfig::set_secure_env_in_vm(bool secure_env_in_vm) {
+  (*dictionary_)[kSecureEnvInVm] = secure_env_in_vm;
 }
 
 static constexpr char kRootcanalArgs[] = "rootcanal_args";

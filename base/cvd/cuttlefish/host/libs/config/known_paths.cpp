@@ -145,6 +145,8 @@ std::string ScreenRecordingServerBinary() {
 
 std::string SecureEnvBinary() { return HostBinaryPath("secure_env"); }
 
+std::string SecureEnvMuslBinary() { return HostBinaryPath("secure_env_musl"); }
+
 std::string SensorsSimulatorBinary() {
   return HostBinaryPath("sensors_simulator");
 }
