@@ -1,0 +1,138 @@
+#!/bin/sh
+
+set -e
+
+update="false"
+webrtc_device_id="cvd-1"
+
+wan_ipaddr="$(uci -q get network.wan.ipaddr || echo)"
+wan_netmask="$(uci -q get network.wan.netmask || echo)"
+wan_gateway="$(uci -q get network.wan.gateway || echo)"
+wan_broadcast="$(uci -q get network.wan.broadcast || echo)"
+
+# Convert from netmask to boolean
+bridged_wifi_tap="false"
+if [ "${wan_netmask}" = "255.255.255.0" ]; then
+    bridged_wifi_tap="true"
+fi
+
+set -f
+for word in $(cat /proc/cmdline); do
+    case "${word}" in
+        wan_ipaddr=*)
+            ipaddr="${word#*=}"
+            if [ "${wan_ipaddr}" != "${ipaddr}" ]; then
+                wan_ipaddr="${ipaddr}"
+                update="true"
+            fi
+            ;;
+        bridged_wifi_tap=*)
+            bridged="${word#*=}"
+            if [ "${bridged_wifi_tap}" != "${bridged}" ]; then
+                bridged_wifi_tap="${bridged}"
+                update="true"
+            fi
+            ;;
+        wan_gateway=*)
+            gateway="${word#*=}"
+            if [ "${wan_gateway}" != "${gateway}" ]; then
+                wan_gateway="${gateway}"
+                update="true"
+            fi
+            ;;
+        wan_broadcast=*)
+            broadcast="${word#*=}"
+            if [ "${wan_broadcast}" != "${broadcast}" ]; then
+                wan_broadcast="${broadcast}"
+                update="true"
+            fi
+            ;;
+        webrtc_device_id=*)
+            webrtc_device_id="${word#*=}"
+            ;;
+    esac
+done
+set +f
+
+# Convert from boolean to netmask
+if [ "${bridged_wifi_tap}" = "true" ]; then
+    wan_netmask="255.255.255.0"
+else
+    wan_netmask="255.255.255.252"
+fi
+
+# Install any apk files under /apks, then delete them
+if [ -d /apks ] && [ -n "$(ls -A /apks 2>/dev/null)" ]; then
+    if ! apk add -q --allow-untrusted --no-network /apks/* >/dev/null; then
+        echo "rc.local: Failed to install packages from /apks" >&2
+    fi
+    rm -rf /apks/*
+
+    # /etc/init.d/wpad runs hostapd in ujail as network:network, requiring
+    # ubusd to load /usr/share/acl.d/wpad_acl.json (from hostapd-common)
+    # before hostapd can publish the "hostapd" ubus object. Because ubusd
+    # only loads /usr/share/acl.d at startup or on SIGHUP
+    # (https://github.com/openwrt/openwrt/issues/11334, fixed upstream in
+    # commit eb8cbaeebd35, not in 25.12.6) and apk runs hostapd-common's
+    # post-install before hostapd-openssl unpacks /usr/sbin/hostapd, reload
+    # ubusd ACLs and restart wpad + network here (rc.local runs at S95done
+    # after S20network) instead of rebooting the VM (b/305102099).
+    killall -s HUP ubusd || true
+    /etc/init.d/wpad restart
+    if [ "${update}" != "true" ]; then
+        /etc/init.d/network restart
+    fi
+fi
+
+# If the network settings changed, commit and apply them
+if [ "${update}" = "true" ]; then
+    uci -q batch << EOI
+set network.wan.ipaddr='${wan_ipaddr}'
+set network.wan.netmask='${wan_netmask}'
+set network.wan.gateway='${wan_gateway}'
+set network.wan.broadcast='${wan_broadcast}'
+commit network
+EOI
+    /etc/init.d/network restart
+fi
+
+# If this is the first boot or the webrtc_device_id changed, update /www
+web_base="devices/${webrtc_device_id}/openwrt"
+if [ ! -d "/www/${web_base}" ]; then
+    # Canonicalize the cgi-bin symlinks
+    for file in /www/cgi-bin/*; do
+        [ -L "${file}" ] || continue
+        ln -sf "$(readlink -f "${file}")" "${file}"
+    done
+
+    # Clean up existing /www directory
+    rm -rf /www/devices
+
+    # Create the new web base
+    mkdir -p "/www/${web_base}"
+    cp -a /www/cgi-bin "/www/${web_base}/"
+    cp -a /rom/www/luci-static "/www/${web_base}/"
+    cp -a /rom/www/index.html "/www/${web_base}/"
+
+    # Always replace the root document with a redirect
+    rm -f /www/index.html
+    echo "<meta http-equiv=\"refresh\" content=\"0; url=${web_base}/\" />" >/www/index.html
+
+    uci -q batch << EOI
+set uhttpd.main.cgi_prefix='/${web_base}/cgi-bin'
+delete uhttpd.main.lua_prefix
+add_list uhttpd.main.lua_prefix='/${web_base}/cgi-bin/luci=/usr/lib/lua/luci/sgi/uhttpd.lua'
+set uhttpd.main.ubus_prefix='/${web_base}/ubus'
+commit uhttpd
+set luci.main.mediaurlbase='/${web_base}/luci-static/bootstrap'
+set luci.main.resourcebase='/${web_base}/luci-static/resources'
+set luci.main.ubuspath='/${web_base}/ubus'
+set luci.themes.Bootstrap='/${web_base}/luci-static/bootstrap'
+set luci.themes.BootstrapDark='/${web_base}/luci-static/bootstrap-dark'
+set luci.themes.BootstrapLight='/${web_base}/luci-static/bootstrap-light'
+commit luci
+EOI
+    /etc/init.d/uhttpd restart
+fi
+
+exit 0
